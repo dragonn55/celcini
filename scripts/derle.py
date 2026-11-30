@@ -1722,6 +1722,101 @@ def mulakat_sayfasi(k):
                  govde, etkin=MULAKAT_YOLU, ek_head=on_yukle, ek_css=("/assets/css/mulakat.css",), modul="/assets/js/mulakat/mulakat.js")
 
 
+# ---------------------------------------------------------------- Ajan GM · İngilizce (gizli test bölümü)
+INGILIZCE_YOLU = "/ajan-gm/"
+INGILIZCE_SENARYO_ALANLARI = ("id", "ad", "kisa", "rol", "hedef", "acilis")  # ad, kisa, acilis sayfada; rol, hedef yalnızca yapay zekaya
+
+
+def ingilizce_kaynagi():
+    """data/ingilizce/ okunur ve denetlenir: kartlar.json (cımbız kartları, bölüm bölüm: no, b, t), senaryolar.json
+    (id, ad, kisa, rol, hedef, acilis) ve kurallar.json ("şunu derse şunu de": derse, de, isteğe bağlı not)."""
+    kok = KOK / "data" / "ingilizce"
+    kartlar, senaryolar, kurallar = (json.loads((kok / ad).read_text(encoding="utf-8"))
+                                     for ad in ("kartlar.json", "senaryolar.json", "kurallar.json"))
+    nolar = set()
+    for b in kartlar.get("bolumler") or []:
+        if not str(b.get("k") or "").strip() or not str(b.get("ad") or "").strip():
+            sys.exit("HATA: data/ingilizce/kartlar.json: bölümün 'k' ya da 'ad' alanı boş")
+        for k in b.get("kartlar") or []:
+            yer = f"data/ingilizce/kartlar.json: kart {k.get('no')}"
+            if not isinstance(k.get("no"), int) or k["no"] in nolar:
+                sys.exit(f"HATA: {yer}: numara tam sayı ve tekil olmalı")
+            nolar.add(k["no"])
+            if not str(k.get("b") or "").strip() or not str(k.get("t") or "").strip():
+                sys.exit(f"HATA: {yer}: 'b' ya da 't' boş")
+    if not nolar:
+        sys.exit("HATA: data/ingilizce/kartlar.json: kart yok")
+    kimlikler = set()
+    for s in senaryolar.get("senaryolar") or []:
+        for alan in INGILIZCE_SENARYO_ALANLARI:
+            if not str(s.get(alan) or "").strip():
+                sys.exit(f"HATA: data/ingilizce/senaryolar.json: {s.get('id')}: '{alan}' boş")
+        if not SLUG_DESENI.fullmatch(s["id"]) or s["id"] in kimlikler:
+            sys.exit(f"HATA: data/ingilizce/senaryolar.json: id '{s['id']}' küçük harf ve tireyle yazılmalı, tekil olmalı")
+        kimlikler.add(s["id"])
+    if not kimlikler:
+        sys.exit("HATA: data/ingilizce/senaryolar.json: senaryo yok")
+    for i, r in enumerate(kurallar.get("kurallar") or [], 1):
+        if not str(r.get("derse") or "").strip() or not str(r.get("de") or "").strip():
+            sys.exit(f"HATA: data/ingilizce/kurallar.json: kural {i}: 'derse' ya da 'de' boş")
+    return {"bolumler": kartlar["bolumler"], "senaryolar": senaryolar["senaryolar"], "kurallar": kurallar.get("kurallar") or []}
+
+
+def ingilizce_verisi(v):
+    """Kilitli veri api/_ingilizce/veri.json'a: kartlar, senaryoların yapay zekaya giden alanları ve kurallar. Yalnızca
+    api/ingilizce.js okur (vercel.json includeFiles); api/ altı statik yayınlanmaz. Önizlemede yazılmaz (api çalışmaz)."""
+    if ONIZLEME:
+        return
+    veri = {"kartlar": [{"no": k["no"], "bolum": b["ad"], "b": k["b"], "t": k["t"]} for b in v["bolumler"] for k in b["kartlar"]],
+            "senaryolar": [{a: s[a] for a in ("id", "ad", "rol", "hedef", "acilis")} for s in v["senaryolar"]],
+            "kurallar": [{"derse": r["derse"], "de": r["de"], **({"not": r["not"]} if r.get("not") else {})} for r in v["kurallar"]]}
+    gizli = KOK / "api" / "_ingilizce" / "veri.json"
+    gizli.parent.mkdir(parents=True, exist_ok=True)
+    gizli.write_text(json.dumps(veri, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+def ingilizce_sayfasi(v):
+    """Ajan GM ile İngilizce konuşma (gizli test bölümü): noindex; sitemap'te ve menüde yok. Giriş (portre ve erişim kodu),
+    senaryo listesi ve uygulama kökü. Konuşmayı, sesli cevabı, düzeltmeleri ve karneyi assets/js/ingilizce/ingilizce.js kurar."""
+    senaryolar = "".join(
+        f'<li><button class="ig-senaryo" type="button" data-ig-senaryo="{e(s["id"])}" data-ad="{e(s["ad"])}" data-acilis="{e(s["acilis"])}">'
+        f'<strong>{e(s["ad"])}</strong><span>{e(s["kisa"])}</span>{ikon("ok")}</button></li>' for s in v["senaryolar"])
+    av_webp, av_png = "/assets/img/ajan-gm-avatar.webp", "/assets/img/ajan-gm-avatar.png"
+    govde = f"""<section class="ig" aria-labelledby="ig-baslik">
+  <div class="kap ig-kap">
+    <div class="ig-giris" data-ig-ekran="giris">
+      <div class="ig-gm">{ajan_gm_portresi()}</div>
+      <div class="ig-giris-metin">
+        <p class="ig-ust-yazi">Ajan GM · Test sürümü</p>
+        <h1 id="ig-baslik">İngilizceyi <span>Ajan GM</span> ile konuş</h1>
+        <p class="ig-giris-alt">Toplantı, mülakat, telefon. Sen konuşursun, Ajan GM cevap verir ve hatanı anında düzeltir. Ders bitince karnen hazır.</p>
+        <form class="ig-kod" data-ig-kod-form novalidate>
+          <label for="ig-kod">Erişim kodu</label>
+          <div class="ig-kod-satir">
+            <input id="ig-kod" name="kod" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="ABCD-EFGH-JKLM">
+            <button class="ig-dugme" type="submit">Başla{ikon("ok")}</button>
+          </div>
+          <p class="ig-durum" data-ig-durum role="status" hidden></p>
+        </form>
+        <noscript><p class="ig-durum">Ajan GM ile konuşmak için tarayıcında JavaScript'i aç.</p></noscript>
+        <p class="ig-notlar"><span>{ikon("sohbet")}Mikrofonla ya da yazarak</span><span>{ikon("kilit")}Konuşmaların kaydedilmez</span></p>
+      </div>
+    </div>
+    <div class="ig-senaryolar" data-ig-ekran="senaryo" hidden>
+      <h2 tabindex="-1">Senaryonu seç</h2>
+      <p>Ajan GM rolüne girer, sen konuşursun. Her cümlende hatanı anında düzeltir.</p>
+      <ul class="ig-senaryo-liste">{senaryolar}</ul>
+    </div>
+    <div class="ig-uygulama" data-ig-uygulama data-api="/api/ingilizce/" data-avatar-webp="{av_webp}?v={surum(av_webp)}" data-avatar-png="{av_png}?v={surum(av_png)}" hidden></div>
+  </div>
+</section>"""
+    webp = "/assets/img/ajan-gm.webp"
+    on_yukle = f'<link rel="preload" as="image" type="image/webp" href="{webp}?v={surum(webp)}" fetchpriority="high">'
+    return sayfa(INGILIZCE_YOLU, "Ajan GM ile İngilizce konuş",
+                 "Ajan GM ile İngilizce konuşma pratiği: toplantı, mülakat ve telefon senaryoları, anlık düzeltme ve ders sonu karnesi. Test sürümü.",
+                 govde, noindex=True, ek_head=on_yukle, ek_css=("/assets/css/ingilizce.css",), modul="/assets/js/ingilizce/ingilizce.js")
+
+
 def sayfa_404():
     govde = f"""<section class="yok"><div class="kap">
   <p class="ust-yazi">404</p>
@@ -1964,6 +2059,7 @@ def main():
     arsiv_bag = arsiv_urun_baglantilari(arsiv)
     urun_bilgisi = {u["slug"]: (u["ad"], ucretsiz(u)) for u in urunler}
     mulakat = mulakat_kaynagi()
+    ingilizce = ingilizce_kaynagi()
 
     if ONIZLEME:
         if CIKTI.exists():
@@ -2000,6 +2096,8 @@ def main():
     yollar.append(yaz("/fabricakit/", fabricakit_sayfasi()))
     mulakat_verisi(mulakat)
     yollar.append(yaz(MULAKAT_YOLU, mulakat_sayfasi(mulakat)))
+    ingilizce_verisi(ingilizce)
+    yollar.append(yaz(INGILIZCE_YOLU, ingilizce_sayfasi(ingilizce)))  # gizli test bölümü: noindex, sitemap'e girmez
     rehber_raflari = {rh["raf"] for rh in REHBERLER if rehber_raf_yerine(rh)}
     rehber_adresleri = []
     for rh in REHBERLER:

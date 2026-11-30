@@ -1,0 +1,6 @@
+{
+  "aciklama": "Ajan GM'e özel 'şunu derse şunu de' kuralları. Kullanıcı 'derse' alanındakini (ya da benzerini) söylerse Ajan GM 'de' alanındaki doğruyu verir ve 'not'u kısa açıklama olarak kullanır. Yeni kural için listeye aynı biçimde bir satır ekleyin.",
+  "kurallar": [
+    {"derse": "I have 25 years old", "de": "I am 25.", "not": "Yaşı \"have\" ile söylemeyiz."}
+  ]
+}
