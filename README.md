@@ -18,6 +18,7 @@ Fabricakit ES modülleriyle yazılmıştır, o da derleme istemez.
 data/urunler.json        Tüm ürünler (tek kaynak)
 data/arsiv.json          Üretim Arşivi: bölüm → konu → kart (belirti, kök neden, 3 çözüm adımı, ilke)
 data/mulakat.json        Mülakat Testi: 30 soru, şıklar (puan, tarz, Ajan GM yorumu), örnek cevaplar, rapor şablonları
+data/ingilizce/          Ajan GM İngilizce: kartlar.json (Alaylı cımbız kartları), senaryolar.json, kurallar.json ("şunu derse şunu de")
 data/karne-ornegi.json   Ana sayfadaki karne örneği (scripts/karne-ornegi.mjs üretir; elle düzenlenmez)
 data/datakit/            Datakit rehberli dersleri: dersler.json (notlar, sorular, açılış metinleri), sayfalar/<id>.json (Excel dışa aktarımı)
 data/motor/              Motor (Fabrika Motoru) rehberli dersleri, aynı yapı
@@ -25,13 +26,16 @@ assets/js/rehber/        Rehberli dersler: rehber.js (sayfa, notlar, kilit, soru
 assets/css/rehber.css    Rehberli derslerin stili
 assets/js/mulakat/       Mülakat Testi: mulakat.js (sorular, rapor, kilit), motor.js (puanlama ve rapor metni; Node'da da çalışır)
 assets/css/mulakat.css   Mülakat Testi'nin stili
+assets/js/ingilizce/     Ajan GM İngilizce: ingilizce.js (konuşma, mikrofon, sesli cevap, karne), motor.js (karne ve ses seçimi; Node'da da çalışır)
+assets/css/ingilizce.css Ajan GM İngilizce'nin stili
 api/_dersler/<urun>/     Kilitli dersler (derle.py yazar; statik yayınlanmaz, yalnızca api/ders.js okur)
 api/_mulakat/            Mülakat raporunun kilitli metinleri (derle.py yazar; statik yayınlanmaz, yalnızca api/mulakat.js okur)
+api/_ingilizce/          Ajan GM İngilizce'nin kartları, senaryoları ve kuralları (derle.py yazar; statik yayınlanmaz, yalnızca api/ingilizce.js okur)
 mulakat/veri/            Mülakat Testi'nin herkese açık verisi: sorular, şıklar, puanlar (derle.py yazar)
 datakit/veri/, motor/veri/  Herkese açık ders dizini ve ücretsiz dersler (derle.py yazar)
 fabricakit/js/odalar.js  Fabricakit'in dokuz odası (tek liste; ana sayfadaki oda şeridi de buradan)
 fabricakit/              Simülatör: css/, js/, img/ (index.html kabuğu derle.py üretir)
-api/                     Vercel işlevleri: erisim-kodu.js, ajan-gm.js, ders.js, mulakat.js (_ortak.js işlev değildir)
+api/                     Vercel işlevleri: erisim-kodu.js, ajan-gm.js, ders.js, mulakat.js, ingilizce.js (_ortak.js işlev değildir)
 uzay/araclar/_sablon/    Uzay aracı iskeleti (app.js, app.css)
 uzay/rota/               ROTA 3D depo toplama rotası: js/ (layout, router, scene3d, ui; ES modülü), css/rota.css (index.html derle.py üretir)
 uzay/ikiz/               Fabrika İkizi: js/ (veri, hesap, sahne, arayuz; ES modülü), css/ikiz.css (index.html derle.py üretir)
@@ -48,6 +52,7 @@ scripts/ikiz-veri.py     Fabrika Motoru'nun örnekli dosyasından uzay/ikiz/js/v
 scripts/api-test.mjs     api/ işlevlerinin ağsız testi (Claude API sahte fetch ile taklit edilir)
 scripts/kod-hash.mjs     Erişim kodu üretimi ve SHA-256 listesi
 scripts/mulakat-test.mjs Mülakat Testi: veri ayrımı (açık / kilitli), karar eşikleri, profil, duraksama, rapor metni
+scripts/ingilizce-test.mjs Ajan GM İngilizce: gizli sayfa, kart metni sızıntısı, kod, kart bulma, yanıt ayıklama, karne (ağsız)
 scripts/rehber-disa-aktar.py  Excel sayfalarını rehber JSON'una çevirir (openpyxl gerekir; derlemenin parçası değildir)
 scripts/excel-klinigi/   Excel Kliniği'nin 43 ücretsiz dosyasının derleme betikleri; uret.py hepsini dosyalar/excel-klinigi/'ye üretir
 scripts/ses-*.mjs        Ajan GM sesi: ses-cumleler (→ data/ses/cumleler.json), ses-test (liste, JSON, dosyalar)
@@ -61,7 +66,7 @@ assets/js/main.js        Mobil menü, bağlantıları uygulama, raf ve arşiv ar
 assets/img/              Logolar (beyaz, şeffaf), favicon'lar, og-cover.png
 dosyalar/<raf>/          Ücretsiz indirilen dosyalar (data/urunler.json: ucretsiz_dosya); Excel Kliniği'nde 43 xlsx
 
-index.html, fabricakit/index.html, mulakat/, fabrika/, excel-klinigi/, datakit/ (ve datakit/<ders>/), motor/ (ve motor/<ders>/), urun/<slug>/, uzay/, uzay/rota/index.html, uzay/ikiz/index.html,
+index.html, fabricakit/index.html, mulakat/, ajan-gm/ (gizli, noindex), fabrika/, excel-klinigi/, datakit/ (ve datakit/<ders>/), motor/ (ve motor/<ders>/), urun/<slug>/, uzay/, uzay/rota/index.html, uzay/ikiz/index.html,
 uzay/araclar/_sablon/index.html, arsiv/ (ve arsiv/<konu>/), hakkinda/, iletisim/, sss/, gizlilik/, teslimat-ve-iade/,
 404.html, sitemap.xml   ← derlenmiş çıktı, elle düzenlenmez
 ```
@@ -205,8 +210,10 @@ bu statik bir oyun için yumuşak bir kilittir (günlerin verisi tarayıcı kodu
 | `DATAKIT_KOD_HASHLERI` | Datakit kodu için | Datakit'in kilitli derslerini açan kodların listesi (Fabricakit'inkinden ayrı; aynı betikle) |
 | `MOTOR_KOD_HASHLERI` | Motor kodu için | Motor'un kilitli derslerini açan kodların listesi (Datakit'inkinden ayrı; aynı betikle) |
 | `MULAKAT_KOD_HASHLERI` | Mülakat kodu için | Mülakat raporunun kilitli metinlerini açan kodların listesi (diğerlerinden ayrı; aynı betikle) |
-| `ANTHROPIC_API_KEY` | Yalnız yapay zeka modunda | Claude API anahtarı. Koda ya da repoya yazılmaz. |
+| `INGILIZCE_KOD_HASHLERI` | Ajan GM İngilizce testi için | `/ajan-gm/` bölümünü açan kodların listesi (diğerlerinden ayrı; aynı betikle) |
+| `ANTHROPIC_API_KEY` | Ajan GM yapay zeka modu ve Ajan GM İngilizce için | Claude API anahtarı. Koda ya da repoya yazılmaz. |
 | `AJAN_GM_MODEL` | Hayır | Varsayılan `claude-haiku-5-5` (en ucuz güncel Claude modeli) |
+| `INGILIZCE_MODEL` | Hayır | Ajan GM İngilizce'nin modeli; yoksa `AJAN_GM_MODEL`, o da yoksa `claude-haiku-5-5` |
 
 `npm run dev` yalnızca statik dosyaları sunar; `/api` işlevlerini yerelde denemek için Vercel CLI ile `vercel dev`.
 
@@ -309,6 +316,29 @@ vardır; şık işaretlenince sıradaki soru gelir, sonunda rapor tarayıcıda h
   `mulakat_kod_fiyat`'a girin. Liste boşken kilit kartı "Erişim kodları henüz satışta değil." der.
 - **Denetim:** derleme soru sırasını, dört şıkkı, tek güçlü cevabı, üç farklı hata tarzını ve kırmızı bayrak yorumlarını
   denetler; hata varsa durur.
+
+## Ajan GM ile İngilizce (`/ajan-gm/`, gizli test)
+
+Ajan GM'in İngilizce konuşma pratiği: kullanıcı senaryo seçer (toplantı, mülakat, telefon), mikrofonla ya da yazarak
+İngilizce konuşur; Ajan GM rolüne göre İngilizce cevap verir, cevabı sesli okur, cümledeki hataları anlık düzeltme kartıyla
+gösterir ve ders sonunda karne verir (süre, cümle, düzeltmeler, yeni kelimeler, Ajan GM yorumu, paylaş).
+
+- **Gizli:** sayfa `noindex` (meta ve `X-Robots-Tag`), sitemap'te ve menüde yok; giriş erişim koduyla. Test bitince menüye
+  ve sitemap'e eklenir.
+- **Kaynak:** `data/ingilizce/`. `kartlar.json` Alaylı cımbız destesinin bölümleri (şimdilik "3. Türkün ağzındaki hatalar",
+  151–293); `senaryolar.json` (ad, kısa açıklama, Ajan GM'in rolü, hedef, açılış cümlesi); `kurallar.json` "şunu derse şunu
+  de" kuralları. Yeni kart bölümü, senaryo ya da kural aynı biçimde eklenir, `python3 scripts/derle.py` ile denetlenip
+  `api/_ingilizce/veri.json`'a yazılır. Kart metinleri yalnızca orada durur; `scripts/ingilizce-test.mjs` herkese açık
+  dosyalara sızmadığını denetler.
+- **Konuşma:** `api/ingilizce.js` her cümlede kullanıcının cümlesine en çok uyan 4 kartı bulur (hatalı kalıptaki
+  kelimeler), senaryoyu ve kuralları ekleyip Claude'a sorar; yanıt JSON olarak ayıklanır (cevap, en fazla 2 düzeltme, en fazla
+  2 kelime). Ders başına en fazla 12 cümle, cümle başına 300 karakter. Konuşma saklanmaz, günlüğe yazılmaz.
+- **Ses:** tarayıcının kendi ses tanıması (`SpeechRecognition`, `en-US`) ve seslendirmesi (`speechSynthesis`, İngilizce
+  erkek ses tercihli); ek servis ve ek ücret yok. Desteklemeyen tarayıcıda yazarak konuşulur. Mikrofon izni yalnızca
+  `/ajan-gm/` altında açıktır (`vercel.json` başlıkları); sitenin geri kalanında kapalıdır.
+- **Açmak:** kodları `node scripts/kod-hash.mjs --uret 20` ile üretin, hash listesini Vercel'de `INGILIZCE_KOD_HASHLERI`
+  değerine yazın; `ANTHROPIC_API_KEY` tanımlı olmalı. Biri eksikse sayfa "Test henüz açılmadı" ya da "Ajan GM şu an
+  konuşamıyor" der.
 
 ## Tasarım kuralları (özet)
 
