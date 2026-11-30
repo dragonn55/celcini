@@ -11,10 +11,10 @@ export function metinTemiz(s, n = EN_UZUN_METIN) {
 
 const anahtar = (s) => metinTemiz(s).toLowerCase().replace(/[.,!?;:'"’]/g, "");
 
-/* turlar: [{ kim: "gm" | "ben", metin, duzeltmeler?: [{ yanlis, dogru, aciklama, kart }], kelimeler?: [{ en, tr }] }]
-   Aynı düzeltme ve aynı kelime karnede bir kez görünür. */
+/* turlar: [{ kim: "gm" | "ben", metin, duzeltmeler?: [{ yanlis, dogru, aciklama, kart }], kelimeler?: [{ en, tr }], bekliyor? }]
+   Aynı düzeltme ve aynı kelime karnede bir kez görünür. Cevabı gelmeden ders biten cümle (bekliyor) sayılmaz. */
 export function karneOzeti(turlar, sureMs) {
-  const benim = (turlar || []).filter((t) => t.kim === "ben");
+  const benim = (turlar || []).filter((t) => t.kim === "ben" && !t.bekliyor);
   const duzeltmeler = [];
   const gorulen = new Set();
   for (const t of benim) {

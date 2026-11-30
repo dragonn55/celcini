@@ -226,7 +226,7 @@ function kur(kok) {
     if (benimTurum() >= EN_FAZLA_TUR) { hakBitti(); return; }
     sesiKes();
     const gecmis = ders.turlar.map((t) => ({ kim: t.kim, metin: t.metin }));
-    const tur = { kim: "ben", metin, duzeltmeler: [] };
+    const tur = { kim: "ben", metin, duzeltmeler: [], bekliyor: true };
     ders.turlar.push(tur);
     const kap = h("div", { sinif: "ig-ben-kap" }, h("div", { sinif: "ig-balon ig-balon-ben" }, h("p", { lang: "en" }, metin)));
     const satir = h("li", { sinif: "ig-satir ig-satir-ben" }, kap);
@@ -241,6 +241,7 @@ function kur(kok) {
     if (!ders || ders.bitti || !ders.turlar.includes(tur)) return;
     kilitle(false);
     if (c.durum === "tamam" && typeof c.cevap === "string" && c.cevap) {
+      tur.bekliyor = false;
       tur.duzeltmeler = Array.isArray(c.duzeltmeler) ? c.duzeltmeler : [];
       for (const d of tur.duzeltmeler) kap.append(duzeltmeKarti(d));
       gmSoyle(c.cevap, Array.isArray(c.kelimeler) ? c.kelimeler : []);

@@ -190,6 +190,7 @@ const turlar = [
   { kim: "gm", metin: "Good.", kelimeler: [{ en: "Deadline", tr: "son tarih" }, { en: "budget", tr: "bütçe" }] },
   { kim: "ben", metin: "I am agree!", duzeltmeler: [{ yanlis: "I am agree.", dogru: "I agree", aciklama: "a", kart: 151 }] },
   { kim: "ben", metin: "Thanks.", duzeltmeler: [] },
+  { kim: "ben", metin: "Cevabı gelmeden ders bitti.", duzeltmeler: [], bekliyor: true },
 ];
 const o = karneOzeti(turlar, 125400);
 dogrula(o.cumle === 3 && o.hatasiz === 1 && o.sureSn === 125, `karne sayıları: ${JSON.stringify(o)}`);
