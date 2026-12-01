@@ -1,0 +1,541 @@
+/* Ajan GM · Soru Yolculuğu (ES modülü). Gizli test uygulaması /ajan-gm/uygulama/: konu seç → görüşme → karne.
+   Sayfa kabuğunu scripts/derle.py üretir: giriş ve erişim kodu ([data-yk-ekran="giris"], [data-yk-kod-form]), konu listesi
+   ([data-yk-ekran="konular"]; düğmelerde data-yk-konu, data-ad, data-tr, data-soru, data-basit, data-soru-tr) ve uygulama
+   kökü ([data-yk-uygulama]: data-api, data-portre-webp, data-portre-png). Bu modül görüşmeyi ve karneyi kurar:
+   - Ajan GM her soruyu sesli sorar (speechSynthesis). Konuşma sırasında düzeltme yok; analiz karnede gelir.
+   - Mikrofon: dokun, konuş, bitirince yeniden dokun. Tarayıcı dinlemeyi kendiliğinden keserse cevap gönderilmez, taslak
+     kalır; sen devam edersin ya da Gönder'e basarsın. Düşünmek için durunca sözün kesilmez.
+   - "Anlamadım": ilk dokunuş soruyu daha basit İngilizceyle yavaşça yeniden sorar, ikincisi Türkçesini gösterir. Sesle
+     "Can you repeat that?" demek de aynı yardımı açar (api/yolculuk.js yardım isteğini tanır).
+   - Kapat: dinlemeyi ve sesi keser; en az bir cevap varsa karneye geçer.
+   API: POST {api} { tur: "giris" | "konus" | "karne", kod, ... } (api/yolculuk.js).
+   Konuşma ve kod yalnızca bu sekmenin belleğinde durur; sunucu da saklamaz. Satır içi style yazılmaz (CSP). */
+import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
+import { BASAMAK, EN_UZUN_CEVAP, metinTemiz, sureYazi, sesSec, parcalariBirlestir, karneOzeti, yedekYorum, paylasimMetni, saatYazi } from "./motor.js";
+
+const SVG = "http://www.w3.org/2000/svg";
+/* Lucide çizgi ikonları (ISC lisansı); kapat: Feather phone-off (MIT) */
+const IKON = {
+  mik: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+  gonder: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  ses: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+  sessiz: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>',
+  yardim: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  kapat: '<path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="22" x2="2" y1="2" y2="22"/>',
+  klavye: '<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',
+  paylas: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
+  geri: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+  tekrar: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  ok: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+};
+function ikon(ad, sinif = "ikon") {
+  const s = document.createElementNS(SVG, "svg");
+  s.setAttribute("class", sinif);
+  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("aria-hidden", "true");
+  s.setAttribute("focusable", "false");
+  s.innerHTML = IKON[ad];
+  return s;
+}
+
+const MESAJ = {
+  kod: "Bu kod geçerli değil. Harfleri kontrol edip tekrar dene.",
+  kapali: "Test henüz açılmadı. Biraz sonra tekrar dene.",
+  "yapay-zeka-yok": "Ajan GM şu an konuşamıyor: test ayarı henüz tamamlanmadı.",
+  hata: "Bağlantı kurulamadı. Cevabın duruyor; Gönder'e dokunup tekrar dene.",
+};
+const GIRIS_HATA = "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.";
+const MIK_HATA = {
+  "not-allowed": "Mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver ya da yazarak cevap ver.",
+  "service-not-allowed": "Mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver ya da yazarak cevap ver.",
+  "audio-capture": "Mikrofon bulunamadı. Yazarak cevap verebilirsin.",
+  network: "Ses tanıma için internet bağlantısı gerekiyor. Yazarak da cevap verebilirsin.",
+  "language-not-supported": "Bu tarayıcı İngilizce ses tanımayı desteklemiyor. Yazarak cevap ver.",
+};
+
+const durumYazP = (p, m) => { if (!p) return; p.textContent = m || ""; p.hidden = !m; };
+const dalga = (sinif) => h("span", { sinif: `yk-dalga ${sinif}`, "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"), h("i"));
+
+const kok = document.querySelector("[data-yk-uygulama]");
+if (kok) kur(kok);
+
+function kur(kok) {
+  const api = kok.dataset.api || "/api/yolculuk/";
+  const portreYolu = { webp: kok.dataset.portreWebp, png: kok.dataset.portrePng };
+  const girisEkrani = document.querySelector('[data-yk-ekran="giris"]');
+  const konuEkrani = document.querySelector('[data-yk-ekran="konular"]');
+  const form = document.querySelector("[data-yk-kod-form]");
+  const girisDurum = document.querySelector("[data-yk-durum]");
+  const Tanima = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const sentez = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window ? window.speechSynthesis : null;
+
+  let kod = "";
+  let sesAcik = true;
+  let secilenSes = null;
+  let o = null;         /* oturum: { konu, baslangic, basamak, soru, yardim, gecmis, taslak, bekliyor, son, bitti, saat, ozet, karne } */
+  let dinleyici = null; /* çalışan SpeechRecognition */
+  let el = {};          /* ekrandaki elemanlar */
+
+  /* ---------- ses ---------- */
+  if (sentez) {
+    const sesleriYukle = () => { try { secilenSes = sesSec(sentez.getVoices()); } catch { secilenSes = null; } };
+    sesleriYukle();
+    if (typeof sentez.addEventListener === "function") sentez.addEventListener("voiceschanged", sesleriYukle);
+  }
+  function konusuyor(evet) { if (el.kare) el.kare.classList.toggle("yk-konusuyor", evet); }
+  function seslendir(metin, hiz = 0.95) {
+    if (!sentez || !sesAcik || !metin) return;
+    try {
+      sentez.cancel();
+      const u = new SpeechSynthesisUtterance(metin);
+      u.lang = secilenSes ? secilenSes.lang : "en-US";
+      if (secilenSes) u.voice = secilenSes;
+      u.rate = hiz;
+      u.onstart = () => konusuyor(true);
+      u.onend = () => konusuyor(false);
+      u.onerror = () => konusuyor(false);
+      sentez.speak(u);
+    } catch { konusuyor(false); }
+  }
+  function sesiKes() {
+    try { if (sentez) sentez.cancel(); } catch { /* yok */ }
+    konusuyor(false);
+  }
+  function sesDegistir() {
+    sesAcik = !sesAcik;
+    if (!sesAcik) sesiKes();
+    el.sesDugme.setAttribute("aria-pressed", String(sesAcik));
+    temizle(el.sesDugme).append(ikon(sesAcik ? "ses" : "sessiz"));
+  }
+
+  async function istek(veri) {
+    try {
+      const y = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...veri, kod }) });
+      if (!y.ok) return { durum: "hata" };
+      return await y.json();
+    } catch {
+      return { durum: "hata" };
+    }
+  }
+
+  function portre(sinif) {
+    return h("picture", { sinif: `yk-portre ${sinif}` },
+      h("source", { type: "image/webp", srcset: portreYolu.webp }),
+      h("img", { src: portreYolu.png, alt: "", width: "512", height: "512", decoding: "async" }));
+  }
+  const durumYaz = (m) => { if (el.durum) el.durum.textContent = m || ""; };
+
+  /* ---------- giriş ve konular ---------- */
+  if (form) {
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const girdi = form.querySelector("input");
+      const dugme = form.querySelector("button");
+      const deneme = metinTemiz(girdi.value, 64);
+      if (!deneme) { durumYazP(girisDurum, "Erişim kodunu yaz."); girdi.focus(); return; }
+      dugme.disabled = true;
+      durumYazP(girisDurum, "Kod kontrol ediliyor…");
+      kod = deneme;
+      const c = await istek({ tur: "giris" });
+      dugme.disabled = false;
+      if (c.durum === "tamam") {
+        durumYazP(girisDurum, "");
+        konulariGoster();
+      } else {
+        kod = "";
+        durumYazP(girisDurum, c.durum === "hata" ? GIRIS_HATA : MESAJ[c.durum] || GIRIS_HATA);
+      }
+    });
+  }
+
+  for (const d of document.querySelectorAll("[data-yk-konu]")) {
+    d.addEventListener("click", () => basla({
+      id: d.dataset.ykKonu, ad: d.dataset.ad || "", tr: d.dataset.tr || "",
+      soru: { en: d.dataset.soru || "", basit: d.dataset.basit || "", tr: d.dataset.soruTr || "" },
+    }));
+  }
+
+  function konulariGoster() {
+    oturumuDurdur();
+    o = null;
+    el = {};
+    temizle(kok);
+    kok.hidden = true;
+    if (girisEkrani) girisEkrani.hidden = true;
+    konuEkrani.hidden = false;
+    window.scrollTo({ top: 0, behavior: "auto" });
+    const baslik = konuEkrani.querySelector("h2");
+    if (baslik) baslik.focus({ preventScroll: true });
+  }
+
+  /* ---------- görüşme ---------- */
+  function basla(k) {
+    if (!kod || !k.id || !k.soru.en) return;
+    o = { konu: k, baslangic: Date.now(), basamak: 0, soru: k.soru, yardim: 0, gecmis: [], taslak: "",
+          bekliyor: false, son: false, bitti: false, saat: 0, ozet: null, karne: null };
+    konuEkrani.hidden = true;
+    kok.hidden = false;
+    gorusmeKur();
+    window.scrollTo({ top: 0, behavior: "auto" });
+    soruGoster(k.soru, ""); /* dokunuşun içinde seslendirilir: iOS sesi ancak böyle açar */
+    o.saat = window.setInterval(saatiYaz, 1000);
+    (el.mik.disabled ? el.girdi : el.mik).focus({ preventScroll: true });
+  }
+
+  function gorusmeKur() {
+    temizle(kok);
+    const saat = h("time", { sinif: "yk-saat" }, "00:00");
+    const adim = h("p", { sinif: "yk-adim" });
+    const noktalar = h("ol", { sinif: "yk-ilerleme", "aria-hidden": "true" }, Array.from({ length: BASAMAK }, () => h("li")));
+    const sesDugme = h("button", { sinif: "yk-ikon-dugme", type: "button", "aria-pressed": String(sesAcik), "aria-label": "Ajan GM'in sesi", on: { click: sesDegistir } },
+      ikon(sesAcik ? "ses" : "sessiz"));
+    const kare = h("figure", { sinif: "yk-kare" }, portre("yk-kare-portre"),
+      h("figcaption", {}, h("span", { sinif: "yk-kare-ad" }, "Ajan GM"), dalga("yk-dalga-gm"), sesDugme));
+    const dinle = h("button", { sinif: "yk-dinle", type: "button", "aria-label": "Soruyu tekrar dinle", on: { click: () => { if (o) seslendir(o.soru.en); } } }, ikon("ses"));
+    const tepki = h("p", { sinif: "yk-tepki", lang: "en", hidden: true });
+    const soru = h("p", { sinif: "yk-soru", lang: "en" });
+    const basitMetin = h("span", { lang: "en" });
+    const basit = h("p", { sinif: "yk-basit", hidden: true }, h("span", {}, "Daha basit"), basitMetin);
+    const trMetin = h("span", {});
+    const tr = h("p", { sinif: "yk-tr", hidden: true }, h("span", {}, "Türkçesi"), trMetin);
+    const kart = h("section", { sinif: "yk-soru-kart", "aria-live": "polite", "aria-label": "Ajan GM'in sorusu" },
+      h("div", { sinif: "yk-soru-bas" }, h("span", {}, "Ajan GM"), dinle), tepki, soru, basit, tr);
+    const senMetin = h("p", { sinif: "yk-sen-metin", lang: "en" });
+    const gonderTaslak = h("button", { sinif: "yk-dugme yk-dugme-kucuk", type: "button", hidden: true, on: { click: taslakGonder } }, ikon("gonder"), "Gönder");
+    const sen = h("section", { sinif: "yk-sen", hidden: true, "aria-label": "Senin cevabın" },
+      h("p", { sinif: "yk-sen-bas" }, h("span", {}, "Sen"), dalga("yk-dalga-sen")), senMetin, gonderTaslak);
+    const durum = h("p", { sinif: "yk-durum-satir", role: "status" });
+    const yardimEtiket = h("span", {}, "Anlamadım");
+    const yardim = h("button", { sinif: "yk-yardim", type: "button", on: { click: yardimEt } }, ikon("yardim"), yardimEtiket);
+    const mik = h("button", { sinif: "yk-mik", type: "button", "aria-label": "Konuşmaya başla", disabled: !Tanima, on: { click: mikrofon } }, ikon("mik", "ikon yk-mik-ikon"));
+    const kapat = h("button", { sinif: "yk-kapat", type: "button", on: { click: kapatDokun } }, ikon("kapat"), h("span", {}, "Kapat"));
+    const girdi = h("input", { type: "text", sinif: "yk-girdi", maxlength: String(EN_UZUN_CEVAP), lang: "en", autocomplete: "off",
+      autocapitalize: "sentences", enterkeyhint: "send", "aria-label": "İngilizce cevabın", placeholder: "Cevabını İngilizce yaz…" });
+    const gonderDugme = h("button", { sinif: "yk-ikon-dugme yk-gonder", type: "submit", "aria-label": "Gönder" }, ikon("gonder"));
+    const yaz = h("form", { sinif: "yk-yaz", id: "yk-yaz", hidden: true,
+      on: { submit: (ev) => { ev.preventDefault(); const m = girdi.value; girdi.value = ""; gonder(m); } } }, girdi, gonderDugme);
+    const klavyeDugme = h("button", { sinif: "yk-klavye-dugme", type: "button", "aria-expanded": "false", "aria-controls": "yk-yaz", on: { click: klavyeAc } },
+      ikon("klavye"), h("span", {}, "Yazarak cevap ver"));
+    const karneDugme = h("button", { sinif: "yk-dugme yk-karne-dugme", type: "button", hidden: true, on: { click: karneAc } }, "Karneni al", ikon("ok"));
+    const kontrol = h("div", { sinif: "yk-kontrol" }, yardim, mik, kapat);
+    const klavye = h("div", { sinif: "yk-klavye" }, klavyeDugme, yaz);
+    const gorusme = h("div", { sinif: "yk-gorusme" },
+      h("header", { sinif: "yk-ust" },
+        h("p", { sinif: "yk-canli" }, h("span", { sinif: "yk-nokta", "aria-hidden": "true" }), h("span", {}, "Canlı"), saat), adim),
+      noktalar, kare, kart, sen,
+      h("div", { sinif: "yk-alt" }, durum, kontrol, karneDugme, klavye));
+    kok.append(gorusme);
+    el = { gorusme, saat, adim, noktalar, kare, tepki, soru, basit, basitMetin, tr, trMetin, sen, senMetin, gonderTaslak, durum,
+           yardim, yardimEtiket, mik, kapat, girdi, gonderDugme, yaz, klavyeDugme, klavye, karneDugme, kontrol, sesDugme };
+    if (!Tanima) {
+      klavyeAc();
+      durumYaz("Bu tarayıcı sesli cevabı desteklemiyor; yazarak cevap ver. Telefonda Chrome ya da Safari'de mikrofon çalışır.");
+    }
+  }
+
+  function saatiYaz() { if (o && el.saat) el.saat.textContent = saatYazi((Date.now() - o.baslangic) / 1000); }
+  function oturumuDurdur() {
+    if (o && o.saat) { window.clearInterval(o.saat); o.saat = 0; }
+    dinlemeyiKes();
+    sesiKes();
+  }
+
+  function ilerlemeYaz() {
+    el.adim.textContent = `Soru ${Math.min(o.basamak + 1, BASAMAK)}/${BASAMAK}`;
+    [...el.noktalar.children].forEach((li, i) => { li.className = i < o.basamak ? "yk-tamam" : i === o.basamak ? "yk-simdi" : ""; });
+  }
+
+  function soruGoster(soru, tepki) {
+    o.soru = soru;
+    o.yardim = 0;
+    el.tepki.textContent = tepki || "";
+    el.tepki.hidden = !tepki;
+    el.soru.textContent = soru.en;
+    el.basitMetin.textContent = soru.basit || soru.en;
+    el.trMetin.textContent = soru.tr || "";
+    el.basit.hidden = true;
+    el.tr.hidden = true;
+    yardimDugmesi();
+    ilerlemeYaz();
+    seslendir(tepki ? `${tepki} ${soru.en}` : soru.en);
+  }
+
+  function yardimDugmesi() {
+    el.yardimEtiket.textContent = o.yardim === 0 ? "Anlamadım" : "Türkçesi";
+    el.yardim.disabled = o.bekliyor || o.son || o.bitti || o.yardim >= 2 || (o.yardim === 1 && !o.soru.tr);
+  }
+
+  /* 1. dokunuş: daha basit İngilizce, yavaş; 2. dokunuş: Türkçesi (yazıyla; tarayıcının Türkçe sesi Ajan GM'in sesi değil) */
+  function yardimEt() {
+    if (!o || o.bekliyor || o.son || o.bitti) return;
+    if (dinleyici) { dinlemeyiKes(); taslakYaz(o.taslak); }
+    if (o.yardim === 0) {
+      o.yardim = 1;
+      el.basit.hidden = false;
+      gorunurYap(el.basit);
+      seslendir(o.soru.basit || o.soru.en, 0.8);
+      durumYaz("Ajan GM soruyu daha basit sordu. Yine anlamazsan Türkçesi'ne dokun.");
+    } else if (o.yardim === 1 && o.soru.tr) {
+      o.yardim = 2;
+      el.tr.hidden = false;
+      gorunurYap(el.tr);
+      durumYaz("Türkçesi kartta. Şimdi İngilizce cevap ver; kısa olabilir.");
+    }
+    yardimDugmesi();
+  }
+
+  function kilitle(evet) {
+    o.bekliyor = evet;
+    for (const x of [el.mik, el.girdi, el.gonderDugme, el.gonderTaslak]) if (x) x.disabled = evet || (x === el.mik && !Tanima);
+    el.gorusme.classList.toggle("yk-bekle", evet);
+    yardimDugmesi();
+  }
+
+  /* Cevap taslağı: dinlerken canlı yazılır; tarayıcı dinlemeyi keserse Gönder düğmesiyle kalır */
+  function taslakYaz(metin) {
+    el.sen.hidden = !metin && !dinleyici;
+    el.senMetin.textContent = metin || "";
+    el.gonderTaslak.hidden = !metin || !!dinleyici || o.bekliyor;
+    gorunurYap(el.sen);
+  }
+  /* Telefonda yeni açılan parça (taslak, daha basit soru, Türkçesi) alttaki yapışkan çubuğun altında kalmasın */
+  function gorunurYap(x) { if (x && !x.hidden) x.scrollIntoView({ block: "nearest", behavior: "auto" }); }
+  function taslakGonder() {
+    if (!o) return;
+    const m = o.taslak;
+    o.taslak = "";
+    gonder(m);
+  }
+
+  async function gonder(ham) {
+    if (!o || o.bekliyor || o.son || o.bitti) return;
+    const metin = metinTemiz(ham, EN_UZUN_CEVAP);
+    if (!metin) return;
+    dinlemeyiKes();
+    sesiKes();
+    o.taslak = "";
+    kilitle(true);
+    taslakYaz(metin);
+    durumYaz("Ajan GM dinledi, düşünüyor…");
+    const basamak = o.basamak;
+    const oturum = o;
+    const c = await istek({ tur: "konus", konu: o.konu.id, basamak, yardim: o.yardim, gecmis: o.gecmis, soru: o.soru.en, metin });
+    if (o !== oturum || o.bitti || o.basamak !== basamak) return; /* bu arada ders kapandı */
+    kilitle(false);
+    if (c.durum === "tamam" && c.yardim === true) {
+      taslakYaz("");
+      if (o.yardim < 2) yardimEt();
+      else durumYaz("Sorunun Türkçesi kartta. Bildiğin kadarıyla İngilizce cevap ver ya da Kapat'a dokun.");
+      return;
+    }
+    const tamam = c.durum === "tamam" && typeof c.tepki === "string" && c.tepki
+      && (c.son || (c.soru && typeof c.soru.en === "string" && c.soru.en));
+    if (tamam) {
+      o.gecmis.push({ soru: o.soru.en, cevap: metin });
+      o.basamak += 1;
+      taslakYaz("");
+      durumYaz("");
+      if (c.son || o.basamak >= BASAMAK) { bitisGoster(c.tepki); return; }
+      soruGoster({ en: c.soru.en, basit: c.soru.basit || c.soru.en, tr: c.soru.tr || "" }, c.tepki);
+      return;
+    }
+    /* Başarısız: cevap taslakta kalır, Gönder ile yeniden denenir */
+    o.taslak = metin;
+    taslakYaz(metin);
+    durumYaz(MESAJ[c.durum] || MESAJ.hata);
+  }
+
+  function bitisGoster(tepki) {
+    o.son = true;
+    o.soru = { en: tepki, basit: tepki, tr: "" };
+    el.gorusme.classList.add("yk-tamamlandi");
+    ilerlemeYaz();
+    el.adim.textContent = "Yolculuk tamam";
+    el.tepki.hidden = true;
+    el.soru.textContent = tepki;
+    el.basit.hidden = true;
+    el.tr.hidden = true;
+    el.kontrol.hidden = true;
+    el.klavye.hidden = true;
+    el.karneDugme.hidden = false;
+    if (o.saat) { window.clearInterval(o.saat); o.saat = 0; }
+    seslendir(tepki);
+    el.karneDugme.focus({ preventScroll: true });
+  }
+
+  function kapatDokun() {
+    if (!o || o.bitti) return;
+    if (!o.gecmis.length) { konulariGoster(); return; }
+    karneAc();
+  }
+
+  /* ---------- mikrofon ---------- */
+  function mikDurumu(acik) {
+    if (!el.mik) return;
+    el.mik.classList.toggle("yk-mik-acik", acik);
+    el.mik.setAttribute("aria-label", acik ? "Bitirdim, gönder" : "Konuşmaya başla");
+    el.sen.classList.toggle("yk-dinliyor", acik);
+  }
+
+  function mikrofon() {
+    if (!Tanima || !o || o.bitti || o.son) return;
+    if (dinleyici) { o.bitirIstendi = true; try { dinleyici.stop(); } catch { /* zaten durdu */ } return; }
+    if (o.bekliyor) return;
+    sesiKes();
+    let r;
+    try { r = new Tanima(); } catch { durumYaz("Mikrofon başlatılamadı. Yazarak cevap verebilirsin."); return; }
+    const onceki = o.taslak; /* tarayıcı daha önce kestiyse kalan taslak: üstüne devam edilir */
+    let kesin = [];
+    let hataKodu = "";
+    o.bitirIstendi = false;
+    r.lang = "en-US";
+    r.interimResults = true;
+    r.continuous = true;
+    r.maxAlternatives = 1;
+    r.onresult = (ev) => {
+      const parcalar = [];
+      let ara = "";
+      for (let i = 0; i < ev.results.length; i++) {
+        const s = ev.results[i];
+        if (s.isFinal) parcalar.push(s[0].transcript);
+        else ara += s[0].transcript;
+      }
+      kesin = parcalar;
+      taslakYaz([onceki, parcalariBirlestir(kesin), ara.trim()].filter(Boolean).join(" "));
+    };
+    r.onerror = (ev) => { hataKodu = (ev && ev.error) || ""; };
+    r.onend = () => {
+      if (dinleyici !== r) return;
+      dinleyici = null;
+      mikDurumu(false);
+      if (!o || o.bitti) return;
+      const metin = metinTemiz([onceki, parcalariBirlestir(kesin)].filter(Boolean).join(" "), EN_UZUN_CEVAP);
+      o.taslak = metin;
+      taslakYaz(metin);
+      if (hataKodu in MIK_HATA) { durumYaz(MIK_HATA[hataKodu]); return; }
+      if (o.bitirIstendi) {
+        if (metin) { taslakGonder(); return; }
+        durumYaz("Seni duyamadım. Mikrofona dokunup tekrar konuş.");
+        return;
+      }
+      /* Tarayıcı dinlemeyi kendiliğinden kesti: cevap gönderilmez, taslak durur */
+      durumYaz(metin ? "Mikrofon durdu. Devam etmek için mikrofona dokun ya da Gönder'e bas." : "Ses gelmedi. Mikrofona dokunup konuş.");
+    };
+    dinleyici = r;
+    mikDurumu(true);
+    taslakYaz(onceki);
+    durumYaz("Dinliyorum… Bitirince mikrofona yeniden dokun.");
+    try {
+      r.start();
+    } catch {
+      dinleyici = null;
+      mikDurumu(false);
+      taslakYaz(onceki);
+      durumYaz("Mikrofon başlatılamadı. Yazarak cevap verebilirsin.");
+    }
+  }
+  function dinlemeyiKes() {
+    if (!dinleyici) return;
+    const r = dinleyici;
+    dinleyici = null;
+    try { r.abort(); } catch { /* yok */ }
+    mikDurumu(false);
+  }
+
+  function klavyeAc() {
+    const ac = el.yaz.hidden;
+    el.yaz.hidden = !ac;
+    el.klavyeDugme.setAttribute("aria-expanded", String(ac));
+    if (ac) {
+      if (dinleyici) { dinlemeyiKes(); taslakYaz(o.taslak); }
+      if (o && o.taslak && !el.girdi.value) { el.girdi.value = o.taslak; o.taslak = ""; taslakYaz(""); }
+      el.girdi.focus();
+    }
+  }
+
+  /* ---------- karne ---------- */
+  async function karneAc() {
+    if (!o || o.bitti) return;
+    oturumuDurdur();
+    o.bitti = true;
+    o.ozet = karneOzeti(o.gecmis, Date.now() - o.baslangic);
+    karneKur();
+    await analizAl();
+  }
+
+  function karneKur() {
+    temizle(kok);
+    const oz = o.ozet;
+    const kutu = (etiket, deger) => h("div", { sinif: "yk-kutu" }, h("span", {}, etiket), h("strong", {}, deger));
+    const baslik = h("h2", { id: "yk-karne-baslik", tabindex: "-1" }, "Karne");
+    const oneriler = h("div", { sinif: "yk-karne-icerik" }, h("p", { sinif: "yk-yukleniyor" }, "Ajan GM cevaplarını inceliyor…"));
+    const kelimeler = h("div", { sinif: "yk-karne-icerik" }, h("p", { sinif: "yk-yukleniyor" }, "Kelimeler hazırlanıyor…"));
+    const yorum = h("p", { sinif: "yk-yorum-metin" }, "Ajan GM karneni yazıyor…");
+    const durum = h("p", { sinif: "yk-karne-durum", role: "status", hidden: true });
+    kok.append(h("article", { sinif: "yk-karne", "aria-labelledby": "yk-karne-baslik" },
+      h("header", { sinif: "yk-karne-bas" }, portre("yk-karne-avatar"),
+        h("div", {}, h("p", { sinif: "yk-ust-yazi", lang: "en" }, o.konu.ad), baslik)),
+      h("div", { sinif: "yk-kutular" }, kutu("Basamak", `${oz.basamak}/${BASAMAK}`), kutu("Kelime", String(oz.kelime)), kutu("Süre", sureYazi(oz.sureSn))),
+      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Daha doğal söyle"), oneriler),
+      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Bu konuşmanın kelimeleri"), kelimeler),
+      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Ajan GM'in yorumu"), yorum),
+      h("div", { sinif: "yk-karne-eylem" },
+        h("button", { sinif: "yk-dugme", type: "button", on: { click: konulariGoster } }, "Yeni konu", ikon("ok")),
+        h("button", { sinif: "yk-dugme-cizgi", type: "button", on: { click: () => karnePaylas(durum) } }, ikon("paylas"), "Paylaş")),
+      durum));
+    el = { oneriler, kelimeler, yorum, durum };
+    window.scrollTo({ top: 0, behavior: "auto" });
+    baslik.focus({ preventScroll: true });
+  }
+
+  async function analizAl() {
+    const oturum = o;
+    temizle(el.oneriler).append(h("p", { sinif: "yk-yukleniyor" }, "Ajan GM cevaplarını inceliyor…"));
+    const c = await istek({ tur: "karne", konu: o.konu.id, cevaplar: o.gecmis });
+    if (o !== oturum) return; /* bu arada yeni konuya geçildi */
+    if (c.durum === "tamam") {
+      o.karne = { oneriler: Array.isArray(c.oneriler) ? c.oneriler : [], kelimeler: Array.isArray(c.kelimeler) ? c.kelimeler : [],
+                  yorum: typeof c.yorum === "string" && c.yorum ? c.yorum : yedekYorum(o.ozet) };
+      analizYaz();
+      return;
+    }
+    const tekrar = h("button", { sinif: "yk-dugme-cizgi yk-dugme-kucuk", type: "button", on: { click: analizAl } }, ikon("tekrar"), "Tekrar dene");
+    temizle(el.oneriler).append(h("p", { sinif: "yk-bos" }, c.durum === "hata" ? "Analiz şu an alınamadı." : MESAJ[c.durum] || "Analiz şu an alınamadı."), tekrar);
+    temizle(el.kelimeler).append(h("p", { sinif: "yk-bos" }, "Analiz gelince burada görünür."));
+    el.yorum.textContent = yedekYorum(o.ozet);
+  }
+
+  function analizYaz() {
+    const k = o.karne;
+    temizle(el.oneriler).append(k.oneriler.length
+      ? h("ul", { sinif: "yk-oneriler" }, k.oneriler.map((x) => h("li", { sinif: "yk-oneri" },
+          h("p", { sinif: "yk-oneri-sen" }, h("span", {}, "Sen dedin"), h("span", { lang: "en" }, x.sen)),
+          h("p", { sinif: "yk-oneri-iyi" }, h("span", {}, "Daha doğal"), h("span", { lang: "en" }, x.daha_iyi)),
+          x.neden ? h("p", { sinif: "yk-oneri-neden" }, x.neden) : null,
+          x.kart ? h("p", { sinif: "yk-kart-no" }, `Alaylı kart ${x.kart}`) : null)))
+      : h("p", { sinif: "yk-bos" }, "Cevaplarında düzeltilecek bir şey çıkmadı. Böyle devam."));
+    temizle(el.kelimeler).append(k.kelimeler.length
+      ? h("ul", { sinif: "yk-kelimeler" }, k.kelimeler.map((w) => h("li", {}, h("strong", { lang: "en" }, w.en), h("span", {}, w.tr))))
+      : h("p", { sinif: "yk-bos" }, "Bu konuşmadan kelime çıkmadı."));
+    el.yorum.textContent = k.yorum;
+  }
+
+  async function karnePaylas(durum) {
+    if (!o || !o.ozet) return;
+    const metin = paylasimMetni(o.ozet, o.karne, o.konu.ad);
+    if (navigator.share) {
+      try { await navigator.share({ title: "Ajan GM karnem", text: metin }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    try {
+      await navigator.clipboard.writeText(metin);
+      durumYazP(durum, "Karne panoya kopyalandı. İstediğin yere yapıştırabilirsin.");
+    } catch {
+      durumYazP(durum, "Kopyalanamadı. Ekran görüntüsü alarak paylaşabilirsin.");
+    }
+  }
+
+  /* Sayfa arka plana geçerken (telefon kilitlendi, sekme değişti) dinleme ve ses durur; taslak kalır */
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && dinleyici && o) { const r = dinleyici; o.bitirIstendi = false; try { r.stop(); } catch { /* yok */ } }
+  });
+}

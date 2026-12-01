@@ -1,0 +1,145 @@
+{
+  "aciklama": "Ajan GM Soru Yolculuğu: her konu basitten derine 6 basamaklı bir soru merdiveni. Basamak sırası sabittir: 1 tercih (Level 1), 2 deneyim ve 3 alışkanlık (Level 2), 4 neden-sonuç (Level 3), 5 tartışma (Level 4), 6 felsefe (Level 5). id: küçük harf ve tire; ikon: scripts/ikonlar.py'deki ad; ad: konunun İngilizce adı, tr: Türkçe adı (ikisi de sayfada görünür). İlk basamağın en, basit ve tr alanları sayfada durur (Ajan GM'in ilk sorusu, 'Anlamadım' yardımı ve Türkçesi). Diğer basamaklar ve kaliplar yalnızca yapay zekaya gider (api/_yolculuk/veri.json); Ajan GM bu soruları kullanıcının cevaplarına bağlayarak kendi sözleriyle sorar. kaliplar: o basamağın konuşturmak istediği İngilizce kalıplar.",
+  "konular": [
+    {
+      "id": "kahve-cay",
+      "ikon": "kahve",
+      "ad": "Coffee or tea?",
+      "tr": "Kahve mi, çay mı?",
+      "basamaklar": [
+        {"seviye": 1, "tur": "tercih", "en": "Are you a coffee person or a tea person?", "basit": "Do you like coffee or tea more?", "tr": "Kahveci misin, yoksa çaycı mı?", "kaliplar": ["I'm a ... person", "I prefer ... to ..."]},
+        {"seviye": 2, "tur": "deneyim", "en": "What is the best cup of coffee or tea you have ever had?", "kaliplar": ["The best ... I've ever had was ...", "I had it at ..."]},
+        {"seviye": 2, "tur": "aliskanlik", "en": "When do you usually drink it, and how many cups a day?", "kaliplar": ["I usually drink it ...", "... cups a day"]},
+        {"seviye": 3, "tur": "neden-sonuc", "en": "How does coffee or tea change your mood or your energy?", "kaliplar": ["It makes me feel ...", "If I don't drink it, I ..."]},
+        {"seviye": 4, "tur": "tartisma", "en": "Some people say drinking coffee every day is a bad habit. Do you agree?", "kaliplar": ["I agree / I don't agree, because ...", "On the other hand, ..."]},
+        {"seviye": 5, "tur": "felsefe", "en": "Why do people all over the world offer tea or coffee to their guests?", "kaliplar": ["I think it's because ...", "It shows that ..."]}
+      ]
+    },
+    {
+      "id": "seyahat",
+      "ikon": "ucak",
+      "ad": "Solo or group travel?",
+      "tr": "Seyahat: yalnız mı, grupla mı?",
+      "basamaklar": [
+        {"seviye": 1, "tur": "tercih", "en": "Do you prefer solo travel or group trips?", "basit": "Do you like to travel alone or with other people?", "tr": "Tek başına seyahat etmeyi mi tercih edersin, grup gezilerini mi?", "kaliplar": ["I prefer traveling ...", "because I like ..."]},
+        {"seviye": 2, "tur": "deneyim", "en": "What is the best trip you have ever taken?", "kaliplar": ["The best trip I've ever taken was ...", "We went to ... and ..."]},
+        {"seviye": 2, "tur": "aliskanlik", "en": "How do you usually plan your trips?", "kaliplar": ["First I ..., then I ...", "I usually / never ..."]},
+        {"seviye": 3, "tur": "neden-sonuc", "en": "How does traveling change your mindset?", "kaliplar": ["Traveling makes me more ...", "After a trip, I ..."]},
+        {"seviye": 4, "tur": "tartisma", "en": "Is spontaneous travel better than strict planning?", "kaliplar": ["I think ... is better because ...", "However, ..."]},
+        {"seviye": 5, "tur": "felsefe", "en": "Why do humans feel the urge to explore?", "kaliplar": ["Maybe it's because ...", "Humans are curious, so ..."]}
+      ]
+    },
+    {
+      "id": "sabah",
+      "ikon": "gundogumu",
+      "ad": "Morning person or night owl?",
+      "tr": "Sabahçı mı, gece kuşu mu?",
+      "basamaklar": [
+        {"seviye": 1, "tur": "tercih", "en": "Are you a morning person or a night owl?", "basit": "Do you feel better in the morning or at night?", "tr": "Sabahçı mısın, yoksa gece kuşu mu?", "kaliplar": ["I'm a morning person / a night owl", "I feel more ... in the ..."]},
+        {"seviye": 2, "tur": "deneyim", "en": "Have you ever stayed up all night? What happened?", "kaliplar": ["Yes, I have. / No, I haven't.", "I stayed up because ..."]},
+        {"seviye": 2, "tur": "aliskanlik", "en": "What do you usually do in the first hour of your day?", "kaliplar": ["The first thing I do is ...", "Then I ..."]},
+        {"seviye": 3, "tur": "neden-sonuc", "en": "How does a bad night's sleep affect your next day?", "kaliplar": ["If I don't sleep well, I ...", "It makes me ..."]},
+        {"seviye": 4, "tur": "tartisma", "en": "Should schools and offices start later in the morning?", "kaliplar": ["I think they should ... because ...", "But some people ..."]},
+        {"seviye": 5, "tur": "felsefe", "en": "Why do you think the night feels so different from the day?", "kaliplar": ["At night, people ...", "Maybe it's because ..."]}
+      ]
+    },
+    {
+      "id": "yemek",
+      "ikon": "catal",
+      "ad": "Cook or eat out?",
+      "tr": "Yemek: evde mi, dışarıda mı?",
+      "basamaklar": [
+        {"seviye": 1, "tur": "tercih", "en": "Do you prefer cooking at home or eating out?", "basit": "Do you like to cook at home or eat at restaurants?", "tr": "Evde yemek yapmayı mı tercih edersin, dışarıda yemeyi mi?", "kaliplar": ["I prefer ...ing", "I like ... more than ..."]},
+        {"seviye": 2, "tur": "deneyim", "en": "What is the most delicious meal you have ever eaten?", "kaliplar": ["The most delicious meal I've ever eaten was ...", "It had ..."]},
+        {"seviye": 2, "tur": "aliskanlik", "en": "What do you usually eat for breakfast?", "kaliplar": ["I usually have ... for breakfast", "On weekends, I ..."]},
+        {"seviye": 3, "tur": "neden-sonuc", "en": "How does sharing a meal bring people closer?", "kaliplar": ["When we eat together, we ...", "It helps people ..."]},
+        {"seviye": 4, "tur": "tartisma", "en": "Is fast food really cheaper and easier than cooking at home?", "kaliplar": ["Fast food is ..., but ...", "In the long run, ..."]},
+        {"seviye": 5, "tur": "felsefe", "en": "Why is food such an important part of a culture?", "kaliplar": ["Food shows ...", "It connects us to ..."]}
+      ]
+    },
+    {
+      "id": "hafta-sonu",
+      "ikon": "takvim",
+      "ad": "Stay in or go out?",
+      "tr": "Hafta sonu: evde mi, dışarıda mı?",
+      "basamaklar": [
+        {"seviye": 1, "tur": "tercih", "en": "On weekends, do you prefer staying in or going out?", "basit": "On Saturday and Sunday, do you like to stay home or go out?", "tr": "Hafta sonları evde kalmayı mı tercih edersin, dışarı çıkmayı mı?", "kaliplar": ["I prefer staying in / going out", "I like to ..."]},
+        {"seviye": 2, "tur": "deneyim", "en": "What was the best weekend you have had recently?", "kaliplar": ["Last month, I ...", "It was great because ..."]},
+        {"seviye": 2, "tur": "aliskanlik", "en": "What do you usually do on a Sunday morning?", "kaliplar": ["On Sunday mornings, I usually ...", "I never ..."]},
+        {"seviye": 3, "tur": "neden-sonuc", "en": "How does your weekend affect your mood on Monday?", "kaliplar": ["If I rest well, I ...", "A busy weekend makes me ..."]},
+        {"seviye": 4, "tur": "tartisma", "en": "Should everyone have a three-day weekend?", "kaliplar": ["A three-day weekend would ...", "However, ..."]},
+        {"seviye": 5, "tur": "felsefe", "en": "What does real rest mean to you?", "kaliplar": ["For me, rest means ...", "I feel rested when ..."]}
+      ]
+    },
+    {
+      "id": "film",
+      "ikon": "film",
+      "ad": "Movies or series?",
+      "tr": "Film mi, dizi mi?",
+      "basamaklar": [
+        {"seviye": 1, "tur": "tercih", "en": "Do you prefer watching movies or TV series?", "basit": "Do you like films or TV shows more?", "tr": "Film izlemeyi mi tercih edersin, dizi izlemeyi mi?", "kaliplar": ["I prefer ...", "because ..."]},
+        {"seviye": 2, "tur": "deneyim", "en": "What is a movie or series you will never forget?", "kaliplar": ["I'll never forget ...", "It's about ..."]},
+        {"seviye": 2, "tur": "aliskanlik", "en": "When and where do you usually watch them?", "kaliplar": ["I usually watch ... at night / on my phone", "with ..."]},
+        {"seviye": 3, "tur": "neden-sonuc", "en": "How can a good story change the way you feel?", "kaliplar": ["A good story makes me ...", "After watching it, I ..."]},
+        {"seviye": 4, "tur": "tartisma", "en": "Is it better to watch a movie at the cinema or at home?", "kaliplar": ["Watching at home is ... because ...", "But at the cinema ..."]},
+        {"seviye": 5, "tur": "felsefe", "en": "Why do humans love stories so much?", "kaliplar": ["Stories help us ...", "Maybe because ..."]}
+      ]
+    },
+    {
+      "id": "telefon",
+      "ikon": "telefon",
+      "ad": "Call or text?",
+      "tr": "Arama mı, mesaj mı?",
+      "basamaklar": [
+        {"seviye": 1, "tur": "tercih", "en": "Do you prefer calling people or texting them?", "basit": "Do you like to call people or send them messages?", "tr": "İnsanları aramayı mı tercih edersin, mesaj atmayı mı?", "kaliplar": ["I prefer texting / calling because ...", "It's easier to ..."]},
+        {"seviye": 2, "tur": "deneyim", "en": "What is a call or message you will always remember?", "kaliplar": ["I once got a message from ...", "It said ..."]},
+        {"seviye": 2, "tur": "aliskanlik", "en": "How much time do you usually spend on your phone every day?", "kaliplar": ["I spend about ... hours ...", "mostly on ..."]},
+        {"seviye": 3, "tur": "neden-sonuc", "en": "How does your phone affect your focus?", "kaliplar": ["When my phone is near me, I ...", "It makes it hard to ..."]},
+        {"seviye": 4, "tur": "tartisma", "en": "Should children have a smartphone before the age of 13?", "kaliplar": ["I think children should / shouldn't ...", "The main risk is ..."]},
+        {"seviye": 5, "tur": "felsefe", "en": "Does technology make us more connected or more alone?", "kaliplar": ["On the one hand, ..., on the other hand, ...", "We are more ... than before"]}
+      ]
+    },
+    {
+      "id": "alisveris",
+      "ikon": "sepet",
+      "ad": "Online or in store?",
+      "tr": "Alışveriş: internet mi, mağaza mı?",
+      "basamaklar": [
+        {"seviye": 1, "tur": "tercih", "en": "Do you prefer shopping online or in stores?", "basit": "Do you like to buy things on the internet or in shops?", "tr": "İnternetten alışveriş yapmayı mı tercih edersin, mağazadan mı?", "kaliplar": ["I prefer shopping ...", "It's more ... for me"]},
+        {"seviye": 2, "tur": "deneyim", "en": "What is the best thing you have ever bought?", "kaliplar": ["The best thing I've ever bought is ...", "I bought it ..."]},
+        {"seviye": 2, "tur": "aliskanlik", "en": "How do you usually decide what to buy?", "kaliplar": ["First I check ..., then I ...", "I usually compare ..."]},
+        {"seviye": 3, "tur": "neden-sonuc", "en": "How do discounts change the way you shop?", "kaliplar": ["When there's a sale, I ...", "Discounts make me ..."]},
+        {"seviye": 4, "tur": "tartisma", "en": "Do people today buy too many things they don't need?", "kaliplar": ["I think people ... because ...", "For example, ..."]},
+        {"seviye": 5, "tur": "felsefe", "en": "Can money buy happiness?", "kaliplar": ["Money can ..., but it can't ...", "Happiness comes from ..."]}
+      ]
+    },
+    {
+      "id": "sehir",
+      "ikon": "bina",
+      "ad": "City or countryside?",
+      "tr": "Şehir mi, kırsal mı?",
+      "basamaklar": [
+        {"seviye": 1, "tur": "tercih", "en": "Would you rather live in a big city or in the countryside?", "basit": "Do you want to live in a big city or in a quiet village?", "tr": "Büyük bir şehirde mi yaşamak isterdin, yoksa kırsalda mı?", "kaliplar": ["I'd rather live in ...", "because ..."]},
+        {"seviye": 2, "tur": "deneyim", "en": "What is your favorite place in the town where you grew up?", "kaliplar": ["My favorite place was ...", "I used to go there ..."]},
+        {"seviye": 2, "tur": "aliskanlik", "en": "How do you usually spend a free afternoon where you live?", "kaliplar": ["I usually go to ...", "I like ...ing"]},
+        {"seviye": 3, "tur": "neden-sonuc", "en": "How does the place you live in affect your daily life?", "kaliplar": ["Living in ... makes me ...", "Because of the traffic, I ..."]},
+        {"seviye": 4, "tur": "tartisma", "en": "Are big cities becoming too crowded to live in?", "kaliplar": ["I believe ...", "One problem is ..., but ..."]},
+        {"seviye": 5, "tur": "felsefe", "en": "What makes a place feel like home?", "kaliplar": ["A place feels like home when ...", "For me, home is ..."]}
+      ]
+    },
+    {
+      "id": "is",
+      "ikon": "canta",
+      "ad": "Alone or in a team?",
+      "tr": "İş: tek başına mı, ekiple mi?",
+      "basamaklar": [
+        {"seviye": 1, "tur": "tercih", "en": "Do you prefer working alone or in a team?", "basit": "Do you like to work alone or with other people?", "tr": "Tek başına çalışmayı mı tercih edersin, ekiple mi?", "kaliplar": ["I prefer working ...", "I work better when ..."]},
+        {"seviye": 2, "tur": "deneyim", "en": "What is a project or task you are proud of?", "kaliplar": ["I'm proud of ...", "We finished it by ..."]},
+        {"seviye": 2, "tur": "aliskanlik", "en": "What does a normal workday or school day look like for you?", "kaliplar": ["I usually start at ...", "After that, I ..."]},
+        {"seviye": 3, "tur": "neden-sonuc", "en": "What is your biggest challenge at work or school, and how does it affect you?", "kaliplar": ["My biggest challenge is ...", "It makes my day ..."]},
+        {"seviye": 4, "tur": "tartisma", "en": "Is working from home better than working in an office?", "kaliplar": ["In my opinion, ...", "The main advantage is ..."]},
+        {"seviye": 5, "tur": "felsefe", "en": "Do people work to live, or live to work?", "kaliplar": ["For me, work is ...", "A good life means ..."]}
+      ]
+    }
+  ]
+}
