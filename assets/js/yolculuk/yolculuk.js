@@ -72,7 +72,7 @@ function kur(kok) {
   let kod = "";
   let sesAcik = true;
   let secilenSes = null;
-  let o = null;         /* oturum: { konu, baslangic, basamak, soru, yardim, gecmis, taslak, canli, bekliyor, son, bitti, saat, ozet, karne, analizde } */
+  let o = null;         /* oturum: { konu, baslangic, basamak, soru, yardim, gecmis, yardimli, taslak, canli, bekliyor, son, bitti, saat, ozet, karne, analizde } */
   let dinleyici = null; /* çalışan SpeechRecognition */
   let el = {};          /* ekrandaki elemanlar */
 
@@ -171,7 +171,7 @@ function kur(kok) {
   /* ---------- görüşme ---------- */
   function basla(k) {
     if (!kod || !k.id || !k.soru.en) return;
-    o = { konu: k, baslangic: Date.now(), basamak: 0, soru: k.soru, yardim: 0, gecmis: [], taslak: "", canli: "",
+    o = { konu: k, baslangic: Date.now(), basamak: 0, soru: k.soru, yardim: 0, gecmis: [], yardimli: [], taslak: "", canli: "",
           bekliyor: false, son: false, bitti: false, saat: 0, ozet: null, karne: null, analizde: false };
     konuEkrani.hidden = true;
     kok.hidden = false;
@@ -271,6 +271,8 @@ function kur(kok) {
     if (dinleyici) { dinlemeyiKes(); taslakYaz(o.taslak); }
     if (o.yardim === 0) {
       o.yardim = 1;
+      /* Bu soruda bilinmeyen kelime var: karnedeki "Öğrenmen gereken kelimeler" önce bu sorudan seçilir */
+      if (!o.yardimli.includes(o.soru.en)) o.yardimli.push(o.soru.en);
       el.basit.hidden = false;
       gorunurYap(el.basit);
       seslendir(o.soru.basit || o.soru.en, 0.8);
@@ -480,9 +482,10 @@ function kur(kok) {
     kok.append(h("article", { sinif: "yk-karne", "aria-labelledby": "yk-karne-baslik" },
       h("header", { sinif: "yk-karne-bas" }, portre("yk-karne-avatar"),
         h("div", {}, h("p", { sinif: "yk-ust-yazi", lang: "en" }, o.konu.ad), baslik)),
-      h("div", { sinif: "yk-kutular" }, kutu("Basamak", `${oz.basamak}/${BASAMAK}`), kutu("Kelime", String(oz.kelime)), kutu("Süre", sureYazi(oz.sureSn))),
+      h("div", { sinif: "yk-kutular" }, kutu("Basamak", `${oz.basamak}/${BASAMAK}`), kutu("Konuştuğun kelime", String(oz.kelime)), kutu("Süre", sureYazi(oz.sureSn))),
       h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Daha doğal söyle"), oneriler),
-      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Bu konuşmanın kelimeleri"), kelimeler),
+      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Öğrenmen gereken kelimeler"),
+        h("p", { sinif: "yk-karne-not" }, "Ajan GM'in sorularındaki zor kelimeler. \"Anlamadım\" dediğin sorulardakiler en üstte."), kelimeler),
       h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Ajan GM'in yorumu"), yorum),
       h("div", { sinif: "yk-karne-eylem" },
         h("button", { sinif: "yk-dugme", type: "button", on: { click: konulariGoster } }, "Yeni konu", ikon("ok")),
@@ -498,7 +501,7 @@ function kur(kok) {
     const oturum = o;
     o.analizde = true;
     temizle(el.oneriler).append(h("p", { sinif: "yk-yukleniyor" }, "Ajan GM cevaplarını inceliyor…"));
-    const c = await istek({ tur: "karne", konu: o.konu.id, cevaplar: o.gecmis });
+    const c = await istek({ tur: "karne", konu: o.konu.id, cevaplar: o.gecmis, yardimli: o.yardimli });
     oturum.analizde = false;
     if (o !== oturum) return; /* bu arada yeni konuya geçildi */
     if (c.durum === "tamam") {
@@ -523,8 +526,11 @@ function kur(kok) {
           x.kart ? h("p", { sinif: "yk-kart-no" }, `Alaylı kart ${x.kart}`) : null)))
       : h("p", { sinif: "yk-bos" }, "Cevaplarında düzeltilecek bir şey çıkmadı. Böyle devam."));
     temizle(el.kelimeler).append(k.kelimeler.length
-      ? h("ul", { sinif: "yk-kelimeler" }, k.kelimeler.map((w) => h("li", {}, h("strong", { lang: "en" }, w.en), h("span", {}, w.tr))))
-      : h("p", { sinif: "yk-bos" }, "Bu konuşmadan kelime çıkmadı."));
+      ? h("ul", { sinif: "yk-kelimeler" }, k.kelimeler.map((w) => h("li", {},
+          h("p", { sinif: "yk-kelime-bas" }, h("strong", { lang: "en" }, w.en), h("span", {}, w.tr)),
+          w.soru ? h("p", { sinif: "yk-kelime-soru", lang: "en" }, w.soru) : null,
+          w.yardim ? h("p", { sinif: "yk-kelime-etiket" }, "Anlamadım dediğin soru") : null)))
+      : h("p", { sinif: "yk-bos" }, "Sorularda zor kelime çıkmadı."));
     el.yorum.textContent = k.yorum;
   }
 

@@ -1,6 +1,7 @@
 /* Ajan GM · Soru Yolculuğu (gizli test uygulaması /ajan-gm/uygulama/) testi: veri ve sayfa (noindex, sitemap'te yok, ilk
    sorudan sonraki basamaklar herkese açık dosyalara sızmıyor), api/yolculuk.js (kod, durumlar, yardım isteği, son basamak,
-   karne denetimi: uydurma öneri ve kelime atılır) ve assets/js/yolculuk/motor.js.
+   karne denetimi: uydurma öneri atılır; kelimeler sorulardan gelir, kullanıcının söylediği kelime atılır, "Anlamadım" denen
+   sorudakiler önce) ve assets/js/yolculuk/motor.js.
    Ağa çıkmaz: Claude API çağrısı sahte fetch ile taklit edilir; anahtar ve kod test değerleridir.
    Çalıştırma: node scripts/yolculuk-test.mjs (npm run check içinde de çalışır; önce python3 scripts/derle.py) */
 import { createRequire } from "node:module";
@@ -175,7 +176,9 @@ const cevaplar = [
   { soru: "What is the best solo trip you have ever taken?", cevap: "I went to Izmir last year and it was amazing." },
   { soru: "How do you plan your trips?", cevap: "Firstly I look the prices, then I book a cheap hotel." },
 ];
-const karne = (ek = {}) => ({ tur: "karne", kod: TEST_KOD, konu: "seyahat", cevaplar, ...ek });
+const YARDIMLI_CEVAPSIZ = "Why do humans feel the urge to explore?";
+const karne = (ek = {}) => ({ tur: "karne", kod: TEST_KOD, konu: "seyahat", cevaplar,
+  yardimli: ["What is the best solo trip you have ever taken?", YARDIMLI_CEVAPSIZ], ...ek });
 const karneYaniti = JSON.stringify({
   oneriler: [
     { sen: "I am prefer solo travel", daha_iyi: "I prefer solo travel", neden: "Prefer bir fiildir; önüne am gelmez.", kart: 151 },
@@ -183,7 +186,8 @@ const karneYaniti = JSON.stringify({
     { sen: "I never said this sentence", daha_iyi: "Something else", neden: "Uydurma.", kart: null },
     { sen: "it was amazing", daha_iyi: "it was amazing", neden: "Aynı.", kart: null },
   ],
-  kelimeler: [{ en: "freedom", tr: "özgürlük" }, { en: "book", tr: "rezervasyon yapmak" }, { en: "itinerary", tr: "gezi planı" }, { en: "Freedom", tr: "özgürlük" }],
+  kelimeler: [{ en: "group trips", tr: "grup gezileri" }, { en: "freedom", tr: "özgürlük" }, { en: "solo", tr: "tek başına" },
+    { en: "taken", tr: "yapmak (seyahat)" }, { en: "itinerary", tr: "gezi planı" }, { en: "urge", tr: "dürtü" }, { en: "Taken", tr: "x" }],
   yorum: `Cevapların akıcıydı ve nedenlerini söyledin. En önemli nokta "prefer" ile "am" kullanmamak. ${TALIMAT} yarın üç cümleyle "I prefer" kalıbını kullan.`,
 });
 siradaki = mesaj(karneYaniti);
@@ -191,11 +195,17 @@ r = await cagir("POST", karne());
 dogrula(r.govde.durum === "tamam", `karne alınamadı: ${JSON.stringify(r.govde)}`);
 const o = r.govde;
 dogrula(o.oneriler.length === 2 && o.oneriler[0].kart === 151 && o.oneriler[1].kart === null, `öneriler denetlenmeli (uydurma ve aynısı atılır, bilinmeyen kart null): ${JSON.stringify(o.oneriler)}`);
-dogrula(o.kelimeler.map((w) => w.en).join() === "freedom,book", `konuşmada geçmeyen ve tekrarlanan kelime atılmalı: ${JSON.stringify(o.kelimeler)}`);
+dogrula(o.kelimeler.map((w) => w.en).join() === "taken,urge,group trips",
+  `kelimeler: sorularda geçmeyen, kullanıcının söylediği ve tekrarlanan atılmalı; Anlamadım denenler önce: ${JSON.stringify(o.kelimeler)}`);
+dogrula(o.kelimeler[0].yardim === true && o.kelimeler[0].soru === "What is the best solo trip you have ever taken?" && o.kelimeler[2].yardim === false,
+  "kelimenin geçtiği soru ve yardım bilgisi sunucuda eklenmeli");
+dogrula(o.kelimeler[1].soru === YARDIMLI_CEVAPSIZ, "cevaplanmadan bırakılan Anlamadım sorusundaki kelime de gelmeli");
 dogrula(o.yorum.includes(TALIMAT), "karne yorumu talimat içermeli");
 istek = cagrilar.at(-1).govde;
 dogrula(istek.max_tokens === 4096 && istek.output_config?.effort === "medium", "karne: daha geniş yanıt ve orta effort");
 dogrula(istek.system.includes("151: ✗ I am agree → ✓ I agree") && istek.messages[0].content.includes("Firstly I look the prices"), "karne istemi Alaylı kartlarını ve cevapları içermeli");
+dogrula(istek.messages[0].content.includes("taken? [kullanıcı Anlamadım dedi]") && istek.messages[0].content.includes(`cevaplamadan bıraktığı soru:\nAjan GM: ${YARDIMLI_CEVAPSIZ}`),
+  "karne isteminde Anlamadım denen sorular işaretlenmeli");
 /* İki cevabın sınırından geçen parça eşleşmez ("...amazing." + "Firstly..." → "amazing firstly") */
 siradaki = mesaj(JSON.stringify({ oneriler: [{ sen: "it was amazing firstly i look", daha_iyi: "It was amazing. First, I look", neden: "x", kart: null }],
   kelimeler: [{ en: "amazing firstly", tr: "x" }], yorum: `${TALIMAT} tekrar et.` }));

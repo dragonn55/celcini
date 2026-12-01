@@ -358,8 +358,10 @@ merdiveni: 1 tercih (Level 1), 2 deneyim ve 3 alışkanlık (Level 2), 4 neden-s
   (tarayıcının Türkçe sesi Ajan GM'in sesi olmadığı için). Sesle "Can you repeat that?" demek de aynı yardımı açar; basamak
   ilerlemez. Kapat her an karneye geçer (hiç cevap yoksa konu listesine döner).
 - **Karne:** çıkılan basamak, konuşulan İngilizce kelime, süre; "Daha doğal söyle" önerileri (Türkçe neden, uyuyorsa Alaylı
-  kart numarası), konuşmada geçen kelimeler ve Türkçeleri, Ajan GM'in yorumu ("Yarın için talimatım:"). `api/yolculuk.js`
-  önerinin "sen dedin" kısmı cevaplarda aynen geçmiyorsa ya da kelime konuşmada geçmiyorsa onu atar (uydurma yok).
+  kart numarası), "Öğrenmen gereken kelimeler" ve Ajan GM'in yorumu ("Yarın için talimatım:"). Kelimeler kullanıcının
+  bilmediği kelimelerdir: Ajan GM'in sorularındaki zor kelimeler; "Anlamadım" denen sorulardakiler (cevaplanmamış olsa da)
+  en üstte, geçtiği soruyla. `api/yolculuk.js` önerinin "sen dedin" kısmı cevaplarda aynen geçmiyorsa, kelime bir soruda
+  geçmiyorsa ya da kullanıcı onu kendi cevabında kullandıysa (zaten biliyor) atar.
 - **Kaynak:** `data/yolculuk/konular.json`. Yeni konu aynı biçimde eklenir: `id`, `ikon` (`scripts/ikonlar.py`'deki ad), `ad`
   (İngilizce), `tr`, 6 basamak (`seviye`, `tur`, `en`, `kaliplar`; ilk basamakta ayrıca `basit` ve `tr`). `python3 scripts/derle.py`
   sırayı ve alanları denetler. Sayfada yalnızca ilk soru durur; diğer basamaklar `api/_yolculuk/veri.json`'da,
