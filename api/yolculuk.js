@@ -154,8 +154,11 @@ function karneYaniti(y, veri, cevaplar) {
   if (!y || y.stop_reason !== "end_turn") return null;
   const j = jsonCikar(metinBloklari(y));
   if (!j || typeof j !== "object" || Array.isArray(j)) return null;
-  const benim = ` ${normal(cevaplar.map((c) => c.cevap).join(" "))} `;
-  const tumu = ` ${normal(cevaplar.map((c) => `${c.soru} ${c.cevap}`).join(" "))} `;
+  /* Her cevap (ve kelimeler için her soru) ayrı aranır: iki cevabın sınırından geçen bir parça eşleşmez */
+  const parca = (m) => ` ${normal(m)} `;
+  const benim = cevaplar.map((c) => parca(c.cevap));
+  const tumu = cevaplar.flatMap((c) => [parca(c.soru), parca(c.cevap)]);
+  const gecer = (liste_, n) => liste_.some((m) => m.includes(` ${n} `));
   const gorulen = new Set();
   const oneriler = liste(j.oneriler, 6).map(nesne).map((o) => {
     const no = Number(o.kart);
@@ -163,7 +166,7 @@ function karneYaniti(y, veri, cevaplar) {
              kart: o.kart !== null && Number.isInteger(no) && veri.kartNo.has(no) ? no : null };
   }).filter((o) => {
     const n = normal(o.sen);
-    if (!n || !o.daha_iyi || n === normal(o.daha_iyi) || gorulen.has(n) || !benim.includes(` ${n} `)) return false;
+    if (!n || !o.daha_iyi || n === normal(o.daha_iyi) || gorulen.has(n) || !gecer(benim, n)) return false;
     gorulen.add(n);
     return true;
   });
@@ -171,7 +174,7 @@ function karneYaniti(y, veri, cevaplar) {
   const kelimeler = liste(j.kelimeler, 10).map(nesne).map((w) => ({ en: metin(w.en, 60), tr: sapkasiz(metin(w.tr, 80)) }))
     .filter((w) => {
       const n = normal(w.en);
-      if (!n || !w.tr || kelimeGorulen.has(n) || !tumu.includes(` ${n} `)) return false;
+      if (!n || !w.tr || kelimeGorulen.has(n) || !gecer(tumu, n)) return false;
       kelimeGorulen.add(n);
       return true;
     });

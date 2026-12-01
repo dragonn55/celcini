@@ -72,7 +72,7 @@ function kur(kok) {
   let kod = "";
   let sesAcik = true;
   let secilenSes = null;
-  let o = null;         /* oturum: { konu, baslangic, basamak, soru, yardim, gecmis, taslak, bekliyor, son, bitti, saat, ozet, karne } */
+  let o = null;         /* oturum: { konu, baslangic, basamak, soru, yardim, gecmis, taslak, canli, bekliyor, son, bitti, saat, ozet, karne, analizde } */
   let dinleyici = null; /* çalışan SpeechRecognition */
   let el = {};          /* ekrandaki elemanlar */
 
@@ -171,8 +171,8 @@ function kur(kok) {
   /* ---------- görüşme ---------- */
   function basla(k) {
     if (!kod || !k.id || !k.soru.en) return;
-    o = { konu: k, baslangic: Date.now(), basamak: 0, soru: k.soru, yardim: 0, gecmis: [], taslak: "",
-          bekliyor: false, son: false, bitti: false, saat: 0, ozet: null, karne: null };
+    o = { konu: k, baslangic: Date.now(), basamak: 0, soru: k.soru, yardim: 0, gecmis: [], taslak: "", canli: "",
+          bekliyor: false, son: false, bitti: false, saat: 0, ozet: null, karne: null, analizde: false };
     konuEkrani.hidden = true;
     kok.hidden = false;
     gorusmeKur();
@@ -388,6 +388,7 @@ function kur(kok) {
     let kesin = [];
     let hataKodu = "";
     o.bitirIstendi = false;
+    o.canli = onceki;
     r.lang = "en-US";
     r.interimResults = true;
     r.continuous = true;
@@ -401,12 +402,14 @@ function kur(kok) {
         else ara += s[0].transcript;
       }
       kesin = parcalar;
-      taslakYaz([onceki, parcalariBirlestir(kesin), ara.trim()].filter(Boolean).join(" "));
+      o.canli = [onceki, parcalariBirlestir(kesin), ara.trim()].filter(Boolean).join(" ");
+      taslakYaz(o.canli);
     };
     r.onerror = (ev) => { hataKodu = (ev && ev.error) || ""; };
     r.onend = () => {
       if (dinleyici !== r) return;
       dinleyici = null;
+      if (o) o.canli = "";
       mikDurumu(false);
       if (!o || o.bitti) return;
       const metin = metinTemiz([onceki, parcalariBirlestir(kesin)].filter(Boolean).join(" "), EN_UZUN_CEVAP);
@@ -434,11 +437,13 @@ function kur(kok) {
       durumYaz("Mikrofon başlatılamadı. Yazarak cevap verebilirsin.");
     }
   }
+  /* Dinlemeyi hemen keser (Anlamadım, klavye, gönder, kapat). O ana kadar ekranda görünen metin taslak olarak kalır. */
   function dinlemeyiKes() {
     if (!dinleyici) return;
     const r = dinleyici;
     dinleyici = null;
     try { r.abort(); } catch { /* yok */ }
+    if (o && o.canli) { o.taslak = metinTemiz(o.canli, EN_UZUN_CEVAP); o.canli = ""; }
     mikDurumu(false);
   }
 
@@ -489,9 +494,12 @@ function kur(kok) {
   }
 
   async function analizAl() {
+    if (!o || o.analizde) return; /* "Tekrar dene"ye çift dokunuşta tek istek */
     const oturum = o;
+    o.analizde = true;
     temizle(el.oneriler).append(h("p", { sinif: "yk-yukleniyor" }, "Ajan GM cevaplarını inceliyor…"));
     const c = await istek({ tur: "karne", konu: o.konu.id, cevaplar: o.gecmis });
+    oturum.analizde = false;
     if (o !== oturum) return; /* bu arada yeni konuya geçildi */
     if (c.durum === "tamam") {
       o.karne = { oneriler: Array.isArray(c.oneriler) ? c.oneriler : [], kelimeler: Array.isArray(c.kelimeler) ? c.kelimeler : [],

@@ -196,6 +196,11 @@ dogrula(o.yorum.includes(TALIMAT), "karne yorumu talimat içermeli");
 istek = cagrilar.at(-1).govde;
 dogrula(istek.max_tokens === 4096 && istek.output_config?.effort === "medium", "karne: daha geniş yanıt ve orta effort");
 dogrula(istek.system.includes("151: ✗ I am agree → ✓ I agree") && istek.messages[0].content.includes("Firstly I look the prices"), "karne istemi Alaylı kartlarını ve cevapları içermeli");
+/* İki cevabın sınırından geçen parça eşleşmez ("...amazing." + "Firstly..." → "amazing firstly") */
+siradaki = mesaj(JSON.stringify({ oneriler: [{ sen: "it was amazing firstly i look", daha_iyi: "It was amazing. First, I look", neden: "x", kart: null }],
+  kelimeler: [{ en: "amazing firstly", tr: "x" }], yorum: `${TALIMAT} tekrar et.` }));
+r = await cagir("POST", karne());
+dogrula(r.govde.durum === "tamam" && r.govde.oneriler.length === 0 && r.govde.kelimeler.length === 0, "iki cevabın sınırından geçen öneri ve kelime atılmalı");
 siradaki = mesaj(JSON.stringify({ oneriler: [], kelimeler: [], yorum: "Güzel ders." }));
 r = await cagir("POST", karne());
 dogrula(r.govde.durum === "tamam" && r.govde.yorum === "", "talimatsız yorum boş dönmeli (arayüz yedek yorumu yazar)");
