@@ -1,5 +1,5 @@
 /* Ajan GM · Soru Yolculuğu (ES modülü). Gizli test uygulaması /ajan-gm/uygulama/: konu seç → görüşme → karne.
-   Sayfa kabuğunu scripts/derle.py üretir: giriş ve erişim kodu ([data-yk-ekran="giris"], [data-yk-kod-form]), konu listesi
+   Sayfa kabuğunu scripts/derle.py üretir: giriş ve "Ücretsiz başla" ([data-yk-ekran="giris"], [data-yk-basla]), konu listesi
    ([data-yk-ekran="konular"]; düğmelerde data-yk-konu, data-ad, data-tr, data-soru, data-basit, data-soru-tr) ve uygulama
    kökü ([data-yk-uygulama]: data-api, data-portre-webp, data-portre-png). Bu modül görüşmeyi ve karneyi kurar:
    - Ajan GM her soruyu sesli sorar (speechSynthesis). Konuşma sırasında düzeltme yok; analiz karnede gelir.
@@ -8,8 +8,8 @@
    - "Anlamadım": ilk dokunuş soruyu daha basit İngilizceyle yavaşça yeniden sorar, ikincisi Türkçesini gösterir. Sesle
      "Can you repeat that?" demek de aynı yardımı açar (api/yolculuk.js yardım isteğini tanır).
    - Kapat: dinlemeyi ve sesi keser; en az bir cevap varsa karneye geçer.
-   API: POST {api} { tur: "giris" | "konus" | "karne", kod, ... } (api/yolculuk.js).
-   Konuşma ve kod yalnızca bu sekmenin belleğinde durur; sunucu da saklamaz. Satır içi style yazılmaz (CSP). */
+   API: POST {api} { tur: "konus" | "karne", ... } (api/yolculuk.js; kod yok, sunucu frenler).
+   Konuşma yalnızca bu sekmenin belleğinde durur; sunucu da saklamaz. Satır içi style yazılmaz (CSP). */
 import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
 import { BASAMAK, EN_UZUN_CEVAP, metinTemiz, sureYazi, sesSec, parcalariBirlestir, karneOzeti, yedekYorum, paylasimMetni, saatYazi } from "./motor.js";
 
@@ -39,12 +39,10 @@ function ikon(ad, sinif = "ikon") {
 }
 
 const MESAJ = {
-  kod: "Bu kod geçerli değil. Harfleri kontrol edip tekrar dene.",
-  kapali: "Test henüz açılmadı. Biraz sonra tekrar dene.",
+  sinir: "Kısa sürede çok fazla istek geldi. Birkaç dakika sonra tekrar dene.",
   "yapay-zeka-yok": "Ajan GM şu an konuşamıyor: test ayarı henüz tamamlanmadı.",
   hata: "Bağlantı kurulamadı. Cevabın duruyor; Gönder'e dokunup tekrar dene.",
 };
-const GIRIS_HATA = "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.";
 const MIK_HATA = {
   "not-allowed": "Mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver ya da yazarak cevap ver.",
   "service-not-allowed": "Mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver ya da yazarak cevap ver.",
@@ -64,12 +62,10 @@ function kur(kok) {
   const portreYolu = { webp: kok.dataset.portreWebp, png: kok.dataset.portrePng };
   const girisEkrani = document.querySelector('[data-yk-ekran="giris"]');
   const konuEkrani = document.querySelector('[data-yk-ekran="konular"]');
-  const form = document.querySelector("[data-yk-kod-form]");
-  const girisDurum = document.querySelector("[data-yk-durum]");
+  const baslaDugme = document.querySelector("[data-yk-basla]");
   const Tanima = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   const sentez = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window ? window.speechSynthesis : null;
 
-  let kod = "";
   let sesAcik = true;
   let secilenSes = null;
   let o = null;         /* oturum: { konu, baslangic, basamak, soru, yardim, gecmis, yardimli, taslak, canli, bekliyor, son, bitti, saat, ozet, karne, analizde } */
@@ -110,7 +106,8 @@ function kur(kok) {
 
   async function istek(veri) {
     try {
-      const y = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...veri, kod }) });
+      const y = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(veri) });
+      if (y.status === 429) return { durum: "sinir" };
       if (!y.ok) return { durum: "hata" };
       return await y.json();
     } catch {
@@ -126,27 +123,7 @@ function kur(kok) {
   const durumYaz = (m) => { if (el.durum) el.durum.textContent = m || ""; };
 
   /* ---------- giriş ve konular ---------- */
-  if (form) {
-    form.addEventListener("submit", async (ev) => {
-      ev.preventDefault();
-      const girdi = form.querySelector("input");
-      const dugme = form.querySelector("button");
-      const deneme = metinTemiz(girdi.value, 64);
-      if (!deneme) { durumYazP(girisDurum, "Erişim kodunu yaz."); girdi.focus(); return; }
-      dugme.disabled = true;
-      durumYazP(girisDurum, "Kod kontrol ediliyor…");
-      kod = deneme;
-      const c = await istek({ tur: "giris" });
-      dugme.disabled = false;
-      if (c.durum === "tamam") {
-        durumYazP(girisDurum, "");
-        konulariGoster();
-      } else {
-        kod = "";
-        durumYazP(girisDurum, c.durum === "hata" ? GIRIS_HATA : MESAJ[c.durum] || GIRIS_HATA);
-      }
-    });
-  }
+  if (baslaDugme) baslaDugme.addEventListener("click", konulariGoster);
 
   for (const d of document.querySelectorAll("[data-yk-konu]")) {
     d.addEventListener("click", () => basla({
@@ -170,7 +147,7 @@ function kur(kok) {
 
   /* ---------- görüşme ---------- */
   function basla(k) {
-    if (!kod || !k.id || !k.soru.en) return;
+    if (!k.id || !k.soru.en) return;
     o = { konu: k, baslangic: Date.now(), basamak: 0, soru: k.soru, yardim: 0, gecmis: [], yardimli: [], taslak: "", canli: "",
           bekliyor: false, son: false, bitti: false, saat: 0, ozet: null, karne: null, analizde: false };
     konuEkrani.hidden = true;

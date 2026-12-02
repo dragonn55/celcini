@@ -216,7 +216,7 @@ bu statik bir oyun için yumuşak bir kilittir (günlerin verisi tarayıcı kodu
 | `DATAKIT_KOD_HASHLERI` | Datakit kodu için | Datakit'in kilitli derslerini açan kodların listesi (Fabricakit'inkinden ayrı; aynı betikle) |
 | `MOTOR_KOD_HASHLERI` | Motor kodu için | Motor'un kilitli derslerini açan kodların listesi (Datakit'inkinden ayrı; aynı betikle) |
 | `MULAKAT_KOD_HASHLERI` | Mülakat kodu için | Mülakat raporunun kilitli metinlerini açan kodların listesi (diğerlerinden ayrı; aynı betikle) |
-| `INGILIZCE_KOD_HASHLERI` | Ajan GM İngilizce testi için | `/ajan-gm/` bölümünü ve `/ajan-gm/uygulama/`'yı açan kodların listesi (diğerlerinden ayrı; aynı betikle) |
+| `INGILIZCE_KOD_HASHLERI` | Ajan GM İngilizce testi için | `/ajan-gm/` bölümünü açan kodların listesi (diğerlerinden ayrı; aynı betikle). `/ajan-gm/uygulama/` kod istemez |
 | `ANTHROPIC_API_KEY` | Ajan GM yapay zeka modu, Ajan GM İngilizce ve Soru Yolculuğu için | Claude API anahtarı. Koda ya da repoya yazılmaz. |
 | `AJAN_GM_MODEL` | Hayır | Varsayılan `claude-haiku-5-5` (en ucuz güncel Claude modeli) |
 | `INGILIZCE_MODEL` | Hayır | Ajan GM İngilizce'nin ve Soru Yolculuğu'nun modeli; yoksa `AJAN_GM_MODEL`, o da yoksa `claude-haiku-5-5` |
@@ -366,9 +366,12 @@ merdiveni: 1 tercih (Level 1), 2 deneyim ve 3 alışkanlık (Level 2), 4 neden-s
   (İngilizce), `tr`, 6 basamak (`seviye`, `tur`, `en`, `kaliplar`; ilk basamakta ayrıca `basit` ve `tr`). `python3 scripts/derle.py`
   sırayı ve alanları denetler. Sayfada yalnızca ilk soru durur; diğer basamaklar `api/_yolculuk/veri.json`'da,
   `scripts/yolculuk-test.mjs` herkese açık dosyalara sızmadığını denetler.
-- **Gizli ve açmak:** `noindex`, sitemap'te ve menüde yok; üst şerit ve alt bilgi yok (`sayfa(..., yalin=True)`). Kodlar ve
-  anahtar `/ajan-gm/` ile aynı: `INGILIZCE_KOD_HASHLERI`, `ANTHROPIC_API_KEY`. Model `claude-haiku-5-5`; konuşmada düşük,
-  karne analizinde orta effort. Konuşma saklanmaz, günlüğe yazılmaz.
+- **Gizli ama ücretsiz:** `noindex`, sitemap'te ve menüde yok; üst şerit ve alt bilgi yok (`sayfa(..., yalin=True)`). Kod ve
+  üyelik yok: girişte "Ücretsiz başla". Bunun yerine `api/yolculuk.js` iki fren uygular: POST yalnızca Celcini adreslerinden
+  (Origin: canlı, Vercel önizlemeleri, celcini.com, yerel) kabul edilir; aynı IP'den 10 dakikada en fazla 120 istek geçer
+  (sayaç işlevin belleğinde, IP tuzlu özetle; hiçbir yere yazılmaz). Asıl üst sınır Anthropic bakiyesi: otomatik yükleme
+  kapalı kalmalı. Anahtar `ANTHROPIC_API_KEY`; model `claude-haiku-5-5`, konuşmada düşük, karne analizinde orta effort.
+  Konuşma saklanmaz, günlüğe yazılmaz.
 
 ## Tasarım kuralları (özet)
 

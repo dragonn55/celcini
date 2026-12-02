@@ -1,8 +1,8 @@
 /* Ajan GM · Soru Yolculuğu (gizli test uygulaması /ajan-gm/uygulama/) testi: veri ve sayfa (noindex, sitemap'te yok, ilk
-   sorudan sonraki basamaklar herkese açık dosyalara sızmıyor), api/yolculuk.js (kod, durumlar, yardım isteği, son basamak,
+   sorudan sonraki basamaklar herkese açık dosyalara sızmıyor), api/yolculuk.js (kod yok: kaynak ve IP freni, durumlar, yardım isteği, son basamak,
    karne denetimi: uydurma öneri atılır; kelimeler sorulardan gelir, kullanıcının söylediği kelime atılır, "Anlamadım" denen
    sorudakiler önce) ve assets/js/yolculuk/motor.js.
-   Ağa çıkmaz: Claude API çağrısı sahte fetch ile taklit edilir; anahtar ve kod test değerleridir.
+   Ağa çıkmaz: Claude API çağrısı sahte fetch ile taklit edilir; anahtar test değeridir.
    Çalıştırma: node scripts/yolculuk-test.mjs (npm run check içinde de çalışır; önce python3 scripts/derle.py) */
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -12,7 +12,6 @@ import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, parcalariBirlestir, kelimeSay, karneOz
 
 const require = createRequire(import.meta.url);
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ortak = require("../api/_ortak.js");
 const api = require("../api/yolculuk.js");
 
 let hatalar = 0;
@@ -34,6 +33,7 @@ dogrula(sayfa.includes('<meta name="robots" content="noindex">'), "/ajan-gm/uygu
 dogrula(!oku("sitemap.xml").includes("/ajan-gm/uygulama/"), "/ajan-gm/uygulama/ sitemap'te olmamalı");
 dogrula(!oku("index.html").includes("/ajan-gm/uygulama/") && !oku("ajan-gm/index.html").includes("/ajan-gm/uygulama/"), "gizli uygulamaya bağlantı verilmemeli");
 dogrula(!sayfa.includes('class="serit"') && !sayfa.includes("<footer"), "uygulama sayfasında üst şerit ve alt bilgi olmamalı");
+dogrula(sayfa.includes("data-yk-basla") && sayfa.includes("Ücretsiz başla") && !sayfa.includes("Erişim kodu") && !sayfa.includes("data-yk-kod-form"), "girişte kod yok, \"Ücretsiz başla\" var");
 dogrula((sayfa.match(/data-yk-konu="/g) || []).length === kaynak.konular.length, "sayfadaki konu sayısı veriyle aynı değil");
 const kacis = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
 for (const k of kaynak.konular) {
@@ -65,12 +65,13 @@ dogrula(baslik.some((x) => x.key === "Permissions-Policy" && x.value.includes("m
 dogrula(baslik.some((x) => x.key === "X-Robots-Tag" && x.value.includes("noindex")), "uygulama X-Robots-Tag noindex almalı");
 
 /* ---------- işlev ---------- */
-async function cagir(method, body) {
+const SITE = { origin: "https://celcini.vercel.app", "x-forwarded-for": "203.0.113.1" };
+async function cagir(method, body, headers = SITE) {
   const res = { statusCode: 200, basliklar: {}, govde: undefined };
   res.setHeader = (k, deger) => { res.basliklar[k.toLowerCase()] = deger; };
   res.status = (k) => { res.statusCode = k; return res; };
   res.json = (deger) => { res.govde = deger; return res; };
-  await api({ method, body, headers: {} }, res);
+  await api({ method, body, headers }, res);
   return res;
 }
 const cagrilar = [];
@@ -88,26 +89,38 @@ const env = (ad, deger) => { if (deger === undefined) delete process.env[ad]; el
 const uyarilar = [];
 console.warn = (...a) => { uyarilar.push(a.join(" ")); };
 
-const TEST_KOD = "TEST-KOD-0001";
 for (const ad of ["INGILIZCE_KOD_HASHLERI", "ANTHROPIC_API_KEY", "INGILIZCE_MODEL", "AJAN_GM_MODEL", "ERISIM_KOD_HASHLERI"]) env(ad, undefined);
 
-let r = await cagir("GET");
-dogrula(r.govde && r.govde.acik === false, "GET: ayar yokken acik false olmalı");
+let r = await cagir("GET", undefined, {});
+dogrula(r.govde && r.govde.acik === false, "GET: anahtar yokken acik false olmalı");
 r = await cagir("DELETE", {});
 dogrula(r.statusCode === 405, "DELETE 405 olmalı");
-r = await cagir("POST", { tur: "giris", kod: TEST_KOD });
-dogrula(r.govde.durum === "kapali", "kod listesi yokken 'kapali' olmalı");
-env("INGILIZCE_KOD_HASHLERI", ortak.kodHash(TEST_KOD));
-r = await cagir("POST", { tur: "giris", kod: "YANLIS-KOD-0000" });
-dogrula(r.govde.durum === "kod", "yanlış kod 'kod' dönmeli");
-r = await cagir("POST", { tur: "giris", kod: "test kod 0001" });
-dogrula(r.govde.durum === "tamam", "geçerli kod girişe izin vermeli");
 
-const konus = (ek = {}) => ({ tur: "konus", kod: TEST_KOD, konu: "seyahat", basamak: 0, yardim: 0, gecmis: [],
+/* Kod yok: yalnızca Celcini adreslerinden gelen POST kabul edilir; aynı IP'den 10 dakikada en fazla 120 istek */
+const gecersiz = { tur: "bilinmeyen" };
+r = await cagir("POST", gecersiz, { "x-forwarded-for": "198.51.100.7" });
+dogrula(r.statusCode === 403, "Origin'siz POST 403 olmalı");
+r = await cagir("POST", gecersiz, { origin: "https://evil.example", "x-forwarded-for": "198.51.100.7" });
+dogrula(r.statusCode === 403, "başka siteden POST 403 olmalı");
+for (const origin of ["https://celcini-git-claude-ajan-gm-uygulama-celcini.vercel.app", "https://celcini-a1b2c3-celcini.vercel.app", "https://celcini.com", "http://localhost:3000"]) {
+  r = await cagir("POST", gecersiz, { origin, "x-forwarded-for": "198.51.100.8" });
+  dogrula(r.statusCode === 400, `izinli adres kabul edilmeli: ${origin}`);
+}
+const frenIp = { origin: "https://celcini.vercel.app", "x-forwarded-for": "198.51.100.9, 10.0.0.1" };
+let frenOncesi = 0;
+for (let i = 0; i < 120; i++) { r = await cagir("POST", gecersiz, frenIp); if (r.statusCode === 400) frenOncesi += 1; }
+r = await cagir("POST", gecersiz, frenIp);
+dogrula(frenOncesi === 120 && r.statusCode === 429 && r.govde.durum === "sinir", `aynı IP'den 121. istek frene takılmalı (${frenOncesi}, ${r.statusCode})`);
+r = await cagir("POST", gecersiz, { origin: "https://celcini.vercel.app", "x-forwarded-for": "198.51.100.10" });
+dogrula(r.statusCode === 400, "başka IP frenden etkilenmemeli");
+
+const konus = (ek = {}) => ({ tur: "konus", konu: "seyahat", basamak: 0, yardim: 0, gecmis: [],
   soru: "Do you prefer solo travel or group trips?", metin: "I am prefer solo travel because I like freedom", ...ek });
 r = await cagir("POST", konus());
 dogrula(r.govde.durum === "yapay-zeka-yok" && cagrilar.length === 0, "anahtar yokken 'yapay-zeka-yok' dönmeli, ağa çıkmamalı");
 env("ANTHROPIC_API_KEY", "sk-test");
+r = await cagir("GET", undefined, {});
+dogrula(r.govde && r.govde.acik === true, "GET: anahtar varken acik true olmalı (kod gerekmez)");
 
 const cevapYaniti = JSON.stringify({ yardim: false, tepki: "Freedom is a great reason.",
   soru: "What is the best solo trip you have ever taken?", basit: "What was your best trip alone?", tr: "Bugüne kadarki en iyi yalnız seyahatin hangisiydi?" });
@@ -159,7 +172,7 @@ r = await cagir("POST", konus({ basamak: "2" }));
 dogrula(r.statusCode === 400, "basamak sayı olmalı");
 r = await cagir("POST", konus({ metin: "   " }));
 dogrula(r.statusCode === 400, "boş cevap 400 olmalı");
-r = await cagir("POST", { tur: "bilinmeyen", kod: TEST_KOD, konu: "seyahat" });
+r = await cagir("POST", { tur: "bilinmeyen", konu: "seyahat" });
 dogrula(r.statusCode === 400, "bilinmeyen tür 400 olmalı");
 dogrula(cagrilar.length === n, "geçersiz isteklerde ağa çıkılmamalı");
 
@@ -177,7 +190,7 @@ const cevaplar = [
   { soru: "How do you plan your trips?", cevap: "Firstly I look the prices, then I book a cheap hotel." },
 ];
 const YARDIMLI_CEVAPSIZ = "Why do humans feel the urge to explore?";
-const karne = (ek = {}) => ({ tur: "karne", kod: TEST_KOD, konu: "seyahat", cevaplar,
+const karne = (ek = {}) => ({ tur: "karne", konu: "seyahat", cevaplar,
   yardimli: ["What is the best solo trip you have ever taken?", YARDIMLI_CEVAPSIZ], ...ek });
 const karneYaniti = JSON.stringify({
   oneriler: [
@@ -236,4 +249,4 @@ if (hatalar) {
   console.error(`\n✗ yolculuk-test: ${hatalar} hata`);
   process.exit(1);
 }
-console.log(`✓ yolculuk-test: ${denetim} denetim geçti (veri, gizli sayfa, sızıntı, kod, yardım, son basamak, sınırlar, karne denetimi, motor).`);
+console.log(`✓ yolculuk-test: ${denetim} denetim geçti (veri, gizli sayfa, sızıntı, kaynak ve IP freni, yardım, son basamak, sınırlar, karne denetimi, motor).`);

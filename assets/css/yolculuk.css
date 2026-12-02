@@ -33,7 +33,7 @@ body { background: #061A1F; }
 .yk .ikon { width: 22px; height: 22px; }
 .yk-kap { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 var(--kenar); }
 /* Flex ve ızgara öğeleri içeriğe göre genişleyip ekranı taşırmasın (yazı kutusunun doğal genişliği dahil) */
-.yk-kap > *, .yk-kod-satir > *, .yk-yaz > *, .yk-kontrol > *, .yk-konu > * { min-width: 0; }
+.yk-kap > *, .yk-yaz > *, .yk-kontrol > *, .yk-konu > * { min-width: 0; }
 .yk h2 { font-size: var(--fs-3); }
 
 /* ---------- ortak düğmeler ---------- */
@@ -68,9 +68,7 @@ body { background: #061A1F; }
 .yk h1 { font-size: var(--fs-3); line-height: 1.05; letter-spacing: 0.02em; text-transform: uppercase; }
 .yk h1 span { display: block; margin-top: 8px; color: var(--yk-neon); font-size: 0.5em; letter-spacing: 0.06em; }
 .yk-giris-alt { max-width: 38ch; color: var(--yk-metin-2); }
-.yk-kod { display: grid; gap: 8px; width: 100%; text-align: left; }
-.yk-kod label { font-weight: 700; }
-.yk-kod-satir { display: flex; gap: 8px; }
+.yk-basla { width: 100%; max-width: 360px; min-height: 56px; font-size: var(--fs-2); }
 .yk input[type="text"] {
   flex: 1 1 auto; width: 0; min-width: 0; min-height: 52px; padding: 0 16px;
   border: var(--cizgi-k) solid var(--yk-cizgi); border-radius: 14px;

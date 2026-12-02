@@ -1876,7 +1876,7 @@ def yolculuk_verisi(konular, ingilizce):
 
 def yolculuk_sayfasi(konular):
     """Ajan GM Soru Yolculuğu (gizli test uygulaması): noindex; sitemap'te ve menüde yok; üst şerit ve alt bilgi yok.
-    Giriş (Jr. Ajan GM ve erişim kodu), konu listesi (ilk soru, basit hâli ve Türkçesi düğmenin data- alanlarında) ve
+    Giriş (Jr. Ajan GM ve "Ücretsiz başla"; kod ve üyelik yok), konu listesi (ilk soru, basit hâli ve Türkçesi düğmenin data- alanlarında) ve
     uygulama kökü. Görüşmeyi, mikrofonu, "Anlamadım" yardımını ve karneyi assets/js/yolculuk/yolculuk.js kurar."""
     webp, png = "/assets/img/ajan-gm-jr.webp", "/assets/img/ajan-gm-jr.png"
     portre = (f'<picture class="yk-portre"><source type="image/webp" srcset="{webp}?v={surum(webp)}">'
@@ -1893,14 +1893,7 @@ def yolculuk_sayfasi(konular):
       <p class="yk-ust-yazi">Ajan GM · Test sürümü</p>
       <h1 id="yk-baslik">Ajan GM <span>Soru Yolculuğu</span></h1>
       <p class="yk-giris-alt">Ajan GM soruyu sesli sorar, sen İngilizce cevap verirsin. Sözünü kesmez; düzeltmeler sonunda, karnende.</p>
-      <form class="yk-kod" data-yk-kod-form novalidate>
-        <label for="yk-kod">Erişim kodu</label>
-        <div class="yk-kod-satir">
-          <input id="yk-kod" name="kod" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="ABCD-EFGH-JKLM">
-          <button class="yk-dugme" type="submit">Başla{ikon("ok")}</button>
-        </div>
-        <p class="yk-durum" data-yk-durum role="status" hidden></p>
-      </form>
+      <button class="yk-dugme yk-basla" type="button" data-yk-basla>Ücretsiz başla{ikon("ok")}</button>
       <noscript><p class="yk-durum">Ajan GM ile konuşmak için tarayıcında JavaScript'i aç.</p></noscript>
       <p class="yk-notlar"><span>{ikon("sohbet")}Mikrofonla ya da yazarak</span><span>{ikon("kilit")}Konuşmaların kaydedilmez</span></p>
     </div>

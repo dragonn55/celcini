@@ -1,28 +1,28 @@
-/* Ajan GM · Soru Yolculuğu (Vercel sunucusuz işlevi). Gizli test uygulaması /ajan-gm/uygulama/ için.
+/* Ajan GM · Soru Yolculuğu (Vercel sunucusuz işlevi). Gizli test uygulaması /ajan-gm/uygulama/ için; giriş ücretsiz, kod yok.
    Her konu basitten derine 6 basamaklı bir soru merdivenidir (data/yolculuk/konular.json). Konuşma sırasında düzeltme
    yapılmaz; analiz ders sonunda, karnede gelir.
-   GET  /api/yolculuk/                                  → { acik }  (kod listesi ve Claude anahtarı tanımlı mı)
-   POST /api/yolculuk/ { tur: "giris", kod }            → { durum }
-   POST /api/yolculuk/ { tur: "konus", kod, konu, basamak, yardim, gecmis: [{ soru, cevap }], soru, metin }
+   GET  /api/yolculuk/                                  → { acik }  (Claude anahtarı tanımlı mı)
+   POST /api/yolculuk/ { tur: "konus", konu, basamak, yardim, gecmis: [{ soru, cevap }], soru, metin }
         → { durum: "tamam", yardim: true }  kullanıcı soruyu anlamadı ya da tekrar istedi; arayüz yardımı açar, basamak ilerlemez
         → { durum: "tamam", yardim: false, tepki, soru: { en, basit, tr } | null, son }  cevap alındı; son basamakta soru null
-   POST /api/yolculuk/ { tur: "karne", kod, konu, cevaplar: [{ soru, cevap }], yardimli: [soru] }
+   POST /api/yolculuk/ { tur: "karne", konu, cevaplar: [{ soru, cevap }], yardimli: [soru] }
         → { durum: "tamam", oneriler: [{ sen, daha_iyi, neden, kart }], kelimeler: [{ en, tr, soru, yardim }], yorum }
         yardimli: kullanıcının "Anlamadım" dediği sorular (cevaplanmamış olabilir). Karnedeki kelimeler kullanıcının
         bilmediği kelimelerdir: Ajan GM'in sorularındaki zor kelimeler, önce bu sorulardakiler.
-   durum: "tamam" | "kod" (geçersiz kod) | "kapali" (kod listesi yok) | "yapay-zeka-yok" (anahtar yok) | "hata".
-   - Kodlar /ajan-gm/ ile aynı listeden: INGILIZCE_KOD_HASHLERI. Anahtar ANTHROPIC_API_KEY. Model INGILIZCE_MODEL, yoksa
+   durum: "tamam" | "sinir" (fren, 429) | "yapay-zeka-yok" (anahtar yok) | "hata".
+   - Kod yok; bunun yerine iki fren: POST yalnızca Celcini adreslerinden (Origin) kabul edilir ve aynı IP'den 10 dakikada en
+     fazla 120 istek geçer. Asıl üst sınır Anthropic bakiyesidir. Anahtar ANTHROPIC_API_KEY. Model INGILIZCE_MODEL, yoksa
      AJAN_GM_MODEL, yoksa claude-haiku-5-5.
    - Merdivenlerin 2-6. basamakları ve Alaylı kart başlıkları api/_yolculuk/veri.json'da: scripts/derle.py yazar, vercel.json
      includeFiles ile işleve eklenir; api/ altı statik yayınlanmaz.
    - Karnedeki öneriler ve kelimeler denetlenir: önerinin "sen" kısmı kullanıcının cevaplarında aynen geçmeli; kelime bir
      soruda geçmeli ve kullanıcının kendi cevaplarında geçmemeli (söylediği kelimeyi zaten biliyor). Geçmeyen atılır.
-   - Konuşma, kod ve cevaplar saklanmaz, günlüğe yazılmaz; hata olursa yalnızca hatanın türü yazılır. */
+   - Konuşma ve cevaplar saklanmaz, günlüğe yazılmaz; hata olursa yalnızca hatanın türü yazılır. */
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
-const { hashListesi, kodGecerli, govde, bekle } = require("./_ortak.js");
+const { govde } = require("./_ortak.js");
 
-const LISTE = "INGILIZCE_KOD_HASHLERI";
 const VARSAYILAN_MODEL = "claude-haiku-5-5";
 const BASAMAK = 6;
 const EN_UZUN_CEVAP = 600; /* kullanıcının tek cevabı (arayüzle aynı) */
@@ -218,6 +218,30 @@ async function claudeSor(sistem, icerik, anahtar, { enFazla, effort, zamanAsimi 
   });
 }
 
+/* ---------- erişim: kod yok, iki fren ---------- */
+/* Tarayıcılar POST isteğinde Origin gönderir. Yalnızca Celcini adresleri (canlı, Vercel önizlemeleri, celcini.com) ve yerel
+   geliştirme kabul edilir: başka bir site, ziyaretçilerinin tarayıcısı üzerinden bu işlevi çağıramaz. */
+const IZINLI_KAYNAK = /^(https:\/\/(celcini\.vercel\.app|celcini-[a-z0-9-]+-celcini\.vercel\.app|(www\.)?celcini\.com)|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+const kaynakUygun = (req) => IZINLI_KAYNAK.test(String((req.headers && req.headers.origin) || ""));
+
+/* Aynı IP'den 10 dakikada en fazla 120 istek (bir yolculuk yaklaşık 10 istek). Sayaç yalnızca bu işlev örneğinin belleğinde;
+   IP tuzlu özet olarak tutulur, en geç 10 dakikada düşer, hiçbir yere yazılmaz. */
+const FREN_PENCERE_MS = 10 * 60 * 1000;
+const FREN_SINIR = 120;
+const FREN_TUZ = crypto.randomBytes(16).toString("hex");
+const frenSayac = new Map();
+function frende(req) {
+  const b = req.headers || {};
+  const ip = String(b["x-forwarded-for"] || b["x-real-ip"] || "").split(",")[0].trim() || "bilinmiyor";
+  const iz = crypto.createHash("sha256").update(FREN_TUZ + ip).digest("hex").slice(0, 20);
+  const simdi = Date.now();
+  if (frenSayac.size > 5000) frenSayac.clear();
+  const k = frenSayac.get(iz);
+  if (!k || simdi - k.bas > FREN_PENCERE_MS) { frenSayac.set(iz, { bas: simdi, n: 1 }); return false; }
+  k.n += 1;
+  return k.n > FREN_SINIR;
+}
+
 /* ---------- işlev ---------- */
 const yanit = (res, govdesi, kod = 200) => res.status(kod).json(govdesi);
 
@@ -227,17 +251,12 @@ async function handler(req, res) {
     res.setHeader("Allow", "GET, POST");
     return res.status(405).json({ hata: "Yalnızca GET ve POST." });
   }
-  const kodlar = hashListesi(LISTE).length > 0;
   const anahtar = process.env.ANTHROPIC_API_KEY;
-  if (req.method === "GET") return yanit(res, { acik: kodlar && !!anahtar });
-  if (!kodlar) return yanit(res, { durum: "kapali" });
+  if (req.method === "GET") return yanit(res, { acik: !!anahtar });
+  if (!kaynakUygun(req)) return yanit(res, { durum: "hata" }, 403);
+  if (frende(req)) return yanit(res, { durum: "sinir" }, 429);
 
   const g = nesne(govde(req));
-  if (!(typeof g.kod === "string" && kodGecerli(g.kod, LISTE))) {
-    await bekle(400); /* deneme-yanılmayı yavaşlatır */
-    return yanit(res, { durum: "kod" });
-  }
-  if (g.tur === "giris") return yanit(res, { durum: "tamam" });
   if (g.tur !== "konus" && g.tur !== "karne") return yanit(res, { durum: "hata" }, 400);
   if (!anahtar) return yanit(res, { durum: "yapay-zeka-yok" });
   const veri = veriOku();
