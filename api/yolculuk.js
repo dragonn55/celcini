@@ -225,7 +225,9 @@ const IZINLI_KAYNAK = /^(https:\/\/(celcini\.vercel\.app|celcini-[a-z0-9-]+-celc
 const kaynakUygun = (req) => IZINLI_KAYNAK.test(String((req.headers && req.headers.origin) || ""));
 
 /* Aynı IP'den 10 dakikada en fazla 120 istek (bir yolculuk yaklaşık 10 istek). Sayaç yalnızca bu işlev örneğinin belleğinde;
-   IP tuzlu özet olarak tutulur, en geç 10 dakikada düşer, hiçbir yere yazılmaz. */
+   IP tuzlu özet olarak tutulur, en geç 10 dakikada düşer, hiçbir yere yazılmaz. IP, x-forwarded-for'un ilk girdisi: Vercel bu
+   başlığı gerçek istemci IP'siyle kendisi yazar. Başka bir barındırmaya geçilirse bu varsayım yeniden kontrol edilmeli.
+   Origin de fren de kararlı bir betiği durdurmaz (başlıklar taklit edilebilir); asıl üst sınır Anthropic bakiyesidir. */
 const FREN_PENCERE_MS = 10 * 60 * 1000;
 const FREN_SINIR = 120;
 const FREN_TUZ = crypto.randomBytes(16).toString("hex");
@@ -235,7 +237,10 @@ function frende(req) {
   const ip = String(b["x-forwarded-for"] || b["x-real-ip"] || "").split(",")[0].trim() || "bilinmiyor";
   const iz = crypto.createHash("sha256").update(FREN_TUZ + ip).digest("hex").slice(0, 20);
   const simdi = Date.now();
-  if (frenSayac.size > 5000) frenSayac.clear();
+  if (frenSayac.size > 5000) {
+    for (const [a, v] of frenSayac) if (simdi - v.bas > FREN_PENCERE_MS) frenSayac.delete(a); /* önce süresi dolanlar */
+    if (frenSayac.size > 5000) frenSayac.clear();
+  }
   const k = frenSayac.get(iz);
   if (!k || simdi - k.bas > FREN_PENCERE_MS) { frenSayac.set(iz, { bas: simdi, n: 1 }); return false; }
   k.n += 1;

@@ -369,8 +369,8 @@ merdiveni: 1 tercih (Level 1), 2 deneyim ve 3 alışkanlık (Level 2), 4 neden-s
 - **Gizli ama ücretsiz:** `noindex`, sitemap'te ve menüde yok; üst şerit ve alt bilgi yok (`sayfa(..., yalin=True)`). Kod ve
   üyelik yok: girişte "Ücretsiz başla". Bunun yerine `api/yolculuk.js` iki fren uygular: POST yalnızca Celcini adreslerinden
   (Origin: canlı, Vercel önizlemeleri, celcini.com, yerel) kabul edilir; aynı IP'den 10 dakikada en fazla 120 istek geçer
-  (sayaç işlevin belleğinde, IP tuzlu özetle; hiçbir yere yazılmaz). Asıl üst sınır Anthropic bakiyesi: otomatik yükleme
-  kapalı kalmalı. Anahtar `ANTHROPIC_API_KEY`; model `claude-haiku-5-5`, konuşmada düşük, karne analizinde orta effort.
+  (sayaç işlevin belleğinde, IP tuzlu özetle; hiçbir yere yazılmaz). Bu frenler tarayıcıdan gelen kötüye kullanımı keser
+  ama başlıkları taklit eden bir betiği durdurmaz; asıl üst sınır Anthropic bakiyesi: otomatik yükleme kapalı kalmalı. Anahtar `ANTHROPIC_API_KEY`; model `claude-haiku-5-5`, konuşmada düşük, karne analizinde orta effort.
   Konuşma saklanmaz, günlüğe yazılmaz.
 
 ## Tasarım kuralları (özet)
