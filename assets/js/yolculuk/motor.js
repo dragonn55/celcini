@@ -1,5 +1,6 @@
 /* Ajan GM · Soru Yolculuğu: tarayıcıya ve sunucuya bağlı olmayan saf işlevler (Node'da da çalışır: scripts/yolculuk-test.mjs).
-   Ses tanıma parçalarını birleştirme, kelime sayısı, karne özeti, yedek Ajan GM yorumu, paylaşım metni ve sayaç yazısı.
+   Ses tanıma parçalarını birleştirme, kelime sayısı, karne özeti ve seviyeye göre ölçüler (farklı kelime, bağlaçlar, seviye
+   önerisi), yedek Ajan GM yorumu, paylaşım metni ve sayaç yazısı.
    Metin temizliği, süre yazısı ve Ajan GM'in İngilizce sesini seçme ../ingilizce/motor.js'ten gelir (tek kaynak). */
 import { metinTemiz, sureYazi } from "../ingilizce/motor.js";
 
@@ -8,6 +9,14 @@ export { metinTemiz, sureYazi, sesSec } from "../ingilizce/motor.js";
 export const BASAMAK = 6;           /* her konunun soru sayısı (api/yolculuk.js ile aynı) */
 export const EN_UZUN_CEVAP = 600;   /* tek cevabın en fazla karakteri (api/yolculuk.js ile aynı) */
 export const TALIMAT = "Yarın için talimatım:";
+export const SEVIYE_KODLARI = ["A1", "A2", "B1", "B2", "C1"]; /* kolaydan zora (data/yolculuk/konular.json ile aynı) */
+/* Karnedeki seviyeye göre değerlendirme: başlıklar ve durumlar (api/yolculuk.js ile aynı anahtarlar) */
+export const DEGERLENDIRME_AD = { dilbilgisi: "Dil bilgisi", cumle: "Cümle kurma", kelime: "Kelime çeşitliliği" };
+export const DURUM_AD = { ust: "Seviyenin üstünde", seviye: "Seviyende", gelisiyor: "Gelişiyor" };
+const KELIME = /[A-Za-z]+(?:['’][A-Za-z]+)?/g;
+/* Cümleleri bağlamanın sayılabilir izi; listedeki sırayla gösterilir */
+const BAGLACLAR = ["and", "but", "because", "so", "or", "when", "if", "then", "also", "while", "although", "though", "however",
+  "since", "unless", "actually", "instead", "therefore", "whereas"];
 
 const normal = (s) => String(s ?? "").toLowerCase().replace(/[’‘`´]/g, "'").replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/g, " ").trim();
 
@@ -28,7 +37,37 @@ export function parcalariBirlestir(parcalar) {
 }
 
 export function kelimeSay(s) {
-  return (String(s ?? "").match(/[A-Za-z]+(?:['’][A-Za-z]+)?/g) || []).length;
+  return (String(s ?? "").match(KELIME) || []).length;
+}
+
+const kelimeKumesi = (cevaplar) => {
+  const k = new Set();
+  for (const c of cevaplar || []) for (const w of String(c.cevap ?? "").toLowerCase().replace(/’/g, "'").match(KELIME) || []) k.add(w);
+  return k;
+};
+/* Cevaplardaki farklı İngilizce kelime sayısı (büyük-küçük harf ayrılmaz) */
+export function farkliKelime(cevaplar) {
+  return kelimeKumesi(cevaplar).size;
+}
+/* Cevaplarda geçen bağlaçlar */
+export function baglaclar(cevaplar) {
+  const k = kelimeKumesi(cevaplar);
+  return BAGLACLAR.filter((b) => k.has(b));
+}
+
+/* Karnenin seviye önerisi; seviye: { kod, kisa, rahat }, yardimSayisi: "Anlamadım" denen soru sayısı.
+   Üst seviye: altı soru da cevaplandı, hiç "Anlamadım" denmedi ve cevap başına ortalama kelime "rahat" eşiği ya da üstü.
+   Alt seviye: en az üç soruda "Anlamadım" dendi ya da en az üç cevapta ortalama "kisa" eşiğinin altında kalındı.
+   Öneri yoksa (ya da üstü/altı yoksa) null. */
+export function seviyeOnerisi(ozet, seviye, yardimSayisi) {
+  const i = SEVIYE_KODLARI.indexOf(seviye && seviye.kod);
+  if (i < 0 || !ozet || !ozet.basamak) return null;
+  const ortalama = ozet.kelime / ozet.basamak;
+  if (ozet.basamak >= BASAMAK && !yardimSayisi && ortalama >= seviye.rahat && i < SEVIYE_KODLARI.length - 1) {
+    return { yon: "ust", kod: SEVIYE_KODLARI[i + 1] };
+  }
+  if (i > 0 && (yardimSayisi >= 3 || (ozet.basamak >= 3 && ortalama < seviye.kisa))) return { yon: "alt", kod: SEVIYE_KODLARI[i - 1] };
+  return null;
 }
 
 /* cevaplar: [{ soru, cevap }] (yalnızca Ajan GM'in cevap kabul ettikleri; "Anlamadım" istekleri sayılmaz) */
@@ -53,9 +92,12 @@ export function yedekYorum(o) {
   return `${ilk} ${TALIMAT} ${talimat}`;
 }
 
-export function paylasimMetni(o, karne, konuAd) {
-  const satirlar = [`Ajan GM karnem · ${konuAd}`,
+export function paylasimMetni(o, karne, konuAd, seviyeKod = "") {
+  const satirlar = [`Ajan GM karnem · ${seviyeKod ? `${seviyeKod} · ` : ""}${konuAd}`,
     `Basamak: ${o.basamak}/${BASAMAK} · Kelime: ${o.kelime} · Süre: ${sureYazi(o.sureSn)}`];
+  const d = (karne && karne.degerlendirme) || {};
+  const deg = Object.keys(DEGERLENDIRME_AD).filter((ad) => d[ad] && DURUM_AD[d[ad].durum]).map((ad) => `${DEGERLENDIRME_AD[ad]}: ${DURUM_AD[d[ad].durum]}`);
+  if (deg.length) satirlar.push(deg.join(" · "));
   for (const x of ((karne && karne.oneriler) || []).slice(0, 3)) satirlar.push(`${x.sen} → ${x.daha_iyi}`);
   if (karne && karne.kelimeler && karne.kelimeler.length) {
     satirlar.push(`Kelimeler: ${karne.kelimeler.map((k) => `${k.en} (${k.tr})`).join(", ")}`);

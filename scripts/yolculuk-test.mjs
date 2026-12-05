@@ -1,14 +1,16 @@
-/* Ajan GM · Soru Yolculuğu (gizli test uygulaması /ajan-gm/uygulama/) testi: veri ve sayfa (noindex, sitemap'te yok, ilk
-   sorudan sonraki basamaklar herkese açık dosyalara sızmıyor), api/yolculuk.js (kod yok: kaynak ve IP freni, durumlar, yardım isteği, son basamak,
-   karne denetimi: uydurma öneri atılır; kelimeler sorulardan gelir, kullanıcının söylediği kelime atılır, "Anlamadım" denen
-   sorudakiler önce) ve assets/js/yolculuk/motor.js.
+/* Ajan GM · Soru Yolculuğu (gizli test uygulaması /ajan-gm/uygulama/) testi: veri ve sayfa (5 seviye × 10 konu × 6 soru;
+   noindex, sitemap'te yok, her seviyenin ilk sorusundan sonraki basamaklar herkese açık dosyalara sızmıyor), api/yolculuk.js (kod
+   yok: kaynak ve IP freni; seviye zorunlu; seviyeye göre soru dili ve merdiven; uyum: zorlandı/rahat; ipucu; yardım isteği, son
+   basamak; karne denetimi: seviyeye göre beklenti ve değerlendirme, uydurma öneri atılır; kelimeler sorulardan gelir,
+   kullanıcının söylediği kelime atılır, "Anlamadım" denen sorudakiler önce) ve assets/js/yolculuk/motor.js (seviye önerisi dahil).
    Ağa çıkmaz: Claude API çağrısı sahte fetch ile taklit edilir; anahtar test değeridir.
    Çalıştırma: node scripts/yolculuk-test.mjs (npm run check içinde de çalışır; önce python3 scripts/derle.py) */
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, parcalariBirlestir, kelimeSay, karneOzeti, yedekYorum, paylasimMetni, saatYazi } from "../assets/js/yolculuk/motor.js";
+import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi,
+  yedekYorum, paylasimMetni, saatYazi } from "../assets/js/yolculuk/motor.js";
 
 const require = createRequire(import.meta.url);
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,9 +24,24 @@ const oku = (yol) => fs.readFileSync(path.join(KOK, yol), "utf8");
 /* ---------- veri ve sayfa ---------- */
 const kaynak = JSON.parse(oku("data/yolculuk/konular.json"));
 const veri = JSON.parse(oku("api/_yolculuk/veri.json"));
+const TURLER = "tercih,deneyim,aliskanlik,neden,fikir,genel";
 dogrula(kaynak.konular.length >= 10 && veri.konular.length === kaynak.konular.length, `konu sayısı: ${veri.konular.length}`);
-dogrula(veri.konular.every((k) => k.basamaklar.length === BASAMAK), "her konu 6 basamak olmalı");
-dogrula(veri.konular.every((k) => k.basamaklar.map((b) => b.seviye).join() === "1,2,2,3,4,5"), "seviyeler 1,2,2,3,4,5 sırasıyla");
+dogrula(veri.seviyeler.map((s) => s.kod).join() === SEVIYE_KODLARI.join() && kaynak.seviyeler.map((s) => s.kod).join() === SEVIYE_KODLARI.join(),
+  "seviyeler A1, A2, B1, B2, C1 sırasıyla (veri ve motor.js aynı)");
+dogrula(veri.seviyeler.every((s) => s.soru && s.beklenti && 0 < s.kisa && s.kisa < s.rahat), "her seviyede soru dili, beklenti ve 0 < kisa < rahat");
+dogrula(veri.seviyeler.every((s, i) => i === 0 || (s.kisa > veri.seviyeler[i - 1].kisa && s.rahat > veri.seviyeler[i - 1].rahat)), "kelime eşikleri seviyeyle artmalı");
+dogrula(veri.konular.every((k) => SEVIYE_KODLARI.every((kod) => (k.seviyeler[kod] || []).map((b) => b.tur).join() === TURLER)),
+  "her konuda her seviye 6 basamak: tercih, deneyim, aliskanlik, neden, fikir, genel");
+const tumSorular = kaynak.konular.flatMap((k) => SEVIYE_KODLARI.flatMap((kod) => k.seviyeler[kod].map((b) => b.en)));
+dogrula(tumSorular.length === kaynak.konular.length * 5 * BASAMAK && tumSorular.every((s) => s.endsWith("?")), `soru sayısı: ${tumSorular.length}`);
+for (const k of kaynak.konular) {
+  const benzersiz = new Set(SEVIYE_KODLARI.flatMap((kod) => k.seviyeler[kod].map((b) => b.en)));
+  dogrula(benzersiz.size === 5 * BASAMAK, `${k.id}: aynı soru iki seviyede olmamalı`);
+}
+const sinir = { A1: 8, A2: 12 };
+for (const k of kaynak.konular) for (const [kod, n] of Object.entries(sinir)) {
+  for (const b of k.seviyeler[kod]) dogrula(b.en.split(/\s+/).length <= n, `${k.id} ${kod}: soru en fazla ${n} kelime: ${b.en}`);
+}
 dogrula(veri.kartlar.length >= 100 && veri.kartlar.some((x) => x.no === 151 && x.b.includes("I am agree")), "kilitli veride Alaylı kart başlıkları olmalı");
 dogrula(veri.kartlar.every((x) => !("t" in x)), "kart açıklama metinleri (t) bu dosyaya girmemeli");
 
@@ -35,13 +52,24 @@ dogrula(!oku("index.html").includes("/ajan-gm/uygulama/") && !oku("ajan-gm/index
 dogrula(!sayfa.includes('class="serit"') && !sayfa.includes("<footer"), "uygulama sayfasında üst şerit ve alt bilgi olmamalı");
 dogrula(sayfa.includes("data-yk-basla") && sayfa.includes("Ücretsiz başla") && !sayfa.includes("Erişim kodu") && !sayfa.includes("data-yk-kod-form"), "girişte kod yok, \"Ücretsiz başla\" var");
 dogrula((sayfa.match(/data-yk-konu="/g) || []).length === kaynak.konular.length, "sayfadaki konu sayısı veriyle aynı değil");
+dogrula(sayfa.includes('data-yk-ekran="seviye"') && SEVIYE_KODLARI.every((kod) => sayfa.includes(`data-yk-seviye="${kod}"`)), "seviye ekranında 5 seviye olmalı");
+dogrula(sayfa.includes("data-yk-seviye-degistir") && sayfa.includes("data-yk-secili-seviye"), "konu ekranında seçili seviye ve Değiştir olmalı");
+for (const s of kaynak.seviyeler) {
+  dogrula(sayfa.includes(`data-yk-seviye="${s.kod}" data-ad="${s.ad}" data-kisa="${s.kisa}" data-rahat="${s.rahat}"`), `${s.kod}: seviye düğmesinde ad ve eşikler olmalı`);
+}
+const ac = (s) => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const kacis = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
 for (const k of kaynak.konular) {
-  const ilk = k.basamaklar[0];
-  dogrula(sayfa.includes(`data-soru="${kacis(ilk.en)}"`) && sayfa.includes(`data-basit="${kacis(ilk.basit)}"`), `${k.id}: ilk soru ve basit hâli sayfada olmalı`);
+  const m = sayfa.match(new RegExp(`data-yk-konu="${k.id}"[^>]*data-ilk="([^"]*)"`));
+  let ilk = null;
+  try { ilk = m && JSON.parse(ac(m[1])); } catch { ilk = null; }
+  dogrula(ilk && SEVIYE_KODLARI.every((kod) => {
+    const b = k.seviyeler[kod][0];
+    return ilk[kod] && ilk[kod].en === b.en && ilk[kod].basit === b.basit && ilk[kod].tr === b.tr && ilk[kod].ipucu === b.ipucu;
+  }) && Object.keys(ilk).length === 5, `${k.id}: her seviyenin ilk sorusu (en, basit, tr, ipucu) data-ilk'te olmalı`);
 }
-/* İlk sorudan sonraki basamaklar yalnızca api/_yolculuk'ta: herkese açık HTML, JS ve JSON'larda olmamalı */
-const kilitli = kaynak.konular.flatMap((k) => k.basamaklar.slice(1).map((b) => b.en));
+/* Her seviyenin ilk sorusundan sonraki basamaklar yalnızca api/_yolculuk'ta: herkese açık HTML, JS ve JSON'larda olmamalı */
+const kilitli = kaynak.konular.flatMap((k) => SEVIYE_KODLARI.flatMap((kod) => k.seviyeler[kod].slice(1).map((b) => b.en)));
 const acikDosyalar = [];
 (function tara(dizin) {
   for (const ad of fs.readdirSync(dizin, { withFileTypes: true })) {
@@ -114,7 +142,7 @@ dogrula(frenOncesi === 120 && r.statusCode === 429 && r.govde.durum === "sinir",
 r = await cagir("POST", gecersiz, { origin: "https://celcini.vercel.app", "x-forwarded-for": "198.51.100.10" });
 dogrula(r.statusCode === 400, "başka IP frenden etkilenmemeli");
 
-const konus = (ek = {}) => ({ tur: "konus", konu: "seyahat", basamak: 0, yardim: 0, gecmis: [],
+const konus = (ek = {}) => ({ tur: "konus", konu: "seyahat", seviye: "B1", basamak: 0, yardim: 0, gecmis: [],
   soru: "Do you prefer solo travel or group trips?", metin: "I am prefer solo travel because I like freedom", ...ek });
 r = await cagir("POST", konus());
 dogrula(r.govde.durum === "yapay-zeka-yok" && cagrilar.length === 0, "anahtar yokken 'yapay-zeka-yok' dönmeli, ağa çıkmamalı");
@@ -123,16 +151,44 @@ r = await cagir("GET", undefined, {});
 dogrula(r.govde && r.govde.acik === true, "GET: anahtar varken acik true olmalı (kod gerekmez)");
 
 const cevapYaniti = JSON.stringify({ yardim: false, tepki: "Freedom is a great reason.",
-  soru: "What is the best solo trip you have ever taken?", basit: "What was your best trip alone?", tr: "Bugüne kadarki en iyi yalnız seyahatin hangisiydi?" });
+  soru: "What is the best solo trip you have ever taken?", basit: "What was your best trip alone?", tr: "Bugüne kadarki en iyi yalnız seyahatin hangisiydi?",
+  ipucu: "My best trip was ..." });
 siradaki = mesaj(`Tamam:\n${cevapYaniti}`);
 r = await cagir("POST", konus());
 dogrula(r.govde.durum === "tamam" && r.govde.yardim === false && r.govde.son === false && r.govde.soru.en.startsWith("What is the best"), `cevap yanıtı alınamadı: ${JSON.stringify(r.govde)}`);
 dogrula(r.govde.soru.basit && r.govde.soru.tr && r.govde.tepki, "sıradaki soru basit ve Türkçe hâliyle gelmeli");
+dogrula(r.govde.soru.ipucu === "My best trip was ...", "sıradaki soru cevap kalıbıyla (ipucu) gelmeli");
 let istek = cagrilar.at(-1).govde;
 dogrula(istek.model === "claude-haiku-5-5" && istek.output_config?.effort === "low" && istek.max_tokens === 1024, "konuşma: varsayılan model, düşük effort");
 dogrula(istek.system.includes("asla düzeltme yapma") && istek.system.includes('{"yardim":true}'), "sistem metni düzeltme yasağı ve yardım isteğini içermeli");
+dogrula(istek.system.includes("seviye: B1 (Intermediate)") && istek.system.includes(veri.seviyeler[2].soru), "sistem metni seçilen seviyeyi ve soru dilini içermeli");
 dogrula(istek.messages[0].content.includes("What is the best trip you have ever taken?") && istek.messages[0].content.includes("I am prefer solo travel"),
   "kullanıcı içeriğinde sıradaki basamağın taban sorusu ve cevap olmalı");
+dogrula(istek.messages[0].content.includes("taban sorunun zorluğunda"), "9 kelimelik B1 cevabında uyum normal olmalı");
+
+/* ipucu isteğe bağlı: gelmezse soru yine kabul edilir */
+siradaki = mesaj(JSON.stringify({ ...JSON.parse(cevapYaniti), ipucu: undefined }));
+r = await cagir("POST", konus());
+dogrula(r.govde.durum === "tamam" && r.govde.soru.ipucu === "", "ipucu gelmezse boş dönmeli, soru kabul edilmeli");
+
+/* Seviyeye göre merdiven ve soru dili */
+siradaki = mesaj(cevapYaniti);
+r = await cagir("POST", konus({ seviye: "A1", soru: "Do you travel with friends or family?", metin: "Friends." }));
+istek = cagrilar.at(-1).govde;
+dogrula(istek.system.includes("seviye: A1 (Beginner)") && istek.system.includes("en fazla 8 kelime"), "A1: sistem metni A1 soru dilini içermeli");
+dogrula(istek.messages[0].content.includes("Where did you go last summer?") && !istek.messages[0].content.includes("What is the best trip you have ever taken?"),
+  "A1: merdiven A1'in soruları olmalı");
+dogrula(istek.messages[0].content.includes("Kullanıcı bu soruda zorlandı"), "tek kelimelik A1 cevabı zorlandı sayılmalı (kisa 2)");
+/* Uyum: Anlamadım dendiyse zorlandı; uzun cevap rahat */
+siradaki = mesaj(cevapYaniti);
+await cagir("POST", konus({ yardim: 1 }));
+dogrula(cagrilar.at(-1).govde.messages[0].content.includes("Kullanıcı bu soruda zorlandı"), "Anlamadım denen soruda uyum zorlandı olmalı");
+siradaki = mesaj(cevapYaniti);
+await cagir("POST", konus({ metin: "I prefer traveling alone because I can wake up when I want, visit the places I like and meet new people on the road without waiting for anyone." }));
+dogrula(cagrilar.at(-1).govde.messages[0].content.includes("Kullanıcı rahat") && cagrilar.at(-1).govde.messages[0].content.includes("seviyesinin üstüne çıkma"),
+  "B1'de 22+ kelimelik cevap rahat sayılmalı, seviye aşılmamalı");
+dogrula(api.uyum({ kisa: 5, rahat: 22 }, 0, 4) === "zorlandi" && api.uyum({ kisa: 5, rahat: 22 }, 0, 5) === "normal" && api.uyum({ kisa: 5, rahat: 22 }, 0, 22) === "rahat"
+  && api.uyum({ kisa: 5, rahat: 22 }, 2, 40) === "zorlandi", "uyum eşikleri: kisa altı zorlandı, rahat ve üstü rahat, yardım her zaman zorlandı");
 
 siradaki = mesaj(JSON.stringify({ yardim: true }));
 r = await cagir("POST", konus({ metin: "Sorry, can you repeat that?" }));
@@ -174,6 +230,10 @@ r = await cagir("POST", konus({ metin: "   " }));
 dogrula(r.statusCode === 400, "boş cevap 400 olmalı");
 r = await cagir("POST", { tur: "bilinmeyen", konu: "seyahat" });
 dogrula(r.statusCode === 400, "bilinmeyen tür 400 olmalı");
+r = await cagir("POST", konus({ seviye: undefined }));
+dogrula(r.statusCode === 400, "seviyesiz istek 400 olmalı");
+r = await cagir("POST", konus({ seviye: "C2" }));
+dogrula(r.statusCode === 400, "bilinmeyen seviye 400 olmalı");
 dogrula(cagrilar.length === n, "geçersiz isteklerde ağa çıkılmamalı");
 
 siradaki = mesaj(cevapYaniti);
@@ -190,9 +250,14 @@ const cevaplar = [
   { soru: "How do you plan your trips?", cevap: "Firstly I look the prices, then I book a cheap hotel." },
 ];
 const YARDIMLI_CEVAPSIZ = "Why do humans feel the urge to explore?";
-const karne = (ek = {}) => ({ tur: "karne", konu: "seyahat", cevaplar,
+const karne = (ek = {}) => ({ tur: "karne", konu: "seyahat", seviye: "B1", cevaplar,
   yardimli: ["What is the best solo trip you have ever taken?", YARDIMLI_CEVAPSIZ], ...ek });
 const karneYaniti = JSON.stringify({
+  degerlendirme: {
+    dilbilgisi: { durum: "gelisiyor", not: "Prefer ile am kullanmışsın; geçmiş zaman doğru." },
+    cumle: { durum: "seviye", not: "Cümlelerini because ile bağladın." },
+    kelime: { durum: "C1 düzeyi", not: "Geçersiz durum." },
+  },
   oneriler: [
     { sen: "I am prefer solo travel", daha_iyi: "I prefer solo travel", neden: "Prefer bir fiildir; önüne am gelmez.", kart: 151 },
     { sen: "I look the prices", daha_iyi: "I look at the prices", neden: "Look'tan sonra at gelir.", kart: "999" },
@@ -214,8 +279,13 @@ dogrula(o.kelimeler[0].yardim === true && o.kelimeler[0].soru === "What is the b
   "kelimenin geçtiği soru ve yardım bilgisi sunucuda eklenmeli");
 dogrula(o.kelimeler[1].soru === YARDIMLI_CEVAPSIZ, "cevaplanmadan bırakılan Anlamadım sorusundaki kelime de gelmeli");
 dogrula(o.yorum.includes(TALIMAT), "karne yorumu talimat içermeli");
+dogrula(Object.keys(o.degerlendirme).join() === "dilbilgisi,cumle" && o.degerlendirme.dilbilgisi.durum === "gelisiyor" && o.degerlendirme.cumle.not.includes("because"),
+  `değerlendirme: bilinmeyen durum atılmalı, geçerliler kalmalı: ${JSON.stringify(o.degerlendirme)}`);
 istek = cagrilar.at(-1).govde;
 dogrula(istek.max_tokens === 4096 && istek.output_config?.effort === "medium", "karne: daha geniş yanıt ve orta effort");
+dogrula(istek.system.includes("seviye: B1 (Intermediate)") && istek.system.includes(veri.seviyeler[2].beklenti) && istek.system.includes("daha üst bir seviyenin ölçüsüyle yargılama"),
+  "karne istemi seviyeyi, seviyenin beklentisini ve seviyeye göre değerlendirme kuralını içermeli");
+dogrula(istek.messages[0].content.includes("Seviye: B1 (Orta)"), "karne içeriğinde seviye olmalı");
 dogrula(istek.system.includes("151: ✗ I am agree → ✓ I agree") && istek.messages[0].content.includes("Firstly I look the prices"), "karne istemi Alaylı kartlarını ve cevapları içermeli");
 dogrula(istek.messages[0].content.includes("taken? [kullanıcı Anlamadım dedi]") && istek.messages[0].content.includes(`cevaplamadan bıraktığı soru:\nAjan GM: ${YARDIMLI_CEVAPSIZ}`),
   "karne isteminde Anlamadım denen sorular işaretlenmeli");
@@ -226,12 +296,16 @@ r = await cagir("POST", karne());
 dogrula(r.govde.durum === "tamam" && r.govde.oneriler.length === 0 && r.govde.kelimeler.length === 0, "iki cevabın sınırından geçen öneri ve kelime atılmalı");
 siradaki = mesaj(JSON.stringify({ oneriler: [], kelimeler: [], yorum: "Güzel ders." }));
 r = await cagir("POST", karne());
-dogrula(r.govde.durum === "tamam" && r.govde.yorum === "", "talimatsız yorum boş dönmeli (arayüz yedek yorumu yazar)");
+dogrula(r.govde.durum === "tamam" && r.govde.yorum === "" && Object.keys(r.govde.degerlendirme).length === 0,
+  "talimatsız yorum boş dönmeli (arayüz yedek yorumu yazar); değerlendirme yoksa boş nesne");
 siradaki = mesaj("not json");
 r = await cagir("POST", karne());
 dogrula(r.govde.durum === "hata", "JSON olmayan karne 'hata' olmalı");
+const n2 = cagrilar.length;
 r = await cagir("POST", karne({ cevaplar: [] }));
 dogrula(r.statusCode === 400, "cevapsız karne 400 olmalı");
+r = await cagir("POST", karne({ seviye: "b1" }));
+dogrula(r.statusCode === 400 && cagrilar.length === n2, "karnede bilinmeyen seviye 400 olmalı, ağa çıkılmamalı");
 
 /* ---------- motor.js ---------- */
 dogrula(parcalariBirlestir(["I like", "I like tea", "I like tea a lot"]) === "I like tea a lot", "birikimli ses sonuçları tekrar etmemeli (Android)");
@@ -242,11 +316,24 @@ dogrula(kelimeSay("I don't like it, really!") === 5 && kelimeSay("") === 0, "kel
 const oz = karneOzeti(cevaplar, 125400);
 dogrula(oz.basamak === 3 && oz.kelime === kelimeSay(cevaplar.map((c) => c.cevap).join(" ")) && oz.sureSn === 125, `karne özeti: ${JSON.stringify(oz)}`);
 dogrula(yedekYorum(oz).includes(TALIMAT) && yedekYorum(karneOzeti([], 0)).includes(TALIMAT) && yedekYorum({ basamak: 6, kelime: 90, sureSn: 300 }).includes("6 basamağını"), "yedek yorum talimat içermeli");
-dogrula(paylasimMetni(oz, { oneriler: [{ sen: "I am prefer", daha_iyi: "I prefer" }], kelimeler: [{ en: "freedom", tr: "özgürlük" }], yorum: "Y." }, "Solo or group travel?").includes("I am prefer → I prefer"), "paylaşım metni önerileri içermeli");
+const paylasim = paylasimMetni(oz, { degerlendirme: { cumle: { durum: "seviye", not: "x" }, kelime: { durum: "bilinmeyen", not: "y" } },
+  oneriler: [{ sen: "I am prefer", daha_iyi: "I prefer" }], kelimeler: [{ en: "freedom", tr: "özgürlük" }], yorum: "Y." }, "Solo or group travel?", "B1");
+dogrula(paylasim.includes("I am prefer → I prefer") && paylasim.startsWith("Ajan GM karnem · B1 · Solo or group travel?") && paylasim.includes("Cümle kurma: Seviyende")
+  && !paylasim.includes("Kelime çeşitliliği"), "paylaşım metni seviyeyi, değerlendirmeyi ve önerileri içermeli");
+/* Seviyeye göre ölçüler ve seviye önerisi */
+dogrula(farkliKelime([{ cevap: "I like tea. I LIKE coffee!" }, { cevap: "Tea is nice" }]) === 6 && farkliKelime([]) === 0, "farklı kelime sayısı (büyük-küçük harf ayrılmaz)");
+dogrula(baglaclar([{ cevap: "I like it because it's calm, and however..." }, { cevap: "So, but" }]).join() === "and,but,because,so,however", "bağlaçlar listedeki sırayla");
+const B1 = { kod: "B1", kisa: 5, rahat: 22 };
+dogrula(seviyeOnerisi({ basamak: 6, kelime: 6 * 22 }, B1, 0)?.kod === "B2", "6 soru, yardımsız, ortalama ≥ rahat: bir üst seviye");
+dogrula(seviyeOnerisi({ basamak: 6, kelime: 6 * 22 }, B1, 1) === null && seviyeOnerisi({ basamak: 5, kelime: 200 }, B1, 0) === null, "yardım ya da eksik soru varsa üst önerilmez");
+dogrula(seviyeOnerisi({ basamak: 6, kelime: 60 }, B1, 3)?.kod === "A2" && seviyeOnerisi({ basamak: 3, kelime: 12 }, B1, 0)?.kod === "A2", "üç Anlamadım ya da kisa altı ortalama: bir alt seviye");
+dogrula(seviyeOnerisi({ basamak: 6, kelime: 400 }, { kod: "C1", kisa: 9, rahat: 40 }, 0) === null && seviyeOnerisi({ basamak: 6, kelime: 3 }, { kod: "A1", kisa: 2, rahat: 8 }, 5) === null,
+  "C1'in üstü, A1'in altı yok");
+dogrula(seviyeOnerisi({ basamak: 0, kelime: 0 }, B1, 0) === null && seviyeOnerisi(oz, { kod: "X" }, 0) === null, "cevapsız ya da bilinmeyen seviyede öneri yok");
 dogrula(saatYazi(74) === "01:14" && saatYazi(0) === "00:00" && saatYazi(3599.9) === "59:59", "saatYazi");
 
 if (hatalar) {
   console.error(`\n✗ yolculuk-test: ${hatalar} hata`);
   process.exit(1);
 }
-console.log(`✓ yolculuk-test: ${denetim} denetim geçti (veri, gizli sayfa, sızıntı, kaynak ve IP freni, yardım, son basamak, sınırlar, karne denetimi, motor).`);
+console.log(`✓ yolculuk-test: ${denetim} denetim geçti (5 seviyeli veri, gizli sayfa, sızıntı, kaynak ve IP freni, seviye ve uyum, ipucu, yardım, son basamak, sınırlar, seviyeli karne, motor).`);

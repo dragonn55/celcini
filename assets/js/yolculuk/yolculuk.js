@@ -1,17 +1,24 @@
-/* Ajan GM · Soru Yolculuğu (ES modülü). Gizli test uygulaması /ajan-gm/uygulama/: konu seç → görüşme → karne.
-   Sayfa kabuğunu scripts/derle.py üretir: giriş ve "Ücretsiz başla" ([data-yk-ekran="giris"], [data-yk-basla]), konu listesi
-   ([data-yk-ekran="konular"]; düğmelerde data-yk-konu, data-ad, data-tr, data-soru, data-basit, data-soru-tr) ve uygulama
-   kökü ([data-yk-uygulama]: data-api, data-portre-webp, data-portre-png). Bu modül görüşmeyi ve karneyi kurar:
+/* Ajan GM · Soru Yolculuğu (ES modülü). Gizli test uygulaması /ajan-gm/uygulama/: seviye seç → konu seç → görüşme → karne.
+   Sayfa kabuğunu scripts/derle.py üretir: giriş ve "Ücretsiz başla" ([data-yk-ekran="giris"], [data-yk-basla]), seviye listesi
+   ([data-yk-ekran="seviye"]; düğmelerde data-yk-seviye, data-ad, data-kisa, data-rahat), konu listesi ([data-yk-ekran="konular"];
+   düğmelerde data-yk-konu, data-ad, data-tr ve data-ilk: her seviyenin ilk sorusu { en, basit, tr, ipucu }, JSON; seçili seviye
+   [data-yk-secili-seviye], değiştirme [data-yk-seviye-degistir]) ve uygulama kökü ([data-yk-uygulama]: data-api,
+   data-portre-webp, data-portre-png). Bu modül görüşmeyi ve karneyi kurar:
+   - Seviye yalnızca bu sekmenin belleğinde durur; her istekte sunucuya gider (sorular, uyum ve karne seviyeye göre).
    - Ajan GM her soruyu sesli sorar (speechSynthesis). Konuşma sırasında düzeltme yok; analiz karnede gelir.
    - Mikrofon: dokun, konuş, bitirince yeniden dokun. Tarayıcı dinlemeyi kendiliğinden keserse cevap gönderilmez, taslak
      kalır; sen devam edersin ya da Gönder'e basarsın. Düşünmek için durunca sözün kesilmez.
-   - "Anlamadım": ilk dokunuş soruyu daha basit İngilizceyle yavaşça yeniden sorar, ikincisi Türkçesini gösterir. Sesle
-     "Can you repeat that?" demek de aynı yardımı açar (api/yolculuk.js yardım isteğini tanır).
+   - "Anlamadım": ilk dokunuş soruyu daha basit İngilizceyle yavaşça yeniden sorar, ikincisi Türkçesini ve cevaba başlama
+     kalıbını ("Şöyle başlayabilirsin") gösterir. Sesle "Can you repeat that?" demek de aynı yardımı açar (api/yolculuk.js
+     yardım isteğini tanır).
    - Kapat: dinlemeyi ve sesi keser; en az bir cevap varsa karneye geçer.
-   API: POST {api} { tur: "konus" | "karne", ... } (api/yolculuk.js; kod yok, sunucu frenler).
+   - Karne seviyeye göredir: gerçek ölçüler (farklı kelime, cevap başına kelime, bağlaçlar), yapay zekanın seviyeye göre
+     değerlendirmesi ve gerekirse bir üst ya da alt seviye önerisi.
+   API: POST {api} { tur: "konus" | "karne", seviye, ... } (api/yolculuk.js; kod yok, sunucu frenler).
    Konuşma yalnızca bu sekmenin belleğinde durur; sunucu da saklamaz. Satır içi style yazılmaz (CSP). */
 import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
-import { BASAMAK, EN_UZUN_CEVAP, metinTemiz, sureYazi, sesSec, parcalariBirlestir, karneOzeti, yedekYorum, paylasimMetni, saatYazi } from "./motor.js";
+import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, parcalariBirlestir, karneOzeti, farkliKelime, baglaclar,
+  seviyeOnerisi, yedekYorum, paylasimMetni, saatYazi } from "./motor.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 /* Lucide çizgi ikonları (ISC lisansı); kapat: Feather phone-off (MIT) */
@@ -61,14 +68,19 @@ function kur(kok) {
   const api = kok.dataset.api || "/api/yolculuk/";
   const portreYolu = { webp: kok.dataset.portreWebp, png: kok.dataset.portrePng };
   const girisEkrani = document.querySelector('[data-yk-ekran="giris"]');
+  const seviyeEkrani = document.querySelector('[data-yk-ekran="seviye"]');
   const konuEkrani = document.querySelector('[data-yk-ekran="konular"]');
   const baslaDugme = document.querySelector("[data-yk-basla]");
+  const seviyeYazi = document.querySelector("[data-yk-secili-seviye]");
+  const seviyeDugmeleri = [...document.querySelectorAll("[data-yk-seviye]")];
+  const SEVIYELER = seviyeDugmeleri.map((d) => ({ kod: d.dataset.ykSeviye, ad: d.dataset.ad || "", kisa: Number(d.dataset.kisa) || 0, rahat: Number(d.dataset.rahat) || 0 }));
   const Tanima = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   const sentez = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window ? window.speechSynthesis : null;
 
   let sesAcik = true;
   let secilenSes = null;
-  let o = null;         /* oturum: { konu, baslangic, basamak, soru, yardim, gecmis, yardimli, taslak, canli, bekliyor, son, bitti, saat, ozet, karne, analizde } */
+  let seviye = null;    /* seçilen seviye: { kod, ad, kisa, rahat } (yalnızca bellekte) */
+  let o = null;         /* oturum: { konu, seviye, baslangic, basamak, soru, yardim, gecmis, yardimli, taslak, canli, bekliyor, son, bitti, saat, ozet, karne, analizde } */
   let dinleyici = null; /* çalışan SpeechRecognition */
   let el = {};          /* ekrandaki elemanlar */
 
@@ -122,33 +134,52 @@ function kur(kok) {
   }
   const durumYaz = (m) => { if (el.durum) el.durum.textContent = m || ""; };
 
-  /* ---------- giriş ve konular ---------- */
-  if (baslaDugme) baslaDugme.addEventListener("click", konulariGoster);
+  /* ---------- giriş, seviye ve konular ---------- */
+  if (baslaDugme) baslaDugme.addEventListener("click", seviyeleriGoster);
+  const degistirDugme = document.querySelector("[data-yk-seviye-degistir]");
+  if (degistirDugme) degistirDugme.addEventListener("click", seviyeleriGoster);
+
+  seviyeDugmeleri.forEach((d, i) => d.addEventListener("click", () => { seviye = SEVIYELER[i]; konulariGoster(); }));
 
   for (const d of document.querySelectorAll("[data-yk-konu]")) {
-    d.addEventListener("click", () => basla({
-      id: d.dataset.ykKonu, ad: d.dataset.ad || "", tr: d.dataset.tr || "",
-      soru: { en: d.dataset.soru || "", basit: d.dataset.basit || "", tr: d.dataset.soruTr || "" },
-    }));
+    let ilk = {};
+    try { ilk = JSON.parse(d.dataset.ilk || "{}") || {}; } catch { ilk = {}; }
+    d.addEventListener("click", () => {
+      if (!seviye) { seviyeleriGoster(); return; }
+      const s = ilk[seviye.kod] || {};
+      basla({ id: d.dataset.ykKonu, ad: d.dataset.ad || "", tr: d.dataset.tr || "",
+              soru: { en: s.en || "", basit: s.basit || "", tr: s.tr || "", ipucu: s.ipucu || "" } });
+    });
   }
 
-  function konulariGoster() {
+  /* Tek ekran görünür: giriş, seviye, konular ya da uygulama (görüşme/karne) */
+  function ekranAc(ekran) {
     oturumuDurdur();
     o = null;
     el = {};
     temizle(kok);
     kok.hidden = true;
-    if (girisEkrani) girisEkrani.hidden = true;
-    konuEkrani.hidden = false;
+    for (const x of [girisEkrani, seviyeEkrani, konuEkrani]) if (x) x.hidden = x !== ekran;
     window.scrollTo({ top: 0, behavior: "auto" });
-    const baslik = konuEkrani.querySelector("h2");
+    const baslik = ekran && ekran.querySelector("h2");
     if (baslik) baslik.focus({ preventScroll: true });
+  }
+
+  function seviyeleriGoster() {
+    for (const d of seviyeDugmeleri) d.setAttribute("aria-pressed", String(!!seviye && d.dataset.ykSeviye === seviye.kod));
+    ekranAc(seviyeEkrani);
+  }
+
+  function konulariGoster() {
+    if (!seviye) { seviyeleriGoster(); return; }
+    if (seviyeYazi) seviyeYazi.textContent = `${seviye.kod} · ${seviye.ad}`;
+    ekranAc(konuEkrani);
   }
 
   /* ---------- görüşme ---------- */
   function basla(k) {
-    if (!k.id || !k.soru.en) return;
-    o = { konu: k, baslangic: Date.now(), basamak: 0, soru: k.soru, yardim: 0, gecmis: [], yardimli: [], taslak: "", canli: "",
+    if (!k.id || !k.soru.en || !seviye) return;
+    o = { konu: k, seviye, baslangic: Date.now(), basamak: 0, soru: k.soru, yardim: 0, gecmis: [], yardimli: [], taslak: "", canli: "",
           bekliyor: false, son: false, bitti: false, saat: 0, ozet: null, karne: null, analizde: false };
     konuEkrani.hidden = true;
     kok.hidden = false;
@@ -162,7 +193,7 @@ function kur(kok) {
   function gorusmeKur() {
     temizle(kok);
     const saat = h("time", { sinif: "yk-saat" }, "00:00");
-    const adim = h("p", { sinif: "yk-adim" });
+    const adim = h("span", {});
     const noktalar = h("ol", { sinif: "yk-ilerleme", "aria-hidden": "true" }, Array.from({ length: BASAMAK }, () => h("li")));
     const sesDugme = h("button", { sinif: "yk-ikon-dugme", type: "button", "aria-pressed": String(sesAcik), "aria-label": "Ajan GM'in sesi", on: { click: sesDegistir } },
       ikon(sesAcik ? "ses" : "sessiz"));
@@ -175,8 +206,10 @@ function kur(kok) {
     const basit = h("p", { sinif: "yk-basit", hidden: true }, h("span", {}, "Daha basit"), basitMetin);
     const trMetin = h("span", {});
     const tr = h("p", { sinif: "yk-tr", hidden: true }, h("span", {}, "Türkçesi"), trMetin);
+    const ipucuMetin = h("span", { lang: "en" });
+    const ipucu = h("p", { sinif: "yk-ipucu", hidden: true }, h("span", {}, "Şöyle başlayabilirsin"), ipucuMetin);
     const kart = h("section", { sinif: "yk-soru-kart", "aria-live": "polite", "aria-label": "Ajan GM'in sorusu" },
-      h("div", { sinif: "yk-soru-bas" }, h("span", {}, "Ajan GM"), dinle), tepki, soru, basit, tr);
+      h("div", { sinif: "yk-soru-bas" }, h("span", {}, "Ajan GM"), dinle), tepki, soru, basit, tr, ipucu);
     const senMetin = h("p", { sinif: "yk-sen-metin", lang: "en" });
     const gonderTaslak = h("button", { sinif: "yk-dugme yk-dugme-kucuk", type: "button", hidden: true, on: { click: taslakGonder } }, ikon("gonder"), "Gönder");
     const sen = h("section", { sinif: "yk-sen", hidden: true, "aria-label": "Senin cevabın" },
@@ -198,11 +231,12 @@ function kur(kok) {
     const klavye = h("div", { sinif: "yk-klavye" }, klavyeDugme, yaz);
     const gorusme = h("div", { sinif: "yk-gorusme" },
       h("header", { sinif: "yk-ust" },
-        h("p", { sinif: "yk-canli" }, h("span", { sinif: "yk-nokta", "aria-hidden": "true" }), h("span", {}, "Canlı"), saat), adim),
+        h("p", { sinif: "yk-canli" }, h("span", { sinif: "yk-nokta", "aria-hidden": "true" }), h("span", {}, "Canlı"), saat),
+        h("p", { sinif: "yk-adim" }, h("span", { sinif: "yk-seviye-cip", title: o.seviye.ad }, o.seviye.kod), adim)),
       noktalar, kare, kart, sen,
       h("div", { sinif: "yk-alt" }, durum, kontrol, karneDugme, klavye));
     kok.append(gorusme);
-    el = { gorusme, saat, adim, noktalar, kare, tepki, soru, basit, basitMetin, tr, trMetin, sen, senMetin, gonderTaslak, durum,
+    el = { gorusme, saat, adim, noktalar, kare, tepki, soru, basit, basitMetin, tr, trMetin, ipucu, ipucuMetin, sen, senMetin, gonderTaslak, durum,
            yardim, yardimEtiket, mik, kapat, girdi, gonderDugme, yaz, klavyeDugme, klavye, karneDugme, kontrol, sesDugme };
     if (!Tanima) {
       klavyeAc();
@@ -230,8 +264,10 @@ function kur(kok) {
     el.soru.textContent = soru.en;
     el.basitMetin.textContent = soru.basit || soru.en;
     el.trMetin.textContent = soru.tr || "";
+    el.ipucuMetin.textContent = soru.ipucu || "";
     el.basit.hidden = true;
     el.tr.hidden = true;
+    el.ipucu.hidden = true;
     yardimDugmesi();
     ilerlemeYaz();
     seslendir(tepki ? `${tepki} ${soru.en}` : soru.en);
@@ -242,7 +278,8 @@ function kur(kok) {
     el.yardim.disabled = o.bekliyor || o.son || o.bitti || o.yardim >= 2 || (o.yardim === 1 && !o.soru.tr);
   }
 
-  /* 1. dokunuş: daha basit İngilizce, yavaş; 2. dokunuş: Türkçesi (yazıyla; tarayıcının Türkçe sesi Ajan GM'in sesi değil) */
+  /* 1. dokunuş: daha basit İngilizce, yavaş; 2. dokunuş: Türkçesi ve cevaba başlama kalıbı (yazıyla; tarayıcının Türkçe sesi
+     Ajan GM'in sesi değil) */
   function yardimEt() {
     if (!o || o.bekliyor || o.son || o.bitti) return;
     if (dinleyici) { dinlemeyiKes(); taslakYaz(o.taslak); }
@@ -257,8 +294,9 @@ function kur(kok) {
     } else if (o.yardim === 1 && o.soru.tr) {
       o.yardim = 2;
       el.tr.hidden = false;
-      gorunurYap(el.tr);
-      durumYaz("Türkçesi kartta. Şimdi İngilizce cevap ver; kısa olabilir.");
+      el.ipucu.hidden = !o.soru.ipucu;
+      gorunurYap(o.soru.ipucu ? el.ipucu : el.tr);
+      durumYaz(o.soru.ipucu ? "Türkçesi ve cevaba başlangıç kartta. Şimdi İngilizce cevap ver; kısa olabilir." : "Türkçesi kartta. Şimdi İngilizce cevap ver; kısa olabilir.");
     }
     yardimDugmesi();
   }
@@ -298,7 +336,7 @@ function kur(kok) {
     durumYaz("Ajan GM dinledi, düşünüyor…");
     const basamak = o.basamak;
     const oturum = o;
-    const c = await istek({ tur: "konus", konu: o.konu.id, basamak, yardim: o.yardim, gecmis: o.gecmis, soru: o.soru.en, metin });
+    const c = await istek({ tur: "konus", konu: o.konu.id, seviye: o.seviye.kod, basamak, yardim: o.yardim, gecmis: o.gecmis, soru: o.soru.en, metin });
     if (o !== oturum || o.bitti || o.basamak !== basamak) return; /* bu arada ders kapandı */
     kilitle(false);
     if (c.durum === "tamam" && c.yardim === true) {
@@ -315,7 +353,7 @@ function kur(kok) {
       taslakYaz("");
       durumYaz("");
       if (c.son || o.basamak >= BASAMAK) { bitisGoster(c.tepki); return; }
-      soruGoster({ en: c.soru.en, basit: c.soru.basit || c.soru.en, tr: c.soru.tr || "" }, c.tepki);
+      soruGoster({ en: c.soru.en, basit: c.soru.basit || c.soru.en, tr: c.soru.tr || "", ipucu: typeof c.soru.ipucu === "string" ? c.soru.ipucu : "" }, c.tepki);
       return;
     }
     /* Başarısız: cevap taslakta kalır, Gönder ile yeniden denenir */
@@ -326,7 +364,7 @@ function kur(kok) {
 
   function bitisGoster(tepki) {
     o.son = true;
-    o.soru = { en: tepki, basit: tepki, tr: "" };
+    o.soru = { en: tepki, basit: tepki, tr: "", ipucu: "" };
     el.gorusme.classList.add("yk-tamamlandi");
     ilerlemeYaz();
     el.adim.textContent = "Yolculuk tamam";
@@ -334,6 +372,7 @@ function kur(kok) {
     el.soru.textContent = tepki;
     el.basit.hidden = true;
     el.tr.hidden = true;
+    el.ipucu.hidden = true;
     el.kontrol.hidden = true;
     el.klavye.hidden = true;
     el.karneDugme.hidden = false;
@@ -451,26 +490,50 @@ function kur(kok) {
     temizle(kok);
     const oz = o.ozet;
     const kutu = (etiket, deger) => h("div", { sinif: "yk-kutu" }, h("span", {}, etiket), h("strong", {}, deger));
+    const olcu = (etiket, deger, sinif = "") => h("li", { sinif }, h("span", {}, etiket), h("strong", {}, deger));
+    const bag = baglaclar(o.gecmis);
     const baslik = h("h2", { id: "yk-karne-baslik", tabindex: "-1" }, "Karne");
+    const degerlendirme = h("div", { sinif: "yk-karne-icerik" }, h("p", { sinif: "yk-yukleniyor" }, "Ajan GM seviyene göre değerlendiriyor…"));
     const oneriler = h("div", { sinif: "yk-karne-icerik" }, h("p", { sinif: "yk-yukleniyor" }, "Ajan GM cevaplarını inceliyor…"));
     const kelimeler = h("div", { sinif: "yk-karne-icerik" }, h("p", { sinif: "yk-yukleniyor" }, "Kelimeler hazırlanıyor…"));
     const yorum = h("p", { sinif: "yk-yorum-metin" }, "Ajan GM karneni yazıyor…");
     const durum = h("p", { sinif: "yk-karne-durum", role: "status", hidden: true });
     kok.append(h("article", { sinif: "yk-karne", "aria-labelledby": "yk-karne-baslik" },
       h("header", { sinif: "yk-karne-bas" }, portre("yk-karne-avatar"),
-        h("div", {}, h("p", { sinif: "yk-ust-yazi", lang: "en" }, o.konu.ad), baslik)),
+        h("div", {}, h("p", { sinif: "yk-ust-yazi" }, h("span", { sinif: "yk-seviye-cip" }, o.seviye.kod), h("span", { lang: "en" }, o.konu.ad)), baslik)),
       h("div", { sinif: "yk-kutular" }, kutu("Basamak", `${oz.basamak}/${BASAMAK}`), kutu("Konuştuğun kelime", String(oz.kelime)), kutu("Süre", sureYazi(oz.sureSn))),
+      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, `Seviyene göre · ${o.seviye.kod} ${o.seviye.ad}`),
+        h("p", { sinif: "yk-karne-not" }, "Cevapların yalnızca seçtiğin seviyeye göre değerlendirilir."),
+        h("ul", { sinif: "yk-olculer" },
+          olcu("Farklı kelime", String(farkliKelime(o.gecmis))),
+          olcu("Cevap başına", `${oz.basamak ? Math.round(oz.kelime / oz.basamak) : 0} kelime`),
+          olcu("Bağlaçlar", bag.length ? bag.join(", ") : "Henüz yok", "yk-olcu-genis")),
+        degerlendirme),
       h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Daha doğal söyle"), oneriler),
       h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Öğrenmen gereken kelimeler"),
-        h("p", { sinif: "yk-karne-not" }, "Ajan GM'in sorularındaki zor kelimeler. \"Anlamadım\" dediğin sorulardakiler en üstte."), kelimeler),
+        h("p", { sinif: "yk-karne-not" }, "Ajan GM'in sorularındaki, seviyene göre zor kelimeler. \"Anlamadım\" dediğin sorulardakiler en üstte."), kelimeler),
       h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Ajan GM'in yorumu"), yorum),
+      seviyeOneriKutusu(),
       h("div", { sinif: "yk-karne-eylem" },
         h("button", { sinif: "yk-dugme", type: "button", on: { click: konulariGoster } }, "Yeni konu", ikon("ok")),
         h("button", { sinif: "yk-dugme-cizgi", type: "button", on: { click: () => karnePaylas(durum) } }, ikon("paylas"), "Paylaş")),
       durum));
-    el = { oneriler, kelimeler, yorum, durum };
+    el = { degerlendirme, oneriler, kelimeler, yorum, durum };
     window.scrollTo({ top: 0, behavior: "auto" });
     baslik.focus({ preventScroll: true });
+  }
+
+  /* Çok rahat geçtiyse bir üst, çok zorlandıysa bir alt seviye önerisi (motor.js seviyeOnerisi; gerçek sayılara dayanır) */
+  function seviyeOneriKutusu() {
+    const oneri = seviyeOnerisi(o.ozet, o.seviye, o.yardimli.length);
+    const hedef = oneri && SEVIYELER.find((s) => s.kod === oneri.kod);
+    if (!hedef) return null;
+    const metin = oneri.yon === "ust"
+      ? `Bu seviye sana rahat geldi: altı soruyu da yardımsız ve uzun cevaplarla bitirdin. Bir üst seviyeyi dene: ${hedef.kod} ${hedef.ad}.`
+      : `Bu seviyede zorlandın; bu çok normal. ${hedef.kod} ${hedef.ad} ile pratik yapıp sonra geri dönebilirsin.`;
+    return h("section", { sinif: "yk-seviye-oneri", "aria-label": "Seviye önerisi" }, h("p", {}, metin),
+      h("button", { sinif: "yk-dugme-cizgi yk-dugme-kucuk", type: "button", on: { click: () => { seviye = hedef; konulariGoster(); } } },
+        `${hedef.kod} ile yeni konu`, ikon("ok")));
   }
 
   async function analizAl() {
@@ -478,23 +541,36 @@ function kur(kok) {
     const oturum = o;
     o.analizde = true;
     temizle(el.oneriler).append(h("p", { sinif: "yk-yukleniyor" }, "Ajan GM cevaplarını inceliyor…"));
-    const c = await istek({ tur: "karne", konu: o.konu.id, cevaplar: o.gecmis, yardimli: o.yardimli });
+    temizle(el.degerlendirme).append(h("p", { sinif: "yk-yukleniyor" }, "Ajan GM seviyene göre değerlendiriyor…"));
+    const c = await istek({ tur: "karne", konu: o.konu.id, seviye: o.seviye.kod, cevaplar: o.gecmis, yardimli: o.yardimli });
     oturum.analizde = false;
     if (o !== oturum) return; /* bu arada yeni konuya geçildi */
     if (c.durum === "tamam") {
-      o.karne = { oneriler: Array.isArray(c.oneriler) ? c.oneriler : [], kelimeler: Array.isArray(c.kelimeler) ? c.kelimeler : [],
+      o.karne = { degerlendirme: c.degerlendirme && typeof c.degerlendirme === "object" ? c.degerlendirme : {},
+                  oneriler: Array.isArray(c.oneriler) ? c.oneriler : [], kelimeler: Array.isArray(c.kelimeler) ? c.kelimeler : [],
                   yorum: typeof c.yorum === "string" && c.yorum ? c.yorum : yedekYorum(o.ozet) };
       analizYaz();
       return;
     }
     const tekrar = h("button", { sinif: "yk-dugme-cizgi yk-dugme-kucuk", type: "button", on: { click: analizAl } }, ikon("tekrar"), "Tekrar dene");
     temizle(el.oneriler).append(h("p", { sinif: "yk-bos" }, c.durum === "hata" ? "Analiz şu an alınamadı." : MESAJ[c.durum] || "Analiz şu an alınamadı."), tekrar);
+    temizle(el.degerlendirme).append(h("p", { sinif: "yk-bos" }, "Değerlendirme, analiz gelince burada görünür."));
     temizle(el.kelimeler).append(h("p", { sinif: "yk-bos" }, "Analiz gelince burada görünür."));
     el.yorum.textContent = yedekYorum(o.ozet);
   }
 
   function analizYaz() {
     const k = o.karne;
+    const satirlar = Object.keys(DEGERLENDIRME_AD).filter((ad) => k.degerlendirme[ad] && DURUM_AD[k.degerlendirme[ad].durum])
+      .map((ad) => {
+        const d = k.degerlendirme[ad];
+        return h("li", {},
+          h("p", { sinif: "yk-deg-bas" }, h("strong", {}, DEGERLENDIRME_AD[ad]), h("span", { sinif: `yk-rozet yk-rozet-${d.durum}` }, DURUM_AD[d.durum])),
+          h("p", { sinif: "yk-deg-not" }, d.not || ""));
+      });
+    temizle(el.degerlendirme).append(satirlar.length
+      ? h("ul", { sinif: "yk-degerlendirme" }, satirlar)
+      : h("p", { sinif: "yk-bos" }, "Bu kez seviye değerlendirmesi gelmedi; yukarıdaki sayılar cevaplarından."));
     temizle(el.oneriler).append(k.oneriler.length
       ? h("ul", { sinif: "yk-oneriler" }, k.oneriler.map((x) => h("li", { sinif: "yk-oneri" },
           h("p", { sinif: "yk-oneri-sen" }, h("span", {}, "Sen dedin"), h("span", { lang: "en" }, x.sen)),
@@ -513,7 +589,7 @@ function kur(kok) {
 
   async function karnePaylas(durum) {
     if (!o || !o.ozet) return;
-    const metin = paylasimMetni(o.ozet, o.karne, o.konu.ad);
+    const metin = paylasimMetni(o.ozet, o.karne, o.konu.ad, o.seviye.kod);
     if (navigator.share) {
       try { await navigator.share({ title: "Ajan GM karnem", text: metin }); return; } catch (e) { if (e && e.name === "AbortError") return; }
     }
