@@ -457,6 +457,276 @@
           {"tur": "genel", "en": "How has the balance between living to work and working to live shifted in your generation?"}
         ]
       }
+    },
+    {
+      "id": "mulakat", "ikon": "tokalasma", "ad": "Interviews: nervous or calm?", "tr": "Mülakat: heyecanlı mı, sakin mi?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Are interviews easy or hard for you?", "basit": "Interviews: easy or hard?", "tr": "Mülakatlar senin için kolay mı, zor mu?", "ipucu": "For me, interviews are ..."},
+          {"tur": "deneyim", "en": "Did you have an interview this year?"},
+          {"tur": "aliskanlik", "en": "Do you bring your CV to interviews?"},
+          {"tur": "neden", "en": "Why do people wear nice clothes to interviews?"},
+          {"tur": "fikir", "en": "Is a smile important in an interview?"},
+          {"tur": "genel", "en": "Is it easy to find a job here?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer interviews in person or online?", "basit": "Interview: face to face or online?", "tr": "Mülakatın yüz yüze mi olmasını tercih edersin, online mı?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "What was your first job interview like?"},
+          {"tur": "aliskanlik", "en": "How do you usually prepare for an interview?"},
+          {"tur": "neden", "en": "Why do people feel nervous before an interview?"},
+          {"tur": "fikir", "en": "Is it better to arrive early or right on time?"},
+          {"tur": "genel", "en": "What questions do interviewers usually ask in your country?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Do you feel more nervous before an interview or during it?", "basit": "When are you more nervous: before or during an interview?", "tr": "Mülakattan önce mi daha çok heyecanlanırsın, mülakat sırasında mı?", "ipucu": "I usually feel more nervous ... because ..."},
+          {"tur": "deneyim", "en": "What is the most difficult interview question you have ever been asked?"},
+          {"tur": "aliskanlik", "en": "What do you usually do the night before an important interview?"},
+          {"tur": "neden", "en": "How does your body language affect the result of an interview?"},
+          {"tur": "fikir", "en": "Do you think it is OK to lie a little in an interview?"},
+          {"tur": "genel", "en": "Why do some companies have three or four interview rounds?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather have a group interview or a one-to-one interview?", "basit": "Group interview or one-to-one: which do you choose?", "tr": "Grup mülakatını mı tercih ederdin, yoksa birebir mülakatı mı?", "ipucu": "I'd rather have ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever been rejected after an interview that seemed to go well?"},
+          {"tur": "aliskanlik", "en": "How do you research a company before an interview?"},
+          {"tur": "neden", "en": "Why do some strong candidates perform badly in interviews?"},
+          {"tur": "fikir", "en": "Should companies use AI to screen job applications?"},
+          {"tur": "genel", "en": "How do interview styles differ between countries or industries?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent do you adapt your personality to what an interviewer wants?", "basit": "Do you change yourself for the interviewer?", "tr": "Mülakatta karşındakinin beklentisine göre kendini ne ölçüde değiştirirsin?", "ipucu": "Honestly, I adapt ... but I never ..."},
+          {"tur": "deneyim", "en": "Can you recall an interview that changed how you see your own strengths?"},
+          {"tur": "aliskanlik", "en": "How deliberately do you prepare stories to illustrate your skills?"},
+          {"tur": "neden", "en": "Why might the most confident candidate not be the most competent one?"},
+          {"tur": "fikir", "en": "Can a thirty-minute conversation really reveal someone's potential?"},
+          {"tur": "genel", "en": "How might hiring change if skills were judged only through real work samples?"}
+        ]
+      }
+    },
+    {
+      "id": "toplanti", "ikon": "kisiler", "ad": "Meetings: online or in person?", "tr": "Toplantı: online mı, yüz yüze mi?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like online or office meetings?", "basit": "Online or office?", "tr": "Online toplantıları mı seversin, ofistekileri mi?", "ipucu": "I like ... meetings."},
+          {"tur": "deneyim", "en": "Did you have a meeting this week?"},
+          {"tur": "aliskanlik", "en": "What time do your meetings start?"},
+          {"tur": "neden", "en": "Why are some meetings long?"},
+          {"tur": "fikir", "en": "Are short meetings better?"},
+          {"tur": "genel", "en": "Do people talk a lot in meetings?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer meetings in the morning or afternoon?", "basit": "Meetings: morning or afternoon?", "tr": "Toplantıların sabah mı olmasını tercih edersin, öğleden sonra mı?", "ipucu": "I prefer ... meetings because ..."},
+          {"tur": "deneyim", "en": "What did you talk about in your last meeting?"},
+          {"tur": "aliskanlik", "en": "How often do you have meetings at work or school?"},
+          {"tur": "neden", "en": "Why do some people arrive late to meetings?"},
+          {"tur": "fikir", "en": "Is it better to have meetings with cameras on?"},
+          {"tur": "genel", "en": "Why do companies have so many meetings?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Do you prefer to speak a lot in meetings or mostly listen?", "basit": "In meetings, do you talk or listen more?", "tr": "Toplantılarda çok konuşmayı mı tercih edersin, daha çok dinlemeyi mi?", "ipucu": "I usually prefer to ... because ..."},
+          {"tur": "deneyim", "en": "What is the most useless meeting you have ever attended?"},
+          {"tur": "aliskanlik", "en": "How do you prepare when you have to present in a meeting?"},
+          {"tur": "neden", "en": "How do long meetings affect your energy and productivity?"},
+          {"tur": "fikir", "en": "Do you think every meeting should have a clear agenda?"},
+          {"tur": "genel", "en": "Why do some people find it hard to speak up in meetings?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather lead a difficult meeting or present to senior managers?", "basit": "Lead a hard meeting or present to the bosses?", "tr": "Zor bir toplantıyı yönetmeyi mi tercih ederdin, üst yöneticilere sunum yapmayı mı?", "ipucu": "I'd rather ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever disagreed with your manager during a meeting? What happened?"},
+          {"tur": "aliskanlik", "en": "How do you keep a meeting on track when people go off topic?"},
+          {"tur": "neden", "en": "What would happen if a company banned meetings for a whole month?"},
+          {"tur": "fikir", "en": "Should meetings longer than thirty minutes need special approval?"},
+          {"tur": "genel", "en": "How has remote work changed the culture of meetings?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent do you shape decisions in meetings rather than simply follow them?", "basit": "Do you change decisions in meetings, or just follow them?", "tr": "Toplantılarda kararlara yalnızca uymak yerine onları ne ölçüde şekillendirirsin?", "ipucu": "To some extent, I tend to ..."},
+          {"tur": "deneyim", "en": "Can you describe a meeting where the outcome hinged on a single remark?"},
+          {"tur": "aliskanlik", "en": "How do you handle a meeting where the loudest voice dominates?"},
+          {"tur": "neden", "en": "Why do meetings often produce decisions that no one fully supports?"},
+          {"tur": "fikir", "en": "Is the obsession with consensus making organizations slower and less bold?"},
+          {"tur": "genel", "en": "How might AI note-takers change what people are willing to say in meetings?"}
+        ]
+      }
+    },
+    {
+      "id": "is-telefonu", "ikon": "kulaklik", "ad": "Work calls: phone or email?", "tr": "İşte iletişim: telefon mu, e-posta mı?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you call or email at work?", "basit": "Call or email?", "tr": "İşte telefon mu edersin, e-posta mı atarsın?", "ipucu": "At work, I usually ..."},
+          {"tur": "deneyim", "en": "Did you make a work call today?"},
+          {"tur": "aliskanlik", "en": "Who do you call at work?"},
+          {"tur": "neden", "en": "Why do people like email more?"},
+          {"tur": "fikir", "en": "Is it rude to call very early?"},
+          {"tur": "genel", "en": "Do people answer work calls at night?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you call or send a message when something is urgent?", "basit": "Urgent: call or message?", "tr": "Acil bir durumda arar mısın, yoksa mesaj mı atarsın?", "ipucu": "When it's urgent, I usually ..."},
+          {"tur": "deneyim", "en": "When was your last phone call in English?"},
+          {"tur": "aliskanlik", "en": "How do you start a phone call at work?"},
+          {"tur": "neden", "en": "Why is it hard to understand people on the phone?"},
+          {"tur": "fikir", "en": "Is it polite to text before you call someone?"},
+          {"tur": "genel", "en": "Why do many companies still use the phone for customers?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Do you feel comfortable speaking English on the phone, or do you prefer writing?", "basit": "English on the phone or in writing: which is easier?", "tr": "Telefonda İngilizce konuşurken rahat mısın, yoksa yazmayı mı tercih edersin?", "ipucu": "Honestly, I find ... easier because ..."},
+          {"tur": "deneyim", "en": "Have you ever misunderstood something important on a phone call?"},
+          {"tur": "aliskanlik", "en": "What do you usually say when you need to put someone on hold?"},
+          {"tur": "neden", "en": "How does not seeing the other person's face affect a phone call?"},
+          {"tur": "fikir", "en": "Do you think video calls are better than phone calls for work?"},
+          {"tur": "genel", "en": "Why do some people prepare notes before an important call?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather handle an angry customer on the phone or by email?", "basit": "Angry customer: phone or email?", "tr": "Sinirli bir müşteriyle telefonda mı ilgilenmeyi tercih ederdin, e-postayla mı?", "ipucu": "I'd rather deal with it ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever had to give bad news over the phone? How did you do it?"},
+          {"tur": "aliskanlik", "en": "How do you make sure nothing is forgotten after a long work call?"},
+          {"tur": "neden", "en": "Why do phone calls often solve problems faster than long email threads?"},
+          {"tur": "fikir", "en": "Should employees be allowed to ignore work calls after office hours?"},
+          {"tur": "genel", "en": "How has instant messaging changed the way colleagues contact each other?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent does choosing a call or an email change how your message lands?", "basit": "Does a call or an email change your message?", "tr": "Telefonu ya da e-postayı seçmen, mesajının nasıl algılandığını ne ölçüde değiştirir?", "ipucu": "I'd argue that the channel shapes ..."},
+          {"tur": "deneyim", "en": "Can you recall a call where your tone mattered more than your words?"},
+          {"tur": "aliskanlik", "en": "How do you build trust with someone you only know through calls?"},
+          {"tur": "neden", "en": "Why do misunderstandings escalate more easily without visual cues?"},
+          {"tur": "fikir", "en": "Is it unprofessional to prefer written communication to calls?"},
+          {"tur": "genel", "en": "How might real-time translation reshape international business calls?"}
+        ]
+      }
+    },
+    {
+      "id": "kuresel-isinma", "ikon": "termometre", "ad": "Global warming: worried or hopeful?", "tr": "Küresel ısınma: endişeli mi, umutlu mu?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like hot or cold weather?", "basit": "Hot or cold?", "tr": "Sıcak havayı mı seversin, soğuk havayı mı?", "ipucu": "I like ... weather."},
+          {"tur": "deneyim", "en": "Was last summer very hot?"},
+          {"tur": "aliskanlik", "en": "Do you turn off the lights?"},
+          {"tur": "neden", "en": "Why do we need trees?"},
+          {"tur": "fikir", "en": "Is the world getting hotter?"},
+          {"tur": "genel", "en": "Do people recycle in your city?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer to walk or drive short distances?", "basit": "Short trip: walk or car?", "tr": "Kısa mesafelerde yürümeyi mi tercih edersin, araba kullanmayı mı?", "ipucu": "I usually prefer to ... because ..."},
+          {"tur": "deneyim", "en": "What was the hottest day you remember?"},
+          {"tur": "aliskanlik", "en": "How do you save water or energy at home?"},
+          {"tur": "neden", "en": "Why do some cities have no water in summer?"},
+          {"tur": "fikir", "en": "Is it better to buy food from local farmers?"},
+          {"tur": "genel", "en": "Why do people leave plastic on the beach?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Are you more worried or hopeful about the future of our climate?", "basit": "Climate future: worried or hopeful?", "tr": "İklimin geleceği konusunda daha çok endişeli misin, yoksa umutlu mu?", "ipucu": "I'm more ... because ..."},
+          {"tur": "deneyim", "en": "Have you noticed any changes in the weather where you live?"},
+          {"tur": "aliskanlik", "en": "What do you do in your daily life to reduce waste?"},
+          {"tur": "neden", "en": "How does extreme heat affect people's work and health?"},
+          {"tur": "fikir", "en": "Do you think one person's actions can really make a difference?"},
+          {"tur": "genel", "en": "Why do some people still doubt that the climate is changing?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather give up flying or give up eating meat to help the planet?", "basit": "To help the planet: no planes or no meat?", "tr": "Gezegene yardım etmek için uçaktan mı vazgeçmeyi tercih ederdin, et yemekten mi?", "ipucu": "I'd rather give up ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever changed a habit because of environmental concerns?"},
+          {"tur": "aliskanlik", "en": "How do you decide whether a product is really environmentally friendly?"},
+          {"tur": "neden", "en": "What would happen to coastal cities if sea levels kept rising?"},
+          {"tur": "fikir", "en": "Should rich countries pay more to fight climate change?"},
+          {"tur": "genel", "en": "How does climate change affect farmers and food prices?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent are you willing to change your lifestyle for the climate?", "basit": "How much would you change your life for the climate?", "tr": "İklim için yaşam tarzını ne ölçüde değiştirmeye hazırsın?", "ipucu": "I'm willing to go as far as ..."},
+          {"tur": "deneyim", "en": "Can you recall a moment when the climate crisis suddenly felt personal?"},
+          {"tur": "aliskanlik", "en": "How do you weigh convenience against environmental impact in everyday choices?"},
+          {"tur": "neden", "en": "Why do people often understand climate risks yet fail to act on them?"},
+          {"tur": "fikir", "en": "Is individual responsibility a distraction from the role of large corporations?"},
+          {"tur": "genel", "en": "How might climate migration reshape cities and borders in the coming decades?"}
+        ]
+      }
+    },
+    {
+      "id": "mezuniyet", "ikon": "kep", "ad": "Graduation: party or family dinner?", "tr": "Mezuniyet: parti mi, aile yemeği mi?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Graduation day: party or family dinner?", "basit": "Party or dinner?", "tr": "Mezuniyet günü: parti mi, aile yemeği mi?", "ipucu": "I like a ... because ..."},
+          {"tur": "deneyim", "en": "When did you finish school?"},
+          {"tur": "aliskanlik", "en": "Do you take photos on special days?"},
+          {"tur": "neden", "en": "Why is graduation day special?"},
+          {"tur": "fikir", "en": "Are graduation gifts important?"},
+          {"tur": "genel", "en": "Do families in Turkey celebrate graduation?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer to celebrate with friends or with family?", "basit": "Friends or family?", "tr": "Kutlamayı arkadaşlarınla mı yapmayı tercih edersin, ailenle mi?", "ipucu": "I prefer to celebrate with ... because ..."},
+          {"tur": "deneyim", "en": "What did you wear on your graduation day?"},
+          {"tur": "aliskanlik", "en": "How do you usually celebrate special days?"},
+          {"tur": "neden", "en": "Why do students throw their caps in the air?"},
+          {"tur": "fikir", "en": "Is a graduation ceremony really necessary?"},
+          {"tur": "genel", "en": "Why do parents cry at graduation ceremonies?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "What is more important to you on graduation day: the ceremony or the celebration after it?", "basit": "Ceremony or party after it: which is more important?", "tr": "Mezuniyet gününde senin için hangisi daha önemli: tören mi, sonrasındaki kutlama mı?", "ipucu": "For me, the ... matters more."},
+          {"tur": "deneyim", "en": "What is your best memory from your graduation day?"},
+          {"tur": "aliskanlik", "en": "How do you usually stay in touch with old classmates?"},
+          {"tur": "neden", "en": "How did finishing school change your daily life?"},
+          {"tur": "fikir", "en": "Do you think graduation parties have become too expensive?"},
+          {"tur": "genel", "en": "Why do graduation photos mean so much to families?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather give a speech at your graduation or just enjoy it quietly?", "basit": "Give a speech or just enjoy the day?", "tr": "Mezuniyetinde konuşma yapmayı mı tercih ederdin, yoksa günü sessizce yaşamayı mı?", "ipucu": "I'd rather ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever felt lost after finishing a stage of your education?"},
+          {"tur": "aliskanlik", "en": "How do you mark the end of an important chapter in your life?"},
+          {"tur": "neden", "en": "Why do some graduates struggle to find their first job?"},
+          {"tur": "fikir", "en": "Should graduation ceremonies celebrate effort as well as grades?"},
+          {"tur": "genel", "en": "How do graduation traditions differ between Turkey and other countries?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent does a graduation mark a real transition rather than a symbolic one?", "basit": "Is graduation a real change, or just a symbol?", "tr": "Mezuniyet ne ölçüde sembolik değil de gerçek bir geçiştir?", "ipucu": "I'd say it's more of a ..."},
+          {"tur": "deneyim", "en": "Can you describe a moment around your graduation when your future suddenly felt real?"},
+          {"tur": "aliskanlik", "en": "How deliberately do you set goals for each new stage of your life?"},
+          {"tur": "neden", "en": "Why do some graduates feel more anxious than proud on their graduation day?"},
+          {"tur": "fikir", "en": "Is a university degree still a reliable ticket to a good career?"},
+          {"tur": "genel", "en": "How might lifelong learning change the meaning of graduation in the future?"}
+        ]
+      }
+    },
+    {
+      "id": "pandemi", "ikon": "ev", "ad": "Pandemic years: what changed?", "tr": "Pandemi yılları: ne değişti?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Did you like staying at home in 2020?", "basit": "2020: did you like staying home?", "tr": "2020'de evde kalmayı sevdin mi?", "ipucu": "Yes, because ... / No, because ..."},
+          {"tur": "deneyim", "en": "What did you do at home in 2020?"},
+          {"tur": "aliskanlik", "en": "Do you still wash your hands often?"},
+          {"tur": "neden", "en": "Why did people wear masks?"},
+          {"tur": "fikir", "en": "Was online school good?"},
+          {"tur": "genel", "en": "Do people work from home now?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer video calls or meeting people face to face?", "basit": "Video call or face to face?", "tr": "Görüntülü konuşmayı mı tercih edersin, yüz yüze görüşmeyi mi?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "What new thing did you learn during the pandemic?"},
+          {"tur": "aliskanlik", "en": "How did your daily routine change in 2020?"},
+          {"tur": "neden", "en": "Why did many people start cooking at home?"},
+          {"tur": "fikir", "en": "Are people kinder to each other after the pandemic?"},
+          {"tur": "genel", "en": "Why did people buy so much toilet paper?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "What did you miss more during the lockdowns: your friends or going outside?", "basit": "In lockdown, what did you miss more: friends or going out?", "tr": "Karantina dönemlerinde neyi daha çok özledin: arkadaşlarını mı, dışarı çıkmayı mı?", "ipucu": "I missed ... the most because ..."},
+          {"tur": "deneyim", "en": "What is the most memorable thing you did during the lockdowns?"},
+          {"tur": "aliskanlik", "en": "How often do you use video calls now compared to before?"},
+          {"tur": "neden", "en": "How did spending so much time at home affect people's mood?"},
+          {"tur": "fikir", "en": "Do you think we learned anything useful from the pandemic years?"},
+          {"tur": "genel", "en": "Why did so many people move out of big cities after the pandemic?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "If another lockdown happened, would you rather spend it alone or with your family?", "basit": "Another lockdown: alone or with family?", "tr": "Yeniden karantina olsa, onu yalnız mı geçirmeyi tercih ederdin, ailenle mi?", "ipucu": "I'd rather spend it ... because ..."},
+          {"tur": "deneyim", "en": "Have you kept any habit from the pandemic years that surprised you?"},
+          {"tur": "aliskanlik", "en": "How do you balance online and face-to-face contact with people now?"},
+          {"tur": "neden", "en": "What would happen if schools had to close again for a long time?"},
+          {"tur": "fikir", "en": "Should companies keep the flexible work rules they introduced during the pandemic?"},
+          {"tur": "genel", "en": "How did the pandemic change the way people value health workers?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent did the pandemic years change your priorities in life?", "basit": "Did the pandemic change what is important to you?", "tr": "Pandemi yılları hayattaki önceliklerini ne ölçüde değiştirdi?", "ipucu": "To a large extent, it made me ..."},
+          {"tur": "deneyim", "en": "Can you recall a moment in those years that made you see everyday life differently?"},
+          {"tur": "aliskanlik", "en": "How have you rebuilt, or redesigned, your social life since the lockdowns ended?"},
+          {"tur": "neden", "en": "Why did the pandemic widen the gap between people who could work remotely and those who could not?"},
+          {"tur": "fikir", "en": "Is society now better prepared for a global crisis, or has it simply moved on?"},
+          {"tur": "genel", "en": "What does the collective experience of lockdown reveal about our need for connection?"}
+        ]
+      }
     }
   ]
 }
