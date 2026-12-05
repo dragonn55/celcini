@@ -382,7 +382,11 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   trip/trips, commute/commuting); kullanıcı onu daha önce kendi cevabında kullandıysa (zaten biliyor) atılır, ama "Anlamadım"
   denen sorunun kelimesini yardımı gördükten sonra o sorunun ya da sonrakilerin cevabında kullanmışsa kalır.
 - **PDF (`karne-pdf.js`):** "PDF'i aç" yazdırma penceresi açmaz; PDF tarayıcıda pdfmake ile üretilir (A4, beyaz zemin,
-  karnenin bütün bölümleri, alıştırma cevapları açık, sayfa numaralı; dosya hiçbir yere gönderilmez). Analiz bitince ve düğme
+  karnenin bütün bölümleri, alıştırma cevapları açık, sayfa numaralı; dosya hiçbir yere gönderilmez). Resimler
+  `assets/img/pdf/` altında: başlıkta yuvarlak Ajan GM portresi (`ajan-gm-karne.jpg`, `ajan-gm-jr.png`'den; beyaz zemin,
+  deniz yeşili halka) ve koyu Celcini logosu (`celcini-logo-koyu.png`, `logo-tam-beyaz.png`'nin şekli koyu renkle);
+  portre "Ajan GM'in yorumu"nun yanında da durur. Sayfa yolları sürüm koduyla `data-pdf-portre` ve `data-pdf-logo`
+  alanlarında; resim yüklenemezse PDF resimsiz çıkar. Analiz bitince ve düğme
   ekrana yaklaşınca önceden hazırlanır (kütüphane ve yazı tipleri ilk kez o an iner, yaklaşık 380 KB); dokununca tarayıcı
   PDF gösterebiliyorsa yeni sekmede açılır, gösteremiyorsa ya da yeni sekme engellenirse `ajan-gm-karnesi-<seviye>-<konu>-
   <tarih>.pdf` olarak iner; altında dosyanın bağlantısı kalır. Instagram gibi uygulamaların içindeki tarayıcıda açılmayabilir

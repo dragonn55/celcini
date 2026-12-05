@@ -3,7 +3,7 @@
    ([data-yk-ekran="seviye"]; düğmelerde data-yk-seviye, data-ad, data-kisa, data-rahat), konu listesi ([data-yk-ekran="konular"];
    düğmelerde data-yk-konu, data-ad, data-tr ve data-ilk: her seviyenin ilk sorusu { en, basit, tr, ipucu }, JSON; seçili seviye
    [data-yk-secili-seviye], değiştirme [data-yk-seviye-degistir]) ve uygulama kökü ([data-yk-uygulama]: data-api,
-   data-portre-webp, data-portre-png). Bu modül görüşmeyi ve karneyi kurar:
+   data-portre-webp, data-portre-png; PDF resimleri data-pdf-portre, data-pdf-logo). Bu modül görüşmeyi ve karneyi kurar:
    - Seviye yalnızca bu sekmenin belleğinde durur; her istekte sunucuya gider (sorular, uyum ve karne seviyeye göre).
    - Ajan GM her soruyu sesli sorar (speechSynthesis). Konuşma sırasında düzeltme yok; analiz karnede gelir.
    - Mikrofon: dokun, konuş, bitirince yeniden dokun. Tarayıcı dinlemeyi kendiliğinden keserse cevap gönderilmez, taslak
@@ -692,11 +692,17 @@ function kur(kok) {
         ornekler: Array.isArray(x.ornekler) ? x.ornekler.filter((m) => typeof m === "string" && m) : [],
         alistirma: x.alistirma && typeof x.alistirma.soru === "string" && typeof x.alistirma.cevap === "string" ? x.alistirma : null, kart: x.kart || null })) : [],
       kelimeGruplari: k ? kelimeGruplari(k.kelimeler) : [],
+      resimler: { ajanGm: kok.dataset.pdfPortre || "", logo: kok.dataset.pdfLogo || "" },
       yorum: k ? k.yorum : yedekYorum(oz),
       sonraki: { kalip: (s && s.kalip) || "", neden: (s && s.neden) || "", konuAd: konu ? konu.ad : "" },
     };
   }
-  const pdfDosyaAdi = () => `ajan-gm-karnesi-${o.seviye.kod.toLowerCase()}-${o.konu.id}-${new Date().toISOString().slice(0, 10)}.pdf`;
+  /* Dosya adındaki tarih yerel saatle (karnedeki tarihle aynı gün; UTC gece yarısı kaymasın) */
+  const pdfDosyaAdi = () => {
+    const d = new Date();
+    const gun = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return `ajan-gm-karnesi-${o.seviye.kod.toLowerCase()}-${o.konu.id}-${gun}.pdf`;
+  };
 
   /* Bu karnenin PDF'i: hazırsa o, hazırlanıyorsa aynı söz; karne değiştiyse yenisi */
   function pdfHazirla() {

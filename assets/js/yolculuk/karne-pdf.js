@@ -7,7 +7,8 @@
    veri: { konu: { ad, tr }, seviye: { kod, ad }, tarih, adres, kutular: [[etiket, değer]] (6 tane), analiz (yapay zeka
    bölümü geldi mi), degerlendirme: [{ ad, durum, durumAd, not }], seviyeOnerisi, oneriler: [{ sen, daha_iyi, neden,
    ornekler, alistirma: { soru, cevap } | null, kart }], kelimeGruplari (motor.js kelimeGruplari), yorum,
-   sonraki: { kalip, neden, konuAd } | null }.
+   sonraki: { kalip, neden, konuAd } | null, resimler: { ajanGm, logo } }. karnePdf'e resimlerin site içi yolu verilir
+   (/assets/img/pdf/: yuvarlak Ajan GM portresi ve koyu Celcini logosu), belgeTanimi'ne data: adresleri.
    Renkler karnenin baskı renkleridir (assets/css/yolculuk.css @media print); beyaz kâğıtta en az 4,5:1 kontrast. */
 import { vurguParcalari } from "./motor.js";
 
@@ -21,9 +22,9 @@ const GENISLIK = 499; /* A4 (595 pt) eksi 48'er pt kenar boşluğu */
 
 /* Yazı tipinin alt kümesinde olmayan karakterler (emoji, başka alfabeler) çıkarılır; ok işareti "->" olur. kirp: false,
    satır içi parçalar için (aradaki boşluklar korunur). */
-const DISARI = /[^\n -~ -ſ‐‑–-―‗-„†-•‥-‧‰′″‹›€₺™−]/gu;
+const DISARI = /[^\n\u0020-\u007E\u00A0-\u017F\u2010\u2011\u2013-\u2015\u2017-\u201E\u2020-\u2022\u2025-\u2027\u2030\u2032\u2033\u2039\u203A\u20AC\u20BA\u2122\u2212]/gu;
 export function pdfMetin(s, kirp = true) {
-  const m = String(s ?? "").normalize("NFC").replace(/[→⇒➜]/g, "->").replace(/­/g, "").replace(DISARI, "").replace(/[ \t]+/g, " ");
+  const m = String(s ?? "").normalize("NFC").replace(/\t/g, " ").replace(/[\u2192\u21D2\u279C]/g, "->").replace(/\u00AD/g, "").replace(DISARI, "").replace(/ {2,}/g, " ");
   return kirp ? m.trim() : m;
 }
 
@@ -102,28 +103,50 @@ export function belgeTanimi(v) {
   if (s.konuAd) sonraki.push({ text: [{ text: "Sonraki ders: ", color: RENK.ikincil }, { text: t(s.konuAd), bold: true }], margin: [0, 0, 0, 2] });
   if (v.adres) sonraki.push({ text: t(v.adres.replace(/^https?:\/\//, "")), link: v.adres, fontSize: 9, color: RENK.vurgu, decoration: "underline" });
 
+  /* Resimler (data: adresi; karnePdf yükler): Ajan GM portresi başlıkta ve yorumun yanında, Celcini logosu sağ üstte.
+     Yüklenemeyen resim yoksa yeri de olmaz; PDF yine çıkar. */
+  const r = v.resimler || {};
+  const resimler = Object.fromEntries(["ajanGm", "logo"].filter((k) => typeof r[k] === "string" && r[k]).map((k) => [k, r[k]]));
+  const baslik = {
+    columns: [
+      resimler.ajanGm ? { image: "ajanGm", width: 60, height: 60 } : null,
+      { width: "*", margin: [resimler.ajanGm ? 12 : 0, 2, 8, 0], stack: [
+        etiket("AJAN GM · KONUŞMA KARNESİ", RENK.vurgu, { fontSize: 8.5 }),
+        { text: t(v.konu.ad), fontSize: 21, bold: true, lineHeight: 1.1, margin: [0, 5, 0, 2] },
+        { text: [v.konu.tr ? `${t(v.konu.tr)} · ` : "", { text: `${t(v.seviye.kod)} ${t(v.seviye.ad)}`, bold: true, color: RENK.vurgu }], fontSize: 10.5, color: RENK.ikincil },
+      ] },
+      { width: "auto", stack: [
+        resimler.logo ? { image: "logo", width: 74, alignment: "right" } : null,
+        { text: t(v.tarih), fontSize: 9, color: RENK.ikincil, alignment: "right", margin: [0, resimler.logo ? 6 : 0, 0, 0] },
+      ].filter(Boolean) },
+    ].filter(Boolean),
+  };
+  const yorumKart = kart([{ text: t(v.yorum) }], { zemin: RENK.vurguZemin });
+  const yorum = resimler.ajanGm
+    ? { columns: [{ image: "ajanGm", width: 36, height: 36, margin: [0, 1, 0, 0] }, { width: "*", stack: [yorumKart] }], columnGap: 10 }
+    : yorumKart;
+
   return {
     pageSize: "A4",
     pageMargins: [48, 44, 48, 56],
     language: "tr-TR",
     info: { title: t(`Ajan GM karnesi · ${v.seviye.kod} · ${v.konu.ad}`), author: "Ajan GM · Celcini", subject: "İngilizce konuşma karnesi", creator: "Celcini", producer: "Celcini" },
     defaultStyle: { font: "Roboto", fontSize: 10, lineHeight: 1.3, color: RENK.metin },
+    images: resimler,
     footer: (sayfa, toplam) => ({ margin: [48, 22, 48, 0], columns: [
       { text: "Ajan GM · Celcini · İngilizce konuşma pratiği", fontSize: 8, color: RENK.ikincil },
       { text: `Sayfa ${sayfa}/${toplam}`, fontSize: 8, color: RENK.ikincil, alignment: "right", width: "auto" },
     ] }),
     content: [
-      { columns: [etiket("AJAN GM · KONUŞMA KARNESİ", RENK.vurgu, { fontSize: 8.5 }), { text: t(v.tarih), fontSize: 9, color: RENK.ikincil, alignment: "right", width: "auto" }] },
-      { text: t(v.konu.ad), fontSize: 22, bold: true, lineHeight: 1.1, margin: [0, 10, 0, 3] },
-      { text: [v.konu.tr ? `${t(v.konu.tr)} · ` : "", { text: `${t(v.seviye.kod)} ${t(v.seviye.ad)}`, bold: true, color: RENK.vurgu }], fontSize: 11, color: RENK.ikincil },
-      { canvas: [{ type: "line", x1: 0, y1: 0, x2: GENISLIK, y2: 0, lineWidth: 1.5, lineColor: RENK.vurgu }], margin: [0, 10, 0, 12] },
+      baslik,
+      { canvas: [{ type: "line", x1: 0, y1: 0, x2: GENISLIK, y2: 0, lineWidth: 1.5, lineColor: RENK.vurgu }], margin: [0, 12, 0, 12] },
       satirlar.length ? { table: { widths: ["*", "*", "*"], body: satirlar },
         layout: { hLineWidth: (i, n) => (i === 0 || i === n.table.body.length ? 0 : 5), vLineWidth: (i) => (i === 0 || i === 3 ? 0 : 5),
           hLineColor: () => "#FFFFFF", vLineColor: () => "#FFFFFF", paddingLeft: () => 10, paddingRight: () => 10, paddingTop: () => 7, paddingBottom: () => 7 } } : null,
       ...bolum(`Seviyene göre · ${t(v.seviye.kod)} ${t(v.seviye.ad)}`, "Cevapların yalnızca seçtiğin seviyeye göre değerlendirilir.", deg),
       ...bolum("Daha doğal söyle", "Her öneri kısa bir ders: nedeni, aynı kalıpla iki örnek ve bir alıştırma.", oneriler),
       ...bolum("Öğrenmen gereken kelimeler", "Ajan GM'in sorularındaki, seviyene göre zor kelimeler ve terimler. \"Anlamadım\" dediğin sorulardakiler en üstte.", gruplar),
-      ...bolum("Ajan GM'in yorumu", "", [kart([{ text: t(v.yorum) }], { zemin: RENK.vurguZemin })]),
+      ...bolum("Ajan GM'in yorumu", "", [yorum]),
       ...(sonraki.length ? bolum("Sonraki adım", "", [kart(sonraki)]) : []),
     ].filter(Boolean),
   };
@@ -146,13 +169,37 @@ function kutuphane() {
   return yukleme;
 }
 
+/* PDF resimleri: yalnızca sitenin /assets/img/ altından, JPEG ya da PNG; data: adresine çevrilir ve sayfa açık kaldıkça
+   bellekte kalır. Yüklenemezse boş döner (PDF resimsiz çıkar). */
+const resimBellek = new Map();
+async function resimVerisi(yol) {
+  if (typeof yol !== "string" || !yol.startsWith("/assets/img/")) return "";
+  if (resimBellek.has(yol)) return resimBellek.get(yol);
+  try {
+    const c = await fetch(yol);
+    if (!c.ok || !/^image\/(jpeg|png)\b/.test(c.headers.get("content-type") || "")) return "";
+    const blob = await c.blob();
+    const veri = await new Promise((tamam) => {
+      const r = new FileReader();
+      r.onload = () => tamam(typeof r.result === "string" ? r.result : "");
+      r.onerror = () => tamam("");
+      r.readAsDataURL(blob);
+    });
+    if (veri) resimBellek.set(yol, veri);
+    return veri;
+  } catch {
+    return "";
+  }
+}
+
 export async function karnePdf(veri) {
-  const pdfMake = await kutuphane();
+  const r = veri.resimler || {};
+  const [pdfMake, ajanGm, logo] = await Promise.all([kutuphane(), resimVerisi(r.ajanGm), resimVerisi(r.logo)]);
   const kok = `${location.origin}${TABAN}`;
   /* Yalnızca kendi yazı tipi dosyalarımız indirilebilir; bir kez inince sayfa açık kaldıkça bellekte kalır */
   pdfMake.setUrlAccessPolicy((u) => typeof u === "string" && u.startsWith(kok));
   pdfMake.setUrlResourceCaching(true);
   pdfMake.setFonts({ Roboto: { normal: `${kok}Roboto-Regular.ttf`, bold: `${kok}Roboto-Medium.ttf`, italics: `${kok}Roboto-Italic.ttf`,
     bolditalics: `${kok}Roboto-Medium.ttf` } });
-  return pdfMake.createPdf(belgeTanimi(veri)).getBlob();
+  return pdfMake.createPdf(belgeTanimi({ ...veri, resimler: { ajanGm, logo } })).getBlob();
 }

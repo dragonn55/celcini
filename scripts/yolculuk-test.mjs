@@ -441,6 +441,20 @@ dogrula(["Coffee or tea?", "Kahve mi, çay mı?", "6/6", "Drank olmalıydı.", "
 dogrula(JSON.stringify(bt.footer(2, 3)).includes("Sayfa 2/3"), "PDF alt bilgisinde sayfa numarası");
 const btBos = JSON.stringify(belgeTanimi({ ...pdfVeri, analiz: false, degerlendirme: [], seviyeOnerisi: "", oneriler: [], kelimeGruplari: [], yorum: "Yedek yorum." }));
 dogrula((btBos.match(/Analiz alınamadı/g) || []).length === 3 && btBos.includes("Yedek yorum.") && btBos.includes("6/6"), "analiz gelmezse PDF sayılar ve yedek yorumla çıkar");
+/* Resimler: Ajan GM portresi başlıkta ve yorumun yanında (bir kez gömülür), Celcini logosu sağ üstte; resim yoksa yeri yok */
+dogrula(Object.keys(bt.images || {}).length === 0 && !btMetin.includes('"image":'), "resim verilmezse PDF'te resim düğümü olmamalı");
+const btResim = belgeTanimi({ ...pdfVeri, resimler: { ajanGm: "data:image/jpeg;base64,QUFB", logo: "data:image/png;base64,QkJC" } });
+const btResimMetin = JSON.stringify(btResim);
+dogrula(btResim.images.ajanGm === "data:image/jpeg;base64,QUFB" && btResim.images.logo === "data:image/png;base64,QkJC"
+  && (btResimMetin.match(/"image":"ajanGm"/g) || []).length === 2 && (btResimMetin.match(/"image":"logo"/g) || []).length === 1,
+  "PDF'te Ajan GM portresi başlıkta ve yorumda, logo başlıkta olmalı");
+const btYarim = belgeTanimi({ ...pdfVeri, resimler: { ajanGm: "data:image/jpeg;base64,QUFB", logo: "" } });
+dogrula(Object.keys(btYarim.images).join() === "ajanGm" && !JSON.stringify(btYarim).includes('"image":"logo"'), "yüklenemeyen resim PDF'e girmemeli");
+const pdfKarneJs = oku("assets/js/yolculuk/karne-pdf.js");
+dogrula(pdfKarneJs.includes('yol.startsWith("/assets/img/")') && /image\\\/\(jpeg\|png\)/.test(pdfKarneJs), "PDF resimleri yalnızca sitenin /assets/img/ altından, JPEG ya da PNG");
+dogrula(["assets/img/pdf/ajan-gm-karne.jpg", "assets/img/pdf/celcini-logo-koyu.png"].every((f) => fs.existsSync(path.join(KOK, f)) && fs.statSync(path.join(KOK, f)).size < 40000)
+  && /data-pdf-portre="\/assets\/img\/pdf\/ajan-gm-karne\.jpg\?v=[0-9a-f]{8}"/.test(sayfa) && /data-pdf-logo="\/assets\/img\/pdf\/celcini-logo-koyu\.png\?v=[0-9a-f]{8}"/.test(sayfa),
+  "PDF resimleri depoda (40 KB altı) ve sayfada sürüm koduyla");
 const pdfKlasor = "assets/js/vendor/pdfmake/";
 dogrula(["pdfmake.min.js", "LICENSE", "OFL.txt", "Roboto-Regular.ttf", "Roboto-Medium.ttf", "Roboto-Italic.ttf"].every((f) => fs.existsSync(path.join(KOK, pdfKlasor, f))),
   "pdfmake, lisansları ve Roboto alt kümeleri depoda olmalı");

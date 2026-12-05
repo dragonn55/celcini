@@ -1893,6 +1893,8 @@ def yolculuk_sayfasi(kaynak):
     konu listesi (her seviyenin ilk sorusu, basit hâli, Türkçesi ve cevap kalıbı düğmenin data-ilk alanında, JSON) ve uygulama
     kökü. Görüşmeyi, mikrofonu, "Anlamadım" yardımını ve karneyi assets/js/yolculuk/yolculuk.js kurar."""
     webp, png = "/assets/img/ajan-gm-jr.webp", "/assets/img/ajan-gm-jr.png"
+    # Karne PDF'inin resimleri (karne-pdf.js): yuvarlak Ajan GM portresi (beyaz zeminli JPEG) ve koyu Celcini logosu (PNG)
+    pdf_portre, pdf_logo = "/assets/img/pdf/ajan-gm-karne.jpg", "/assets/img/pdf/celcini-logo-koyu.png"
     portre = (f'<picture class="yk-portre"><source type="image/webp" srcset="{webp}?v={surum(webp)}">'
               f'<img src="{png}?v={surum(png)}" alt="" width="512" height="512" fetchpriority="high" decoding="async"></picture>')
     seviye_html = "".join(
@@ -1933,7 +1935,7 @@ def yolculuk_sayfasi(kaynak):
       <p class="yk-konular-alt">Her konu 6 soru, seviyene göre basitten derine. Anlamazsan <strong>Anlamadım</strong>'a dokun: önce daha basit sorar, sonra Türkçesini ve cevaba nasıl başlayacağını gösterir.</p>
       <ul class="yk-konu-liste">{konu_html}</ul>
     </div>
-    <div class="yk-uygulama" data-yk-uygulama data-api="/api/yolculuk/" data-portre-webp="{webp}?v={surum(webp)}" data-portre-png="{png}?v={surum(png)}" hidden></div>
+    <div class="yk-uygulama" data-yk-uygulama data-api="/api/yolculuk/" data-portre-webp="{webp}?v={surum(webp)}" data-portre-png="{png}?v={surum(png)}" data-pdf-portre="{pdf_portre}?v={surum(pdf_portre)}" data-pdf-logo="{pdf_logo}?v={surum(pdf_logo)}" hidden></div>
   </div>
 </section>"""
     on_yukle = f'<link rel="preload" as="image" type="image/webp" href="{webp}?v={surum(webp)}" fetchpriority="high">'
