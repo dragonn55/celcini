@@ -1,8 +1,9 @@
 /* Ajan GM · Soru Yolculuğu (gizli test uygulaması /ajan-gm/uygulama/) testi: veri ve sayfa (5 seviye × 20 konu × 6 soru;
    noindex, sitemap'te yok, her seviyenin ilk sorusundan sonraki basamaklar herkese açık dosyalara sızmıyor), api/yolculuk.js (kod
    yok: kaynak ve IP freni; seviye zorunlu; seviyeye göre soru dili ve merdiven; uyum: zorlandı/rahat; ipucu; yardım isteği, son
-   basamak; karne denetimi: seviyeye göre beklenti ve değerlendirme, uydurma öneri atılır; kelimeler sorulardan gelir,
-   kullanıcının söylediği kelime atılır, "Anlamadım" denen sorudakiler önce) ve assets/js/yolculuk/motor.js (seviye önerisi dahil).
+   basamak; karne denetimi: seviyeye göre beklenti ve değerlendirme, uydurma öneri atılır; kelimeler sorulardan gelir (çekimiyle
+   de), kullanıcının önceden söylediği kelime atılır, "Anlamadım" denen sorudakiler önce ve aday kelimeleri istemde, en fazla 12),
+   assets/js/yolculuk/motor.js (seviye önerisi, kelime grupları ve vurgu dahil) ve assets/js/yolculuk/karne-pdf.js (PDF tanımı).
    Ağa çıkmaz: Claude API çağrısı sahte fetch ile taklit edilir; anahtar test değeridir.
    Çalıştırma: node scripts/yolculuk-test.mjs (npm run check içinde de çalışır; önce python3 scripts/derle.py) */
 import { createRequire } from "node:module";
@@ -10,7 +11,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi, sonrakiKonuSec, sesliMetin,
-  yedekYorum, paylasimMetni, saatYazi } from "../assets/js/yolculuk/motor.js";
+  yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari } from "../assets/js/yolculuk/motor.js";
+import { belgeTanimi, pdfMetin } from "../assets/js/yolculuk/karne-pdf.js";
 
 const require = createRequire(import.meta.url);
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -310,6 +312,49 @@ dogrula(istek.messages[0].content.includes("Seviye: B1 (Orta)"), "karne içeriğ
 dogrula(istek.system.includes("151: ✗ I am agree → ✓ I agree") && istek.messages[0].content.includes("Firstly I look the prices"), "karne istemi Alaylı kartlarını ve cevapları içermeli");
 dogrula(istek.messages[0].content.includes("taken? [kullanıcı Anlamadım dedi]") && istek.messages[0].content.includes(`cevaplamadan bıraktığı soru:\nAjan GM: ${YARDIMLI_CEVAPSIZ}`),
   "karne isteminde Anlamadım denen sorular işaretlenmeli");
+dogrula(istek.messages[0].content.includes(`- What is the best solo trip you have ever taken? → best, solo, trip, ever, taken`)
+  && istek.messages[0].content.includes(`- ${YARDIMLI_CEVAPSIZ} → humans, feel, urge, explore`),
+  `karne isteminde Anlamadım denen soruların aday kelimeleri olmalı: ${istek.messages[0].content.slice(-260)}`);
+dogrula(istek.system.includes("en fazla 12") && istek.system.includes("aday kelimelerin hepsini yaz") && istek.system.includes("en az 6"),
+  "karne istemi: en fazla 12 kelime, Anlamadım sorularının aday kelimelerinin hepsi, yeterince varsa en az 6");
+
+/* Kelimeler: "Anlamadım" denen sorunun kelimesi, kullanıcı yardımı gördükten sonra o sorunun cevabında kullandıysa kalır, daha
+   önceki bir cevapta kullandıysa atılır; diğer sorularda kullandığı kelime atılır. Çekimle eşleşir (trip/trips,
+   commuting/commute), örnek cümlede de; sorudaki yazılış bicim olarak döner. En fazla 12, Anlamadım denenler önce. */
+const cevaplar2 = [
+  { soru: "Do you prefer solo travel or group trips?", cevap: "I prefer solo travel." },
+  { soru: "How do you commute to the airport?", cevap: "I usually take the metro to the airport." },
+  { soru: "What do you usually pack for a long journey?", cevap: "I pack light for a long journey." },
+];
+siradaki = mesaj(JSON.stringify({ oneriler: [], yorum: "", kelimeler: [
+  { en: "trip", tr: "gezi", ornek: "We went to Rome last year." },
+  { en: "journey", tr: "yolculuk", ornek: "The journey took ten hours." },
+  { en: "pack", tr: "bavul hazırlamak", ornek: "She packs her bag the night before." },
+  { en: "usually", tr: "genellikle" },
+  { en: "solo", tr: "tek başına" },
+  { en: "commuting", tr: "işe gidip gelmek", ornek: "He commutes by ferry." },
+  { en: "airport", tr: "havalimanı" },
+  { en: "trips", tr: "geziler" },
+] }));
+r = await cagir("POST", karne({ cevaplar: cevaplar2, yardimli: ["What do you usually pack for a long journey?"] }));
+const k2 = r.govde.kelimeler || [];
+const k2Of = (en) => k2.find((w) => w.en === en) || {};
+dogrula(k2.map((w) => w.en).join() === "journey,pack,trip,commuting",
+  `kelimeler: Anlamadım sorusunda yardımdan sonra kullanılan kalır, önceden kullanılan (usually) ve diğer sorularda kullanılan (solo, airport) atılır, aynı biçim (trips) bir kez: ${JSON.stringify(k2)}`);
+dogrula(k2Of("journey").yardim === true && k2Of("pack").yardim === true && k2Of("trip").yardim === false, "Anlamadım denen sorunun kelimeleri yardim: true ve önce");
+dogrula(k2Of("trip").bicim === "trips" && k2Of("commuting").bicim === "commute" && k2Of("journey").bicim === "journey",
+  `bicim sorudaki yazılış olmalı (çekimle eşleşme iki yönlü): ${JSON.stringify(k2)}`);
+dogrula(k2Of("pack").ornek === "She packs her bag the night before." && k2Of("commuting").ornek === "He commutes by ferry." && k2Of("trip").ornek === "",
+  `örnek cümle kelimenin çekimini içerebilir (packs, commuting/commutes); kelimeyi içermeyen örnek atılır: ${JSON.stringify(k2)}`);
+siradaki = mesaj(JSON.stringify({ oneriler: [], yorum: "", kelimeler:
+  "humans feel urge explore remote islands ancient ruins frozen deserts dense jungles distant planets wild".split(" ").map((en) => ({ en, tr: "x" })) }));
+r = await cagir("POST", karne({ yardimli: ["Why do humans feel the urge to explore remote islands, ancient ruins, frozen deserts, dense jungles, distant planets and wild seas?"] }));
+dogrula(r.govde.kelimeler.length === 12 && r.govde.kelimeler.every((w) => w.yardim), `en fazla 12 kelime: ${r.govde.kelimeler.length}`);
+dogrula(api.ifadeBul("look forward to", "are you looking forward to it".split(" ")) === "looking forward to" && api.ifadeBul("go", ["went"]) === null
+  && api.ifadeBul("study", ["studies"]) === "studies" && api.ifadeBul("stop", ["stopped"]) === "stopped" && api.ifadeBul("amazing firstly", ["amazing"]) === null
+  && api.ifadeBul("commuting", ["he", "commutes"]) === "commutes" && api.ifadeBul("class", ["classes"]) === "classes" && api.ifadeBul("bus", ["buses"]) === "buses"
+  && api.ifadeBul("reed", ["red"]) === null && api.ifadeBul("its", ["it's"]) === null,
+  "ifadeBul: düzenli çekim ve art arda kelimeler; düzensiz çekim eşleşmez");
 /* İki cevabın sınırından geçen parça eşleşmez ("...amazing." + "Firstly..." → "amazing firstly") */
 siradaki = mesaj(JSON.stringify({ oneriler: [{ sen: "it was amazing firstly i look", daha_iyi: "It was amazing. First, I look", neden: "x", kart: null }],
   kelimeler: [{ en: "amazing firstly", tr: "x" }], yorum: `${TALIMAT} tekrar et.` }));
@@ -362,9 +407,52 @@ dogrula(sonrakiKonuSec(["a", "b", "c"], "a", "c") === "c" && sonrakiKonuSec(["a"
 dogrula(sesliMetin("I have been ... for ...") === "I have been, for" && sesliMetin("... rather than …") === "rather than", "kalıptaki boşluklar sesli okumada duraksama olmalı");
 dogrula(seviyeOnerisi({ basamak: 0, kelime: 0 }, B1, 0) === null && seviyeOnerisi(oz, { kod: "X" }, 0) === null, "cevapsız ya da bilinmeyen seviyede öneri yok");
 dogrula(saatYazi(74) === "01:14" && saatYazi(0) === "00:00" && saatYazi(3599.9) === "59:59", "saatYazi");
+/* Kelimeler soruya göre gruplanır (Anlamadım denenler önce); sorudaki biçimler vurgulanır */
+const gr = kelimeGruplari([{ en: "a", tr: "x", soru: "Q2", yardim: false }, { en: "b", tr: "y", soru: "Q1", yardim: true, bicim: "bb" },
+  { en: "c", tr: "", soru: "Q1" }, { en: "d", tr: "z", soru: "Q2" }, null, { en: "e", tr: "t", soru: "Q1", yardim: "evet" }]);
+dogrula(gr.map((g) => `${g.soru}:${g.kelimeler.map((w) => w.en).join("+")}`).join() === "Q1:b+e,Q2:a+d" && gr[0].yardim === true && gr[1].yardim === false
+  && gr[0].kelimeler[0].bicim === "bb" && gr[1].kelimeler[0].bicim === "a" && kelimeGruplari("bozuk").length === 0,
+  `kelime grupları: ${JSON.stringify(gr)}`);
+const vp = vurguParcalari("What are you looking forward to? Look, it’s here!", ["looking forward to", "look", "it's"]);
+dogrula(vp.filter((p) => p.vurgu).map((p) => p.metin).join("|") === "looking forward to|Look|it’s" && vp.map((p) => p.metin).join("") === "What are you looking forward to? Look, it’s here!",
+  `vurgu parçaları: ${JSON.stringify(vp)}`);
+dogrula(vurguParcalari("Why do we explore?", ["plore"]).length === 1 && vurguParcalari("", ["x"]).length === 0, "vurgu yalnızca kelime sınırında");
+
+/* ---------- karne-pdf.js (PDF tanımı; pdfmake tarayıcıda) ---------- */
+dogrula(pdfMetin("  Harika 👍 iş → devam  ") === "Harika iş -> devam" && pdfMetin("İğneşçöü ĞŞ “a” …") === "İğneşçöü ĞŞ “a” …" && pdfMetin(" a ", false) === " a ",
+  "PDF metni: yazı tipinde olmayan karakterler atılır, Türkçe harfler kalır");
+const pdfVeri = { konu: { ad: "Coffee or tea?", tr: "Kahve mi, çay mı?" }, seviye: { kod: "B1", ad: "Orta" }, tarih: "5 Aralık 2026",
+  adres: "https://celcini.vercel.app/ajan-gm/uygulama/",
+  kutular: [["Basamak", "6/6"], ["Konuştuğun kelime", "72"], ["Süre", "05:12"], ["Farklı kelime", "52"], ["Cevap başına", "12 kelime"], ["Bağlaçlar", "and, because"]],
+  analiz: true, degerlendirme: [{ ad: "Dil bilgisi", durum: "gelisiyor", durumAd: "Gelişiyor", not: "Drank olmalıydı." }], seviyeOnerisi: "Bir üst seviyeyi dene.",
+  oneriler: [{ sen: "I am prefer tea", daha_iyi: "I prefer tea", neden: "Prefer bir fiildir.", ornekler: ["She prefers trains."],
+    alistirma: { soru: "Şunu İngilizce söyle: \"Kahveyi severim.\"", cevap: "I like coffee." }, kart: 151 }],
+  kelimeGruplari: kelimeGruplari([{ en: "caffeine", tr: "kafein", ornek: "Tea has caffeine.", soru: "Do you need caffeine?", yardim: true, bicim: "caffeine" },
+    { en: "routine", tr: "rutin", ornek: "", soru: "What is your routine?", yardim: false }]),
+  yorum: "Güzel ders 🎉", sonraki: { kalip: "I've been ... for ...", neden: "Deneyimlerini anlat.", konuAd: "Solo or group travel?" } };
+const bt = belgeTanimi(pdfVeri);
+const btMetin = JSON.stringify(bt);
+dogrula(bt.pageSize === "A4" && bt.language === "tr-TR" && bt.defaultStyle.font === "Roboto" && bt.info.title === "Ajan GM karnesi · B1 · Coffee or tea?",
+  "PDF: A4, Türkçe, Roboto, başlık bilgisi");
+dogrula(["Coffee or tea?", "Kahve mi, çay mı?", "6/6", "Drank olmalıydı.", "Bir üst seviyeyi dene.", "I prefer tea", "She prefers trains.", "I like coffee.", "ALAYLI KART 151",
+  "caffeine", "kafein", "Tea has caffeine.", "routine", "rutin", "ANLAMADIM DEDİĞİN SORU", "I've been ... for ...", "Solo or group travel?", "celcini.vercel.app/ajan-gm/uygulama/"]
+  .every((x) => btMetin.includes(x)) && !btMetin.includes("🎉") && (btMetin.match(/ANLAMADIM DEDİĞİN SORU/g) || []).length === 1,
+  "PDF tanımı karnenin bütün bölümlerini içermeli (alıştırma cevabı açık); emoji atılmalı");
+dogrula(JSON.stringify(bt.footer(2, 3)).includes("Sayfa 2/3"), "PDF alt bilgisinde sayfa numarası");
+const btBos = JSON.stringify(belgeTanimi({ ...pdfVeri, analiz: false, degerlendirme: [], seviyeOnerisi: "", oneriler: [], kelimeGruplari: [], yorum: "Yedek yorum." }));
+dogrula((btBos.match(/Analiz alınamadı/g) || []).length === 3 && btBos.includes("Yedek yorum.") && btBos.includes("6/6"), "analiz gelmezse PDF sayılar ve yedek yorumla çıkar");
+const pdfKlasor = "assets/js/vendor/pdfmake/";
+dogrula(["pdfmake.min.js", "LICENSE", "OFL.txt", "Roboto-Regular.ttf", "Roboto-Medium.ttf", "Roboto-Italic.ttf"].every((f) => fs.existsSync(path.join(KOK, pdfKlasor, f))),
+  "pdfmake, lisansları ve Roboto alt kümeleri depoda olmalı");
+dogrula(["Regular", "Medium", "Italic"].every((f) => fs.statSync(path.join(KOK, pdfKlasor, `Roboto-${f}.ttf`)).size < 60000), "yazı tipleri alt küme olmalı (her biri 60 KB altı)");
+const pdfmakeJs = oku(`${pdfKlasor}pdfmake.min.js`);
+dogrula(pdfmakeJs.startsWith("/*! pdfmake v0.3.16") && !pdfmakeJs.includes("sourceMappingURL"), "pdfmake 0.3.16, kaynak haritası bağlantısı yok");
+const ykJs = oku("assets/js/yolculuk/yolculuk.js");
+dogrula(!ykJs.includes("window.print") && ykJs.includes('import("./karne-pdf.js")') && oku("assets/js/yolculuk/karne-pdf.js").includes('"/assets/js/vendor/pdfmake/"'),
+  "PDF yazdırma penceresiyle değil, karne-pdf.js ile sitenin kendi dosyalarından üretilmeli");
 
 if (hatalar) {
   console.error(`\n✗ yolculuk-test: ${hatalar} hata`);
   process.exit(1);
 }
-console.log(`✓ yolculuk-test: ${denetim} denetim geçti (5 seviyeli veri, gizli sayfa, sızıntı, kaynak ve IP freni, seviye ve uyum, ipucu, yardım, son basamak, sınırlar, seviyeli karne, motor).`);
+console.log(`✓ yolculuk-test: ${denetim} denetim geçti (5 seviyeli veri, gizli sayfa, sızıntı, kaynak ve IP freni, seviye ve uyum, ipucu, yardım, son basamak, sınırlar, seviyeli karne, kelimeler, motor, PDF tanımı).`);
