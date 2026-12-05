@@ -414,6 +414,141 @@
       }
     },
     {
+      "id": "spor", "ikon": "kupa", "ad": "Watch sports or play sports?", "tr": "Spor: izlemek mi, yapmak mı?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you watch or play sports?", "basit": "Watch or play?", "tr": "Spor izler misin, yoksa yapar mısın?", "ipucu": "I like to ... sports."},
+          {"tur": "deneyim", "en": "Did you play a sport as a child?"},
+          {"tur": "aliskanlik", "en": "Do you walk every day?"},
+          {"tur": "neden", "en": "Why do people go to the gym?"},
+          {"tur": "fikir", "en": "Is sport good for you?"},
+          {"tur": "genel", "en": "What is the most popular sport in Turkey?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer team sports or sports you do alone?", "basit": "Team sport or alone?", "tr": "Takım sporlarını mı tercih edersin, tek başına yapılan sporları mı?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "What was the last match you watched?"},
+          {"tur": "aliskanlik", "en": "How often do you exercise in a week?"},
+          {"tur": "neden", "en": "Why do football fans get so excited?"},
+          {"tur": "fikir", "en": "Should children do sports at school every day?"},
+          {"tur": "genel", "en": "Why do footballers earn so much money?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Do you enjoy watching matches more at the stadium or at home?", "basit": "Stadium or home: where do you like to watch?", "tr": "Maç izlemeyi stadyumda mı daha çok seversin, evde mi?", "ipucu": "I enjoy watching at ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever tried a new sport as an adult? How was it?"},
+          {"tur": "aliskanlik", "en": "What do you usually do to relax after a hard workout?"},
+          {"tur": "neden", "en": "How does regular exercise affect your mood?"},
+          {"tur": "fikir", "en": "Do you think e-sports are real sports?"},
+          {"tur": "genel", "en": "Why do big sports events like the World Cup bring people together?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather be a famous athlete or a successful coach?", "basit": "Famous player or successful coach?", "tr": "Ünlü bir sporcu mu olmayı tercih ederdin, başarılı bir antrenör mü?", "ipucu": "I'd rather be ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever been part of a team that lost badly? What did you learn?"},
+          {"tur": "aliskanlik", "en": "How do you keep yourself motivated when you don't feel like exercising?"},
+          {"tur": "neden", "en": "What would happen if football clubs were owned by their fans?"},
+          {"tur": "fikir", "en": "Should top athletes be role models, or is that unfair to them?"},
+          {"tur": "genel", "en": "Why do some countries win far more Olympic medals than others?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent is sport part of your identity?", "basit": "How important is sport in your life?", "tr": "Spor ne ölçüde kimliğinin bir parçası?", "ipucu": "I'd say sport is ... for me."},
+          {"tur": "deneyim", "en": "Can you describe a sporting moment that moved you deeply?"},
+          {"tur": "aliskanlik", "en": "How deliberately do you balance competition and enjoyment when you play?"},
+          {"tur": "neden", "en": "Why does sport stir such intense national pride?"},
+          {"tur": "fikir", "en": "Is the commercialization of sport eroding its original values?"},
+          {"tur": "genel", "en": "How might technologies like video review change the human drama of sport?"}
+        ]
+      }
+    },
+    {
+      "id": "evcil-hayvan", "ikon": "pati", "ad": "Cats or dogs?", "tr": "Kedi mi, köpek mi?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like cats or dogs?", "basit": "Cats or dogs?", "tr": "Kedileri mi seversin, köpekleri mi?", "ipucu": "I like ... because ..."},
+          {"tur": "deneyim", "en": "Did you have a pet as a child?"},
+          {"tur": "aliskanlik", "en": "Do you feed street animals?"},
+          {"tur": "neden", "en": "Why are pets good for children?"},
+          {"tur": "fikir", "en": "Is a dog a good friend?"},
+          {"tur": "genel", "en": "Do people in Turkey love animals?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer a pet that is calm or playful?", "basit": "Calm pet or playful pet?", "tr": "Sakin bir evcil hayvanı mı tercih edersin, oyuncu birini mi?", "ipucu": "I prefer a ... pet because ..."},
+          {"tur": "deneyim", "en": "When did you last play with an animal?"},
+          {"tur": "aliskanlik", "en": "What do you do when you see a street dog?"},
+          {"tur": "neden", "en": "Why do some people not like cats?"},
+          {"tur": "fikir", "en": "Is it OK to keep a big dog in an apartment?"},
+          {"tur": "genel", "en": "Why do many people get pets when they live alone?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "What kind of pet would suit your lifestyle best, and why?", "basit": "Which pet is good for your life?", "tr": "Yaşam tarzına en çok hangi evcil hayvan uyar, neden?", "ipucu": "A ... would suit me because ..."},
+          {"tur": "deneyim", "en": "Have you ever looked after someone else's pet? How was it?"},
+          {"tur": "aliskanlik", "en": "How much time do you usually spend watching animal videos online?"},
+          {"tur": "neden", "en": "How can having a pet change a person's daily routine?"},
+          {"tur": "fikir", "en": "Do you think pets should be allowed in restaurants and cafes?"},
+          {"tur": "genel", "en": "Why are street cats so important in Istanbul's culture?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather adopt a pet from a shelter or buy one from a breeder?", "basit": "Shelter or breeder: where would you get a pet?", "tr": "Barınaktan sahiplenmeyi mi tercih ederdin, yoksa üreticiden satın almayı mı?", "ipucu": "I'd rather ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever changed your mind about an animal you used to fear?"},
+          {"tur": "aliskanlik", "en": "How do you usually spend time with animals, even if you don't own one?"},
+          {"tur": "neden", "en": "What would happen if more offices allowed employees to bring their pets?"},
+          {"tur": "fikir", "en": "Should people need a license before they can own a dog?"},
+          {"tur": "genel", "en": "How do attitudes toward pets differ between cultures?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "What does your attitude toward animals say about you?", "basit": "What do your feelings about animals show about you?", "tr": "Hayvanlara karşı tutumun senin hakkında ne söylüyor?", "ipucu": "I'd say it shows that I ..."},
+          {"tur": "deneyim", "en": "Can you describe a bond with an animal that taught you something about yourself?"},
+          {"tur": "aliskanlik", "en": "How conscious are you of animal welfare in the products you buy?"},
+          {"tur": "neden", "en": "Why do people often feel more empathy for animals than for strangers?"},
+          {"tur": "fikir", "en": "Is keeping animals as pets fair to the animals themselves?"},
+          {"tur": "genel", "en": "How might cities be designed to share space better with animals?"}
+        ]
+      }
+    },
+    {
+      "id": "bayramlar", "ikon": "hediye", "ad": "Holidays: family visits or a trip?", "tr": "Bayramlar: aile ziyareti mi, tatil mi?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like holiday sweets?", "basit": "Holiday sweets: yes or no?", "tr": "Bayram tatlılarını sever misin?", "ipucu": "Yes, I love ... / No, I ..."},
+          {"tur": "deneyim", "en": "Did you get gifts as a child?"},
+          {"tur": "aliskanlik", "en": "Do you wear new clothes on holidays?"},
+          {"tur": "neden", "en": "Why do children love holidays?"},
+          {"tur": "fikir", "en": "Are holidays long enough?"},
+          {"tur": "genel", "en": "Do shops close on holidays in Turkey?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer family visits or a trip on holidays?", "basit": "Holidays: family or a trip?", "tr": "Bayramlarda aile ziyaretini mi tercih edersin, tatile çıkmayı mı?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "What did you do on your last holiday?"},
+          {"tur": "aliskanlik", "en": "How do you usually celebrate New Year's Eve?"},
+          {"tur": "neden", "en": "Why do people visit older relatives on holidays?"},
+          {"tur": "fikir", "en": "Are holidays more fun for children or adults?"},
+          {"tur": "genel", "en": "Why are roads so busy before holidays in Turkey?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Which holiday do you enjoy the most, and why?", "basit": "What is your favorite holiday?", "tr": "En çok hangi bayramı ya da özel günü seversin, neden?", "ipucu": "My favorite holiday is ... because ..."},
+          {"tur": "deneyim", "en": "What is a holiday tradition from your childhood that you still remember?"},
+          {"tur": "aliskanlik", "en": "How do you usually prepare your home before a big holiday?"},
+          {"tur": "neden", "en": "How do holidays bring families closer, or sometimes cause stress?"},
+          {"tur": "fikir", "en": "Do you think holidays have become too commercial?"},
+          {"tur": "genel", "en": "How would you explain a Turkish holiday to a foreign friend?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather keep every holiday tradition or create new ones?", "basit": "Old traditions or new ones?", "tr": "Bütün bayram geleneklerini sürdürmeyi mi tercih ederdin, yoksa yenilerini yaratmayı mı?", "ipucu": "I'd rather ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever spent an important holiday away from home? How did it feel?"},
+          {"tur": "aliskanlik", "en": "How do you plan holiday trips to avoid crowds and traffic?"},
+          {"tur": "neden", "en": "What would happen to old traditions if families no longer lived in the same city?"},
+          {"tur": "fikir", "en": "Is it OK to skip family visits during holidays?"},
+          {"tur": "genel", "en": "How do holiday traditions differ between big cities and small towns?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent do holiday traditions still matter to you?", "basit": "How important are holiday traditions for you?", "tr": "Bayram gelenekleri senin için ne ölçüde hâlâ önemli?", "ipucu": "To be honest, they matter ..."},
+          {"tur": "deneyim", "en": "Can you describe a holiday that made you see your family in a new light?"},
+          {"tur": "aliskanlik", "en": "How deliberately do you pass traditions on to younger people around you?"},
+          {"tur": "neden", "en": "Why do traditions often feel more precious as we get older?"},
+          {"tur": "fikir", "en": "Is nostalgia for the holidays of the past fair, or just a trick of memory?"},
+          {"tur": "genel", "en": "How might globalization reshape local celebrations over the next generation?"}
+        ]
+      }
+    },
+    {
       "id": "is", "ikon": "canta", "ad": "Alone or in a team?", "tr": "İş: tek başına mı, ekiple mi?",
       "seviyeler": {
         "A1": [
@@ -590,6 +725,51 @@
           {"tur": "neden", "en": "Why do misunderstandings escalate more easily without visual cues?"},
           {"tur": "fikir", "en": "Is it unprofessional to prefer written communication to calls?"},
           {"tur": "genel", "en": "How might real-time translation reshape international business calls?"}
+        ]
+      }
+    },
+    {
+      "id": "yapay-zeka", "ikon": "robot", "ad": "AI: helpful or dangerous?", "tr": "Yapay zeka: yararlı mı, tehlikeli mi?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like using AI apps?", "basit": "AI apps: do you like them?", "tr": "Yapay zeka uygulamalarını kullanmayı sever misin?", "ipucu": "Yes, I like ... / No, I ..."},
+          {"tur": "deneyim", "en": "Did you use AI this week?"},
+          {"tur": "aliskanlik", "en": "What do you ask AI?"},
+          {"tur": "neden", "en": "Why do students use AI?"},
+          {"tur": "fikir", "en": "Can AI make mistakes?"},
+          {"tur": "genel", "en": "Do your friends use AI?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer asking AI or searching on Google?", "basit": "AI or Google: which do you use?", "tr": "Yapay zekaya sormayı mı tercih edersin, Google'da aramayı mı?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "When did you first try an AI app?"},
+          {"tur": "aliskanlik", "en": "How often do you use AI at work or school?"},
+          {"tur": "neden", "en": "Why do some people feel afraid of AI?"},
+          {"tur": "fikir", "en": "Will AI take people's jobs?"},
+          {"tur": "genel", "en": "How can AI help people in hospitals?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Do you think AI is more helpful or more dangerous?", "basit": "AI: more helpful or more dangerous?", "tr": "Sence yapay zeka daha çok yararlı mı, yoksa tehlikeli mi?", "ipucu": "I think it's more ... because ..."},
+          {"tur": "deneyim", "en": "What is the most useful thing AI has ever done for you?"},
+          {"tur": "aliskanlik", "en": "How do you check if an AI answer is correct?"},
+          {"tur": "neden", "en": "How has AI changed the way people write emails and messages?"},
+          {"tur": "fikir", "en": "Do you think AI makes people lazy?"},
+          {"tur": "genel", "en": "Why are young people often more comfortable with AI than older people?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather be treated by an AI doctor or a human doctor?", "basit": "AI doctor or human doctor?", "tr": "Yapay zeka doktorunu mu tercih ederdin, insan doktoru mu?", "ipucu": "I'd rather see ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever received a confident but completely wrong answer from AI?"},
+          {"tur": "aliskanlik", "en": "How do you decide when to use AI and when to do a task yourself?"},
+          {"tur": "neden", "en": "What would happen if students could no longer use AI for homework?"},
+          {"tur": "fikir", "en": "Should AI-generated images and texts always be clearly labeled?"},
+          {"tur": "genel", "en": "Which jobs do you think are safest from AI, and why?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent do you rely on AI to think for you?", "basit": "How much do you let AI think for you?", "tr": "Düşünme işini ne ölçüde yapay zekaya bırakıyorsun?", "ipucu": "More than I'd like to admit, I ..."},
+          {"tur": "deneyim", "en": "Can you describe a moment when AI surprised you, for better or worse?"},
+          {"tur": "aliskanlik", "en": "How carefully do you guard your personal data when using AI tools?"},
+          {"tur": "neden", "en": "Why do convincing fake videos pose such a threat to public trust?"},
+          {"tur": "fikir", "en": "Is it wise to trust a technology that even its creators do not fully understand?"},
+          {"tur": "genel", "en": "How might AI change what it means to be an expert?"}
         ]
       }
     },

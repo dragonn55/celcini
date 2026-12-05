@@ -19,7 +19,7 @@ data/urunler.json        Tüm ürünler (tek kaynak)
 data/arsiv.json          Üretim Arşivi: bölüm → konu → kart (belirti, kök neden, 3 çözüm adımı, ilke)
 data/mulakat.json        Mülakat Testi: 30 soru, şıklar (puan, tarz, Ajan GM yorumu), örnek cevaplar, rapor şablonları
 data/ingilizce/          Ajan GM İngilizce: kartlar.json (Alaylı cımbız kartları), senaryolar.json, kurallar.json ("şunu derse şunu de")
-data/yolculuk/           Ajan GM Soru Yolculuğu: konular.json (5 seviye; 16 konu × 5 seviye × 6 basamaklı soru merdiveni)
+data/yolculuk/           Ajan GM Soru Yolculuğu: konular.json (5 seviye; 20 konu × 5 seviye × 6 basamaklı soru merdiveni)
 data/karne-ornegi.json   Ana sayfadaki karne örneği (scripts/karne-ornegi.mjs üretir; elle düzenlenmez)
 data/datakit/            Datakit rehberli dersleri: dersler.json (notlar, sorular, açılış metinleri), sayfalar/<id>.json (Excel dışa aktarımı)
 data/motor/              Motor (Fabrika Motoru) rehberli dersleri, aynı yapı
@@ -57,7 +57,7 @@ scripts/api-test.mjs     api/ işlevlerinin ağsız testi (Claude API sahte fetc
 scripts/kod-hash.mjs     Erişim kodu üretimi ve SHA-256 listesi
 scripts/mulakat-test.mjs Mülakat Testi: veri ayrımı (açık / kilitli), karar eşikleri, profil, duraksama, rapor metni
 scripts/ingilizce-test.mjs Ajan GM İngilizce: gizli sayfa, kart metni sızıntısı, kod, kart bulma, yanıt ayıklama, karne (ağsız)
-scripts/yolculuk-test.mjs Ajan GM Soru Yolculuğu: 480 soru, gizli sayfa, basamak sızıntısı, seviye ve uyum, yardım isteği, son basamak, seviyeli karne denetimi (ağsız)
+scripts/yolculuk-test.mjs Ajan GM Soru Yolculuğu: 600 soru, gizli sayfa, basamak sızıntısı, seviye ve uyum, yardım isteği, son basamak, seviyeli karne denetimi (ağsız)
 scripts/rehber-disa-aktar.py  Excel sayfalarını rehber JSON'una çevirir (openpyxl gerekir; derlemenin parçası değildir)
 scripts/excel-klinigi/   Excel Kliniği'nin 43 ücretsiz dosyasının derleme betikleri; uret.py hepsini dosyalar/excel-klinigi/'ye üretir
 scripts/ses-*.mjs        Ajan GM sesi: ses-cumleler (→ data/ses/cumleler.json), ses-test (liste, JSON, dosyalar)
@@ -350,7 +350,7 @@ gösterir ve ders sonunda karne verir (süre, cümle, düzeltmeler, yeni kelimel
 
 Ajan GM uygulamasının ilk sürümü: seviye seç → konu seç → görüşme → karne. Kullanıcı başta seviyesini seçer (A1 Başlangıç,
 A2 Temel, B1 Orta, B2 Orta üstü, C1 İleri; seviye testi yok, emin olmayana A2 önerilir). Her konunun her seviyede ayrı,
-basitten derine 6 basamaklı bir soru merdiveni var (16 konu × 5 seviye × 6 = 480 soru; iş hayatı ve gündem konuları dahil): 1 tercih, 2 deneyim, 3 alışkanlık,
+basitten derine 6 basamaklı bir soru merdiveni var (20 konu × 5 seviye × 6 = 600 soru; konu listesinde sıra: günlük hayat, iş hayatı, gündem): 1 tercih, 2 deneyim, 3 alışkanlık,
 4 neden, 5 fikir, 6 genel. Ajan GM her soruyu sesli sorar; sıradaki soruyu kullanıcının cevabına bağlayarak ve seviyenin
 soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için soru üretmek için ek yapay zeka çağrısı yoktur.
 
