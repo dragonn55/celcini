@@ -1,4 +1,4 @@
-/* Ajan GM · Soru Yolculuğu (gizli test uygulaması /ajan-gm/uygulama/) testi: veri ve sayfa (5 seviye × 10 konu × 6 soru;
+/* Ajan GM · Soru Yolculuğu (gizli test uygulaması /ajan-gm/uygulama/) testi: veri ve sayfa (5 seviye × 20 konu × 6 soru;
    noindex, sitemap'te yok, her seviyenin ilk sorusundan sonraki basamaklar herkese açık dosyalara sızmıyor), api/yolculuk.js (kod
    yok: kaynak ve IP freni; seviye zorunlu; seviyeye göre soru dili ve merdiven; uyum: zorlandı/rahat; ipucu; yardım isteği, son
    basamak; karne denetimi: seviyeye göre beklenti ve değerlendirme, uydurma öneri atılır; kelimeler sorulardan gelir,
@@ -25,7 +25,7 @@ const oku = (yol) => fs.readFileSync(path.join(KOK, yol), "utf8");
 const kaynak = JSON.parse(oku("data/yolculuk/konular.json"));
 const veri = JSON.parse(oku("api/_yolculuk/veri.json"));
 const TURLER = "tercih,deneyim,aliskanlik,neden,fikir,genel";
-dogrula(kaynak.konular.length >= 10 && veri.konular.length === kaynak.konular.length, `konu sayısı: ${veri.konular.length}`);
+dogrula(kaynak.konular.length >= 20 && veri.konular.length === kaynak.konular.length, `konu sayısı: ${veri.konular.length}`);
 dogrula(veri.seviyeler.map((s) => s.kod).join() === SEVIYE_KODLARI.join() && kaynak.seviyeler.map((s) => s.kod).join() === SEVIYE_KODLARI.join(),
   "seviyeler A1, A2, B1, B2, C1 sırasıyla (veri ve motor.js aynı)");
 dogrula(veri.seviyeler.every((s) => s.soru && s.beklenti && 0 < s.kisa && s.kisa < s.rahat), "her seviyede soru dili, beklenti ve 0 < kisa < rahat");
