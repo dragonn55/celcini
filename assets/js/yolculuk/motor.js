@@ -55,6 +55,22 @@ export function baglaclar(cevaplar) {
   return BAGLACLAR.filter((b) => k.has(b));
 }
 
+/* Karnedeki "Sonraki ders": yapay zekanın önerdiği konu listede varsa ve şimdiki konu değilse o; yoksa listede şimdiki konudan
+   sonraki konu (sondaysa baştaki). Başka konu yoksa null. */
+export function sonrakiKonuSec(idler, mevcut, onerilen) {
+  const l = Array.isArray(idler) ? idler.filter(Boolean) : [];
+  if (onerilen && onerilen !== mevcut && l.includes(onerilen)) return onerilen;
+  const digerleri = l.filter((x) => x !== mevcut);
+  if (!digerleri.length) return null;
+  const i = l.indexOf(mevcut);
+  return i < 0 ? digerleri[0] : l[(i + 1) % l.length];
+}
+
+/* Dinle düğmesi için: kalıptaki "..." boşlukları sesli okumada kısa bir duraksama olur */
+export function sesliMetin(m) {
+  return String(m ?? "").replace(/\s*(\.\.\.|…)\s*/g, ", ").replace(/^[,\s]+|[,\s]+$/g, "").replace(/\s+/g, " ");
+}
+
 /* Karnenin seviye önerisi; seviye: { kod, kisa, rahat }, yardimSayisi: "Anlamadım" denen soru sayısı.
    Üst seviye: altı soru da cevaplandı, hiç "Anlamadım" denmedi ve cevap başına ortalama kelime "rahat" eşiği ya da üstü.
    Alt seviye: en az üç soruda "Anlamadım" dendi ya da en az üç cevapta ortalama "kisa" eşiğinin altında kalındı.

@@ -18,7 +18,7 @@
    Konuşma yalnızca bu sekmenin belleğinde durur; sunucu da saklamaz. Satır içi style yazılmaz (CSP). */
 import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
 import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, parcalariBirlestir, karneOzeti, farkliKelime, baglaclar,
-  seviyeOnerisi, yedekYorum, paylasimMetni, saatYazi } from "./motor.js";
+  seviyeOnerisi, sonrakiKonuSec, sesliMetin, yedekYorum, paylasimMetni, saatYazi } from "./motor.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 /* Lucide çizgi ikonları (ISC lisansı); kapat: Feather phone-off (MIT) */
@@ -34,6 +34,7 @@ const IKON = {
   geri: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
   tekrar: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   ok: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  indir: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
 };
 function ikon(ad, sinif = "ikon") {
   const s = document.createElementNS(SVG, "svg");
@@ -91,8 +92,9 @@ function kur(kok) {
     if (typeof sentez.addEventListener === "function") sentez.addEventListener("voiceschanged", sesleriYukle);
   }
   function konusuyor(evet) { if (el.kare) el.kare.classList.toggle("yk-konusuyor", evet); }
-  function seslendir(metin, hiz = 0.95) {
-    if (!sentez || !sesAcik || !metin) return;
+  /* zorla: karnedeki dinle düğmesi gibi açık bir istek; görüşmede ses kapatılmış olsa da okur */
+  function seslendir(metin, hiz = 0.95, zorla = false) {
+    if (!sentez || (!sesAcik && !zorla) || !metin) return;
     try {
       sentez.cancel();
       const u = new SpeechSynthesisUtterance(metin);
@@ -141,15 +143,21 @@ function kur(kok) {
 
   seviyeDugmeleri.forEach((d, i) => d.addEventListener("click", () => { seviye = SEVIYELER[i]; konulariGoster(); }));
 
+  /* Konular sayfadaki sırasıyla: { id, ad, tr, ilk: { A1: { en, basit, tr, ipucu }, … } }; karnedeki "Sonraki ders" de buradan başlar */
+  const KONULAR = new Map();
   for (const d of document.querySelectorAll("[data-yk-konu]")) {
     let ilk = {};
     try { ilk = JSON.parse(d.dataset.ilk || "{}") || {}; } catch { ilk = {}; }
-    d.addEventListener("click", () => {
-      if (!seviye) { seviyeleriGoster(); return; }
-      const s = ilk[seviye.kod] || {};
-      basla({ id: d.dataset.ykKonu, ad: d.dataset.ad || "", tr: d.dataset.tr || "",
-              soru: { en: s.en || "", basit: s.basit || "", tr: s.tr || "", ipucu: s.ipucu || "" } });
-    });
+    const konu = { id: d.dataset.ykKonu, ad: d.dataset.ad || "", tr: d.dataset.tr || "", ilk };
+    KONULAR.set(konu.id, konu);
+    d.addEventListener("click", () => konuBaslat(konu.id));
+  }
+  function konuBaslat(id) {
+    const k = KONULAR.get(id);
+    if (!k) return;
+    if (!seviye) { seviyeleriGoster(); return; }
+    const s = k.ilk[seviye.kod] || {};
+    basla({ id: k.id, ad: k.ad, tr: k.tr, soru: { en: s.en || "", basit: s.basit || "", tr: s.tr || "", ipucu: s.ipucu || "" } });
   }
 
   /* Tek ekran görünür: giriş, seviye, konular ya da uygulama (görüşme/karne) */
@@ -497,10 +505,13 @@ function kur(kok) {
     const oneriler = h("div", { sinif: "yk-karne-icerik" }, h("p", { sinif: "yk-yukleniyor" }, "Ajan GM cevaplarını inceliyor…"));
     const kelimeler = h("div", { sinif: "yk-karne-icerik" }, h("p", { sinif: "yk-yukleniyor" }, "Kelimeler hazırlanıyor…"));
     const yorum = h("p", { sinif: "yk-yorum-metin" }, "Ajan GM karneni yazıyor…");
+    const sonraki = h("div", { sinif: "yk-karne-icerik" }, h("p", { sinif: "yk-yukleniyor" }, "Ajan GM sonraki adımını hazırlıyor…"));
     const durum = h("p", { sinif: "yk-karne-durum", role: "status", hidden: true });
+    const tarih = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
     kok.append(h("article", { sinif: "yk-karne", "aria-labelledby": "yk-karne-baslik" },
       h("header", { sinif: "yk-karne-bas" }, portre("yk-karne-avatar"),
-        h("div", {}, h("p", { sinif: "yk-ust-yazi" }, h("span", { sinif: "yk-seviye-cip" }, o.seviye.kod), h("span", { lang: "en" }, o.konu.ad)), baslik)),
+        h("div", {}, h("p", { sinif: "yk-ust-yazi" }, h("span", { sinif: "yk-seviye-cip" }, o.seviye.kod), h("span", { lang: "en" }, o.konu.ad)), baslik,
+          h("p", { sinif: "yk-karne-tarih" }, tarih))),
       h("div", { sinif: "yk-kutular" }, kutu("Basamak", `${oz.basamak}/${BASAMAK}`), kutu("Konuştuğun kelime", String(oz.kelime)), kutu("Süre", sureYazi(oz.sureSn))),
       h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, `Seviyene göre · ${o.seviye.kod} ${o.seviye.ad}`),
         h("p", { sinif: "yk-karne-not" }, "Cevapların yalnızca seçtiğin seviyeye göre değerlendirilir."),
@@ -509,16 +520,20 @@ function kur(kok) {
           olcu("Cevap başına", `${oz.basamak ? Math.round(oz.kelime / oz.basamak) : 0} kelime`),
           olcu("Bağlaçlar", bag.length ? bag.join(", ") : "Henüz yok", "yk-olcu-genis")),
         degerlendirme),
-      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Daha doğal söyle"), oneriler),
+      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Daha doğal söyle"),
+        h("p", { sinif: "yk-karne-not" }, "Her öneri kısa bir ders: nedeni, aynı kalıpla iki örnek ve bir alıştırma."), oneriler),
       h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Öğrenmen gereken kelimeler"),
         h("p", { sinif: "yk-karne-not" }, "Ajan GM'in sorularındaki, seviyene göre zor kelimeler. \"Anlamadım\" dediğin sorulardakiler en üstte."), kelimeler),
       h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Ajan GM'in yorumu"), yorum),
+      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Sonraki adım"), sonraki),
       seviyeOneriKutusu(),
       h("div", { sinif: "yk-karne-eylem" },
-        h("button", { sinif: "yk-dugme", type: "button", on: { click: konulariGoster } }, "Yeni konu", ikon("ok")),
+        h("button", { sinif: "yk-dugme-cizgi", type: "button", on: { click: konulariGoster } }, "Yeni konu", ikon("ok")),
+        h("button", { sinif: "yk-dugme-cizgi", type: "button", on: { click: karneYazdir } }, ikon("indir"), "PDF olarak kaydet"),
         h("button", { sinif: "yk-dugme-cizgi", type: "button", on: { click: () => karnePaylas(durum) } }, ikon("paylas"), "Paylaş")),
-      durum));
-    el = { degerlendirme, oneriler, kelimeler, yorum, durum };
+      durum,
+      h("p", { sinif: "yk-baski-imza" }, "Ajan GM · Celcini · İngilizce konuşma pratiği")));
+    el = { degerlendirme, oneriler, kelimeler, yorum, sonraki, durum };
     window.scrollTo({ top: 0, behavior: "auto" });
     baslik.focus({ preventScroll: true });
   }
@@ -548,7 +563,8 @@ function kur(kok) {
     if (c.durum === "tamam") {
       o.karne = { degerlendirme: c.degerlendirme && typeof c.degerlendirme === "object" ? c.degerlendirme : {},
                   oneriler: Array.isArray(c.oneriler) ? c.oneriler : [], kelimeler: Array.isArray(c.kelimeler) ? c.kelimeler : [],
-                  yorum: typeof c.yorum === "string" && c.yorum ? c.yorum : yedekYorum(o.ozet) };
+                  yorum: typeof c.yorum === "string" && c.yorum ? c.yorum : yedekYorum(o.ozet),
+                  sonraki: c.sonraki && typeof c.sonraki === "object" ? c.sonraki : null };
       analizYaz();
       return;
     }
@@ -557,6 +573,60 @@ function kur(kok) {
     temizle(el.degerlendirme).append(h("p", { sinif: "yk-bos" }, "Değerlendirme, analiz gelince burada görünür."));
     temizle(el.kelimeler).append(h("p", { sinif: "yk-bos" }, "Analiz gelince burada görünür."));
     el.yorum.textContent = yedekYorum(o.ozet);
+    sonrakiYaz(null);
+  }
+
+  /* Karnedeki dinle düğmesi: görüşmede ses kapatılmış olsa da dokununca okur; tarayıcıda konuşma sentezi yoksa düğme çıkmaz */
+  function dinleDugme(metin, etiket = "Dinle") {
+    if (!sentez || !metin) return null;
+    return h("button", { sinif: "yk-dinle yk-dinle-kucuk", type: "button", "aria-label": `${etiket}: ${metin}`,
+      on: { click: () => seslendir(sesliMetin(metin), 0.9, true) } }, ikon("ses"));
+  }
+  const sesli = (sinif, metin, etiket) => h("p", { sinif: `yk-sesli ${sinif}` }, h("span", { lang: "en" }, metin), dinleDugme(metin, etiket));
+
+  /* Bir öneri = kısa ders: sen dedin, daha doğal (dinle), neden, iki örnek (dinle), alıştırma (cevap dokununca açılır; PDF'te açık) */
+  function oneriKarti(x) {
+    const ornekler = Array.isArray(x.ornekler) ? x.ornekler.filter((m) => typeof m === "string" && m) : [];
+    const al = x.alistirma && typeof x.alistirma.soru === "string" && typeof x.alistirma.cevap === "string" && x.alistirma.soru && x.alistirma.cevap
+      ? x.alistirma : null;
+    let alistirma = null;
+    if (al) {
+      const cevap = sesli("yk-alistirma-cevap", al.cevap, "Cevabı dinle");
+      cevap.hidden = true;
+      const goster = h("button", { sinif: "yk-dugme-cizgi yk-dugme-kucuk yk-alistirma-goster", type: "button",
+        on: { click: () => { cevap.hidden = false; goster.hidden = true; } } }, "Cevabı göster");
+      alistirma = h("div", { sinif: "yk-ders-blok" }, h("p", { sinif: "yk-ders-bas" }, "Alıştırma"), h("p", { sinif: "yk-alistirma-soru" }, al.soru), goster, cevap);
+    }
+    return h("li", { sinif: "yk-oneri" },
+      h("p", { sinif: "yk-oneri-sen" }, h("span", {}, "Sen dedin"), h("span", { lang: "en" }, x.sen)),
+      h("div", { sinif: "yk-oneri-iyi" }, h("span", {}, "Daha doğal"), sesli("", x.daha_iyi, "Daha doğal hâlini dinle")),
+      x.neden ? h("p", { sinif: "yk-oneri-neden" }, x.neden) : null,
+      ornekler.length ? h("div", { sinif: "yk-ders-blok" }, h("p", { sinif: "yk-ders-bas" }, "Örnekler"),
+        h("ul", { sinif: "yk-ornekler" }, ornekler.map((m) => h("li", {}, sesli("", m, "Örneği dinle"))))) : null,
+      alistirma,
+      x.kart ? h("p", { sinif: "yk-kart-no" }, `Alaylı kart ${x.kart}`) : null);
+  }
+
+  /* Sonraki adım: çalışılacak kalıp ve nedeni (yapay zekadan) ve aynı seviyede hemen başlayan sonraki ders (konu listede yoksa
+     listedeki bir sonraki konu) */
+  function sonrakiYaz(s) {
+    if (!o || !el.sonraki) return;
+    const k = KONULAR.get(sonrakiKonuSec([...KONULAR.keys()], o.konu.id, s && s.konu));
+    temizle(el.sonraki).append(
+      s && s.kalip ? h("div", { sinif: "yk-sonraki-kalip" }, h("span", {}, "Çalışacağın kalıp"), sesli("", s.kalip, "Kalıbı dinle")) : null,
+      s && s.neden ? h("p", { sinif: "yk-sonraki-neden" }, s.neden) : null,
+      k ? h("button", { sinif: "yk-dugme yk-sonraki-dugme", type: "button", on: { click: () => konuBaslat(k.id) } },
+        h("span", {}, "Sonraki ders: ", h("span", { lang: "en" }, k.ad)), ikon("ok")) : null);
+  }
+
+  /* PDF: tarayıcının yazdırma penceresi ("PDF olarak kaydet"); baskı düzeni yolculuk.css @media print. Dosya adı sayfa başlığından. */
+  function karneYazdir() {
+    if (!o) return;
+    sesiKes();
+    const eski = document.title;
+    document.title = `Ajan GM karnesi - ${o.seviye.kod} - ${o.konu.ad.replace(/[?:]/g, "")}`;
+    window.addEventListener("afterprint", () => { document.title = eski; }, { once: true });
+    try { window.print(); } catch { document.title = eski; durumYazP(el.durum, "Bu tarayıcı yazdırmayı desteklemiyor. Karneyi Paylaş ile gönderebilirsin."); }
   }
 
   function analizYaz() {
@@ -572,19 +642,17 @@ function kur(kok) {
       ? h("ul", { sinif: "yk-degerlendirme" }, satirlar)
       : h("p", { sinif: "yk-bos" }, "Bu kez seviye değerlendirmesi gelmedi; yukarıdaki sayılar cevaplarından."));
     temizle(el.oneriler).append(k.oneriler.length
-      ? h("ul", { sinif: "yk-oneriler" }, k.oneriler.map((x) => h("li", { sinif: "yk-oneri" },
-          h("p", { sinif: "yk-oneri-sen" }, h("span", {}, "Sen dedin"), h("span", { lang: "en" }, x.sen)),
-          h("p", { sinif: "yk-oneri-iyi" }, h("span", {}, "Daha doğal"), h("span", { lang: "en" }, x.daha_iyi)),
-          x.neden ? h("p", { sinif: "yk-oneri-neden" }, x.neden) : null,
-          x.kart ? h("p", { sinif: "yk-kart-no" }, `Alaylı kart ${x.kart}`) : null)))
+      ? h("ul", { sinif: "yk-oneriler" }, k.oneriler.map(oneriKarti))
       : h("p", { sinif: "yk-bos" }, "Cevaplarında düzeltilecek bir şey çıkmadı. Böyle devam."));
     temizle(el.kelimeler).append(k.kelimeler.length
       ? h("ul", { sinif: "yk-kelimeler" }, k.kelimeler.map((w) => h("li", {},
-          h("p", { sinif: "yk-kelime-bas" }, h("strong", { lang: "en" }, w.en), h("span", {}, w.tr)),
+          h("p", { sinif: "yk-kelime-bas" }, h("strong", { lang: "en" }, w.en), h("span", {}, w.tr), dinleDugme(w.en, "Kelimeyi dinle")),
+          typeof w.ornek === "string" && w.ornek ? sesli("yk-kelime-ornek", w.ornek, "Örneği dinle") : null,
           w.soru ? h("p", { sinif: "yk-kelime-soru", lang: "en" }, w.soru) : null,
           w.yardim ? h("p", { sinif: "yk-kelime-etiket" }, "Anlamadım dediğin soru") : null)))
       : h("p", { sinif: "yk-bos" }, "Sorularda zor kelime çıkmadı."));
     el.yorum.textContent = k.yorum;
+    sonrakiYaz(k.sonraki);
   }
 
   async function karnePaylas(durum) {

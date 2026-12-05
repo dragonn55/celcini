@@ -366,11 +366,18 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
 - **Karne (seviyeye göre):** çıkılan basamak, konuşulan İngilizce kelime, süre; "Seviyene göre" bölümü: gerçek ölçüler
   (farklı kelime, cevap başına kelime, kullanılan bağlaçlar; `motor.js`) ve dil bilgisi, cümle kurma, kelime çeşitliliği için
   "Seviyenin üstünde / Seviyende / Gelişiyor" değerlendirmesi. A1 kullanıcısı C1 ölçüsüyle yargılanmaz; öneriler kullanıcının
-  seviyesinde ya da en fazla bir üstünde. Sonra "Daha doğal söyle" önerileri (Türkçe neden, uyuyorsa Alaylı kart numarası),
-  "Öğrenmen gereken kelimeler" ve Ajan GM'in yorumu ("Yarın için talimatım:"). Kelimeler kullanıcının bilmediği kelimelerdir:
-  Ajan GM'in sorularındaki, seviyesine göre zor kelimeler; "Anlamadım" denen sorulardakiler (cevaplanmamış olsa da) en üstte,
-  geçtiği soruyla. `api/yolculuk.js` önerinin "sen dedin" kısmı cevaplarda aynen geçmiyorsa, kelime bir soruda geçmiyorsa ya
-  da kullanıcı onu kendi cevabında kullandıysa (zaten biliyor) atar; bilinmeyen değerlendirme satırını da atar.
+  seviyesinde ya da en fazla bir üstünde. Sonra "Daha doğal söyle": en fazla 5 öneri, her biri kısa bir ders (Türkçe neden,
+  aynı kalıpla iki örnek cümle, bir alıştırma: Türkçe görev, "Cevabı göster" ile açılan İngilizce cevap; uyuyorsa Alaylı kart
+  numarası). "Öğrenmen gereken kelimeler" (her birinin örnek cümlesiyle), Ajan GM'in yorumu ("Yarın için talimatım:") ve
+  "Sonraki adım": çalışılacak kalıp, nedeni ve aynı seviyede hemen başlayan "Sonraki ders" (yapay zeka listeden bir konu
+  önerir; gelmezse listedeki sıradaki konu). Doğru cümleler, örnekler, alıştırma cevabı, kelimeler ve kalıp dinle düğmesiyle
+  Ajan GM'in sesinden dinlenir (görüşmede ses kapatılmış olsa da). "PDF olarak kaydet" tarayıcının yazdırma penceresini açar;
+  `yolculuk.css` içindeki `@media print` karneyi A4, beyaz zeminli, düğmesiz ve alıştırma cevapları açık basar. Kelimeler
+  kullanıcının bilmediği kelimelerdir: Ajan GM'in sorularındaki, seviyesine göre zor kelimeler; "Anlamadım" denen
+  sorulardakiler (cevaplanmamış olsa da) en üstte, geçtiği soruyla. `api/yolculuk.js` önerinin "sen dedin" kısmı cevaplarda
+  aynen geçmiyorsa, kelime bir soruda geçmiyorsa ya da kullanıcı onu kendi cevabında kullandıysa (zaten biliyor) atar;
+  bilinmeyen değerlendirme satırını, İngilizce olmayan örnek ve kalıbı, kelimeyi içermeyen örneği, cevabı eksik alıştırmayı
+  ve listede olmayan ya da şimdiki konuyu gösteren sonraki konuyu da atar (öneri kalır).
 - **Seviye önerisi:** altı soruyu "Anlamadım" demeden ve cevap başına ortalama `rahat` eşiği kadar kelimeyle bitiren bir üst
   seviyeyi; en az üç soruda "Anlamadım" diyen ya da ortalaması `kisa` eşiğinin altında kalan bir alt seviyeyi görür
   ("B1 ile yeni konu" düğmesi). Seviye yalnızca sekmenin belleğinde durur.

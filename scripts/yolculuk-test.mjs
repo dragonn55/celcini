@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi,
+import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi, sonrakiKonuSec, sesliMetin,
   yedekYorum, paylasimMetni, saatYazi } from "../assets/js/yolculuk/motor.js";
 
 const require = createRequire(import.meta.url);
@@ -259,13 +259,18 @@ const karneYaniti = JSON.stringify({
     kelime: { durum: "C1 düzeyi", not: "Geçersiz durum." },
   },
   oneriler: [
-    { sen: "I am prefer solo travel", daha_iyi: "I prefer solo travel", neden: "Prefer bir fiildir; önüne am gelmez.", kart: 151 },
-    { sen: "I look the prices", daha_iyi: "I look at the prices", neden: "Look'tan sonra at gelir.", kart: "999" },
+    { sen: "I am prefer solo travel", daha_iyi: "I prefer solo travel", neden: "Prefer bir fiildir; önüne am gelmez.", kart: 151,
+      ornekler: ["I prefer tea to coffee.", "I prefer solo travel", "Ben yalnız gezmeyi severim.", "She prefers trains to planes.", "They prefer the sea."],
+      alistirma: { soru: "Şunu İngilizce söyle: \"Denizi dağa tercih ederim.\"", cevap: "I prefer the sea to the mountains." } },
+    { sen: "I look the prices", daha_iyi: "I look at the prices", neden: "Look'tan sonra at gelir.", kart: "999",
+      ornekler: "bozuk", alistirma: { soru: "Şunu İngilizce söyle: \"Fiyatlara bakarım.\"", cevap: "Fiyatlara bakarım" } },
     { sen: "I never said this sentence", daha_iyi: "Something else", neden: "Uydurma.", kart: null },
     { sen: "it was amazing", daha_iyi: "it was amazing", neden: "Aynı.", kart: null },
   ],
-  kelimeler: [{ en: "group trips", tr: "grup gezileri" }, { en: "freedom", tr: "özgürlük" }, { en: "solo", tr: "tek başına" },
-    { en: "taken", tr: "yapmak (seyahat)" }, { en: "itinerary", tr: "gezi planı" }, { en: "urge", tr: "dürtü" }, { en: "Taken", tr: "x" }],
+  kelimeler: [{ en: "group trips", tr: "grup gezileri", ornek: "I don't like group trips." }, { en: "freedom", tr: "özgürlük" }, { en: "solo", tr: "tek başına" },
+    { en: "taken", tr: "yapmak (seyahat)", ornek: "Have you taken a train?" }, { en: "itinerary", tr: "gezi planı" },
+    { en: "urge", tr: "dürtü", ornek: "Ben bunu hissettim." }, { en: "Taken", tr: "x" }],
+  sonraki: { kalip: "I have been to ... and ...", neden: "Deneyimlerini present perfect ile anlat.", konu: "kahve-cay" },
   yorum: `Cevapların akıcıydı ve nedenlerini söyledin. En önemli nokta "prefer" ile "am" kullanmamak. ${TALIMAT} yarın üç cümleyle "I prefer" kalıbını kullan.`,
 });
 siradaki = mesaj(karneYaniti);
@@ -281,8 +286,24 @@ dogrula(o.kelimeler[1].soru === YARDIMLI_CEVAPSIZ, "cevaplanmadan bırakılan An
 dogrula(o.yorum.includes(TALIMAT), "karne yorumu talimat içermeli");
 dogrula(Object.keys(o.degerlendirme).join() === "dilbilgisi,cumle" && o.degerlendirme.dilbilgisi.durum === "gelisiyor" && o.degerlendirme.cumle.not.includes("because"),
   `değerlendirme: bilinmeyen durum atılmalı, geçerliler kalmalı: ${JSON.stringify(o.degerlendirme)}`);
+/* Mini ders: örnekler en fazla 2, İngilizce, daha_iyi'nin tekrarı değil; alıştırmanın cevabı İngilizce değilse alıştırma atılır */
+dogrula(o.oneriler[0].ornekler.join("|") === "I prefer tea to coffee.|She prefers trains to planes.",
+  `örnekler: daha_iyi'nin tekrarı ve Türkçe cümle atılmalı, geçerli ilk ikisi kalmalı: ${JSON.stringify(o.oneriler[0].ornekler)}`);
+dogrula(o.oneriler[0].alistirma && o.oneriler[0].alistirma.cevap === "I prefer the sea to the mountains." && o.oneriler[0].alistirma.soru.startsWith("Şunu İngilizce söyle"),
+  "geçerli alıştırma (Türkçe görev, İngilizce cevap) kalmalı");
+dogrula(Array.isArray(o.oneriler[1].ornekler) && o.oneriler[1].ornekler.length === 0 && o.oneriler[1].alistirma === null,
+  "bozuk örnekler boş dizi, Türkçe cevaplı alıştırma null olmalı (öneri yine kalır)");
+const ornekOf = (en) => (o.kelimeler.find((w) => w.en === en) || {}).ornek;
+dogrula(ornekOf("taken") === "Have you taken a train?" && ornekOf("group trips") === "I don't like group trips." && ornekOf("urge") === "",
+  `kelime örneği kelimeyi içermeli ve İngilizce olmalı: ${JSON.stringify(o.kelimeler)}`);
+dogrula(o.sonraki && o.sonraki.konu === "kahve-cay" && o.sonraki.kalip === "I have been to ... and ..." && o.sonraki.neden.includes("present perfect"),
+  `sonraki adım gelmeli: ${JSON.stringify(o.sonraki)}`);
 istek = cagrilar.at(-1).govde;
-dogrula(istek.max_tokens === 4096 && istek.output_config?.effort === "medium", "karne: daha geniş yanıt ve orta effort");
+dogrula(istek.max_tokens === 6144 && istek.output_config?.effort === "medium", "karne: mini dersler için geniş yanıt ve orta effort");
+dogrula(istek.system.includes("ornekler:") && istek.system.includes("alistirma:") && istek.system.includes("sonraki:") && istek.system.includes("ornek:"),
+  "karne istemi mini ders, kelime örneği ve sonraki adım kurallarını içermeli");
+dogrula(istek.system.includes("kahve-cay: Coffee or tea?") && !istek.system.includes("seyahat: Solo or group travel?"),
+  "karne isteminde konu listesi olmalı, şimdiki konu (seyahat) olmamalı");
 dogrula(istek.system.includes("seviye: B1 (Intermediate)") && istek.system.includes(veri.seviyeler[2].beklenti) && istek.system.includes("daha üst bir seviyenin ölçüsüyle yargılama"),
   "karne istemi seviyeyi, seviyenin beklentisini ve seviyeye göre değerlendirme kuralını içermeli");
 dogrula(istek.messages[0].content.includes("Seviye: B1 (Orta)"), "karne içeriğinde seviye olmalı");
@@ -296,8 +317,14 @@ r = await cagir("POST", karne());
 dogrula(r.govde.durum === "tamam" && r.govde.oneriler.length === 0 && r.govde.kelimeler.length === 0, "iki cevabın sınırından geçen öneri ve kelime atılmalı");
 siradaki = mesaj(JSON.stringify({ oneriler: [], kelimeler: [], yorum: "Güzel ders." }));
 r = await cagir("POST", karne());
-dogrula(r.govde.durum === "tamam" && r.govde.yorum === "" && Object.keys(r.govde.degerlendirme).length === 0,
-  "talimatsız yorum boş dönmeli (arayüz yedek yorumu yazar); değerlendirme yoksa boş nesne");
+dogrula(r.govde.durum === "tamam" && r.govde.yorum === "" && Object.keys(r.govde.degerlendirme).length === 0 && r.govde.sonraki === null,
+  "talimatsız yorum boş dönmeli (arayüz yedek yorumu yazar); değerlendirme yoksa boş nesne; sonraki yoksa null");
+siradaki = mesaj(JSON.stringify({ oneriler: [], kelimeler: [], yorum: "", sonraki: { kalip: "Ben ... severim", neden: "x", konu: "seyahat" } }));
+r = await cagir("POST", karne());
+dogrula(r.govde.durum === "tamam" && r.govde.sonraki === null, `Türkçe kalıp ve şimdiki konu (seyahat) atılmalı: ${JSON.stringify(r.govde.sonraki)}`);
+siradaki = mesaj(JSON.stringify({ oneriler: [], kelimeler: [], yorum: "", sonraki: { kalip: "", konu: "olmayan-konu" } }));
+r = await cagir("POST", karne());
+dogrula(r.govde.durum === "tamam" && r.govde.sonraki === null, "listede olmayan konu atılmalı");
 siradaki = mesaj("not json");
 r = await cagir("POST", karne());
 dogrula(r.govde.durum === "hata", "JSON olmayan karne 'hata' olmalı");
@@ -329,6 +356,10 @@ dogrula(seviyeOnerisi({ basamak: 6, kelime: 6 * 22 }, B1, 1) === null && seviyeO
 dogrula(seviyeOnerisi({ basamak: 6, kelime: 60 }, B1, 3)?.kod === "A2" && seviyeOnerisi({ basamak: 3, kelime: 12 }, B1, 0)?.kod === "A2", "üç Anlamadım ya da kisa altı ortalama: bir alt seviye");
 dogrula(seviyeOnerisi({ basamak: 6, kelime: 400 }, { kod: "C1", kisa: 9, rahat: 40 }, 0) === null && seviyeOnerisi({ basamak: 6, kelime: 3 }, { kod: "A1", kisa: 2, rahat: 8 }, 5) === null,
   "C1'in üstü, A1'in altı yok");
+dogrula(sonrakiKonuSec(["a", "b", "c"], "a", "c") === "c" && sonrakiKonuSec(["a", "b", "c"], "a", "a") === "b" && sonrakiKonuSec(["a", "b", "c"], "a", "x") === "b"
+  && sonrakiKonuSec(["a", "b", "c"], "c", null) === "a" && sonrakiKonuSec(["a"], "a", null) === null && sonrakiKonuSec([], "a", "b") === null,
+  "sonraki konu: geçerli öneri, yoksa listede sıradaki (sondaysa baştaki); başka konu yoksa null");
+dogrula(sesliMetin("I have been ... for ...") === "I have been, for" && sesliMetin("... rather than …") === "rather than", "kalıptaki boşluklar sesli okumada duraksama olmalı");
 dogrula(seviyeOnerisi({ basamak: 0, kelime: 0 }, B1, 0) === null && seviyeOnerisi(oz, { kod: "X" }, 0) === null, "cevapsız ya da bilinmeyen seviyede öneri yok");
 dogrula(saatYazi(74) === "01:14" && saatYazi(0) === "00:00" && saatYazi(3599.9) === "59:59", "saatYazi");
 
