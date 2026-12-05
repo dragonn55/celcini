@@ -14,6 +14,8 @@ Rehberli Excel dersleri (REHBERLER; ilki Datakit) data/<urun>/'dan üretilir: a�
 Üretim Arşivi data/arsiv.json'dan üretilir: /arsiv/ dizini ve kategori başına /arsiv/<kategori>/ sayfası.
 Mülakat Testi data/mulakat.json'dan üretilir: /mulakat/ sayfası, herkese açık /mulakat/veri/test.json ve kilitli metinler için
 api/_mulakat/kilitli.json (yalnızca api/mulakat.js okur).
+Ajan GM Soru Yolculuğu data/yolculuk/konular.json'dan üretilir: gizli /ajan-gm/uygulama/ sayfası (sayfada yalnızca her konunun
+her seviyedeki ilk sorusu) ve seviyeli soru merdivenleri için api/_yolculuk/veri.json (yalnızca api/yolculuk.js okur).
 """
 import datetime
 import hashlib
@@ -27,7 +29,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ikonlar import ikon  # noqa: E402
+from ikonlar import YOLLAR as IKONLAR, ikon  # noqa: E402
 
 KOK = Path(__file__).resolve().parent.parent
 # Sitenin kök adresi: canonical, og:url, sitemap ve robots buradan üretilir. Alan adı henüz alınmadı; alınıp Vercel'e
@@ -324,7 +326,8 @@ def alt_bilgi():
 
 
 def sayfa(yol, baslik, aciklama, govde, *, etkin="", og_gorsel="/assets/img/og-cover.png",
-          tur="website", ek_head="", tam_baslik=False, ek_css=(), modul="", noindex=False):
+          tur="website", ek_head="", tam_baslik=False, ek_css=(), modul="", noindex=False, yalin=False, tema_rengi="#0096C7"):
+    """yalin=True: üst şerit ve alt bilgi yok (tam ekran uygulama sayfaları, ör. Ajan GM Soru Yolculuğu)."""
     title = baslik if tam_baslik else f"{baslik} · Celcini"
     kanonik = SITE + (yol if yol != "/404.html" else "/")
     robots = '<meta name="robots" content="noindex">' if (ONIZLEME or noindex or yol == "/404.html") else ""
@@ -353,7 +356,7 @@ def sayfa(yol, baslik, aciklama, govde, *, etkin="", og_gorsel="/assets/img/og-c
 <meta property="og:image" content="{mutlak(og_gorsel)}">
 <meta property="og:image:alt" content="Celcini">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0096C7">
+<meta name="theme-color" content="{tema_rengi}">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
@@ -367,11 +370,11 @@ def sayfa(yol, baslik, aciklama, govde, *, etkin="", og_gorsel="/assets/img/og-c
 <body>
 <a class="atla" href="#icerik">İçeriğe geç</a>
 {serit}
-{ust_serit(etkin)}
+{"" if yalin else ust_serit(etkin)}
 <main id="icerik">
 {govde}
 </main>
-{alt_bilgi()}
+{"" if yalin else alt_bilgi()}
 </body>
 </html>
 """
@@ -1817,6 +1820,129 @@ def ingilizce_sayfasi(v):
                  govde, noindex=True, ek_head=on_yukle, ek_css=("/assets/css/ingilizce.css",), modul="/assets/js/ingilizce/ingilizce.js")
 
 
+YOLCULUK_YOLU = "/ajan-gm/uygulama/"
+# Kullanıcının seçtiği seviye (CEFR) ve her seviyedeki 6 basamaklı soru merdiveninin sırası, kolaydan zora: tercih, deneyim,
+# alışkanlık, neden, fikir, genel
+YOLCULUK_SEVIYELER = ("A1", "A2", "B1", "B2", "C1")
+YOLCULUK_TURLER = ("tercih", "deneyim", "aliskanlik", "neden", "fikir", "genel")
+
+
+def yolculuk_kaynagi():
+    """data/yolculuk/konular.json okunur ve denetlenir: seviyeler YOLCULUK_SEVIYELER sırasıyla (ad, açıklama, soru dili,
+    beklenti; kelime eşikleri 0 < kisa < rahat); her konuda her seviye için YOLCULUK_TURLER sırasıyla 6 basamak, her basamakta
+    soru işaretiyle biten en; ilk basamakta ayrıca basit, tr ve ipucu (sayfadaki ilk soru ve "Anlamadım" yardımı)."""
+    yer = "data/yolculuk/konular.json"
+    v = json.loads((KOK / "data" / "yolculuk" / "konular.json").read_text(encoding="utf-8"))
+    seviyeler = v.get("seviyeler") or []
+    if [s.get("kod") for s in seviyeler] != list(YOLCULUK_SEVIYELER):
+        sys.exit(f"HATA: {yer}: seviyeler bu sırayla olmalı: {', '.join(YOLCULUK_SEVIYELER)}")
+    for s in seviyeler:
+        for alan in ("ad", "en", "aciklama", "soru", "beklenti"):
+            if not str(s.get(alan) or "").strip():
+                sys.exit(f"HATA: {yer}: seviye {s['kod']}: '{alan}' boş")
+        kisa, rahat = s.get("kisa"), s.get("rahat")
+        if not (type(kisa) is int and type(rahat) is int and 0 < kisa < rahat):
+            sys.exit(f"HATA: {yer}: seviye {s['kod']}: kisa ve rahat tam sayı olmalı (0 < kisa < rahat)")
+    kimlikler = set()
+    for k in v.get("konular") or []:
+        kid = k.get("id")
+        if not isinstance(kid, str) or not SLUG_DESENI.fullmatch(kid) or kid in kimlikler:
+            sys.exit(f"HATA: {yer}: id '{kid}' küçük harf ve tireyle yazılmalı, tekil olmalı")
+        kimlikler.add(kid)
+        for alan in ("ad", "tr"):
+            if not str(k.get(alan) or "").strip():
+                sys.exit(f"HATA: {yer}: {kid}: '{alan}' boş")
+        if k.get("ikon") not in IKONLAR:
+            sys.exit(f"HATA: {yer}: {kid}: ikon '{k.get('ikon')}' scripts/ikonlar.py'de yok")
+        merdivenler = k.get("seviyeler")
+        if not isinstance(merdivenler, dict) or list(merdivenler) != list(YOLCULUK_SEVIYELER):
+            sys.exit(f"HATA: {yer}: {kid}: seviyeler bu sırayla olmalı: {', '.join(YOLCULUK_SEVIYELER)}")
+        for kod, basamaklar in merdivenler.items():
+            if not isinstance(basamaklar, list) or [b.get("tur") for b in basamaklar] != list(YOLCULUK_TURLER):
+                sys.exit(f"HATA: {yer}: {kid} {kod}: 6 basamak bu sırayla olmalı: {', '.join(YOLCULUK_TURLER)}")
+            for i, b in enumerate(basamaklar, 1):
+                if not str(b.get("en") or "").strip().endswith("?"):
+                    sys.exit(f"HATA: {yer}: {kid} {kod} basamak {i}: 'en' boş ya da soru işaretiyle bitmiyor")
+            for alan in ("basit", "tr", "ipucu"):
+                if not str(basamaklar[0].get(alan) or "").strip():
+                    sys.exit(f"HATA: {yer}: {kid} {kod}: ilk basamağın '{alan}' alanı boş")
+    if not kimlikler:
+        sys.exit(f"HATA: {yer}: konu yok")
+    return v
+
+
+def yolculuk_verisi(kaynak, ingilizce):
+    """Kilitli veri api/_yolculuk/veri.json'a: seviyelerin soru dili ve beklentisi, merdivenlerin tamamı (sayfada her
+    seviyenin yalnızca ilk sorusu durur) ve Alaylı kartlarının başlıkları (karnedeki önerileri kartlara bağlamak için).
+    Yalnızca api/yolculuk.js okur (vercel.json includeFiles); api/ altı statik yayınlanmaz. Önizlemede yazılmaz (api çalışmaz)."""
+    if ONIZLEME:
+        return
+    veri = {"seviyeler": [{a: s[a] for a in ("kod", "ad", "en", "soru", "beklenti", "kisa", "rahat")} for s in kaynak["seviyeler"]],
+            "konular": [{"id": k["id"], "ad": k["ad"], "tr": k["tr"],
+                         "seviyeler": {kod: [{"tur": b["tur"], "en": b["en"]} for b in basamaklar]
+                                       for kod, basamaklar in k["seviyeler"].items()}} for k in kaynak["konular"]],
+            "kartlar": [{"no": x["no"], "b": x["b"]} for b in ingilizce["bolumler"] for x in b["kartlar"]]}
+    gizli = KOK / "api" / "_yolculuk" / "veri.json"
+    gizli.parent.mkdir(parents=True, exist_ok=True)
+    gizli.write_text(json.dumps(veri, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+def yolculuk_sayfasi(kaynak):
+    """Ajan GM Soru Yolculuğu (gizli test uygulaması): noindex; sitemap'te ve menüde yok; üst şerit ve alt bilgi yok.
+    Giriş (Jr. Ajan GM ve "Ücretsiz başla"; kod ve üyelik yok), seviye seçimi (A1-C1; kelime eşikleri düğmenin data- alanlarında),
+    konu listesi (her seviyenin ilk sorusu, basit hâli, Türkçesi ve cevap kalıbı düğmenin data-ilk alanında, JSON) ve uygulama
+    kökü. Görüşmeyi, mikrofonu, "Anlamadım" yardımını ve karneyi assets/js/yolculuk/yolculuk.js kurar."""
+    webp, png = "/assets/img/ajan-gm-jr.webp", "/assets/img/ajan-gm-jr.png"
+    portre = (f'<picture class="yk-portre"><source type="image/webp" srcset="{webp}?v={surum(webp)}">'
+              f'<img src="{png}?v={surum(png)}" alt="" width="512" height="512" fetchpriority="high" decoding="async"></picture>')
+    seviye_html = "".join(
+        f'<li><button class="yk-konu yk-seviye" type="button" data-yk-seviye="{s["kod"]}" data-ad="{e(s["ad"])}" '
+        f'data-kisa="{s["kisa"]}" data-rahat="{s["rahat"]}" aria-pressed="false"><span class="yk-konu-ikon yk-seviye-kod">{s["kod"]}</span>'
+        f'<span class="yk-konu-metin"><strong>{e(s["ad"])}</strong><span>{e(s["aciklama"])}</span></span>'
+        f'{ikon("ok", "ikon yk-konu-ok")}</button></li>' for s in kaynak["seviyeler"])
+
+    def ilk_sorular(k):
+        return json.dumps({kod: {a: basamaklar[0][a] for a in ("en", "basit", "tr", "ipucu")} for kod, basamaklar in k["seviyeler"].items()},
+                          ensure_ascii=False, separators=(",", ":"))
+    konu_html = "".join(
+        f'<li><button class="yk-konu" type="button" data-yk-konu="{e(k["id"])}" data-ad="{e(k["ad"])}" data-tr="{e(k["tr"])}" '
+        f'data-ilk="{e(ilk_sorular(k))}">'
+        f'<span class="yk-konu-ikon">{ikon(k["ikon"])}</span><span class="yk-konu-metin"><strong lang="en">{e(k["ad"])}</strong>'
+        f'<span>{e(k["tr"])}</span></span>{ikon("ok", "ikon yk-konu-ok")}</button></li>' for k in kaynak["konular"])
+    govde = f"""<section class="yk" aria-labelledby="yk-baslik">
+  <div class="yk-kap">
+    <div class="yk-giris" data-yk-ekran="giris">
+      <div class="yk-giris-kare">{portre}</div>
+      <p class="yk-ust-yazi">Ajan GM · Test sürümü</p>
+      <h1 id="yk-baslik">Ajan GM <span>Soru Yolculuğu</span></h1>
+      <p class="yk-giris-alt">Ajan GM soruyu sesli sorar, sen İngilizce cevap verirsin. Sözünü kesmez; düzeltmeler sonunda, karnende.</p>
+      <button class="yk-dugme yk-basla" type="button" data-yk-basla>Ücretsiz başla{ikon("ok")}</button>
+      <noscript><p class="yk-durum">Ajan GM ile konuşmak için tarayıcında JavaScript'i aç.</p></noscript>
+      <p class="yk-notlar"><span>{ikon("sohbet")}Mikrofonla ya da yazarak</span><span>{ikon("kilit")}Konuşmaların kaydedilmez</span></p>
+    </div>
+    <div class="yk-konular" data-yk-ekran="seviye" hidden>
+      <h2 tabindex="-1">Seviyeni seç</h2>
+      <p class="yk-konular-alt">Sorular seviyene göre hazırlanır. Emin değilsen <strong>A2</strong> ile başla; zorlanırsan Ajan GM soruları kolaylaştırır.</p>
+      <ul class="yk-konu-liste yk-seviye-liste">{seviye_html}</ul>
+    </div>
+    <div class="yk-konular" data-yk-ekran="konular" hidden>
+      <div class="yk-konular-bas">
+        <h2 tabindex="-1">Bir konu seç</h2>
+        <button class="yk-seviye-degistir" type="button" data-yk-seviye-degistir aria-label="Seviyeyi değiştir"><span data-yk-secili-seviye></span>Değiştir</button>
+      </div>
+      <p class="yk-konular-alt">Her konu 6 soru, seviyene göre basitten derine. Anlamazsan <strong>Anlamadım</strong>'a dokun: önce daha basit sorar, sonra Türkçesini ve cevaba nasıl başlayacağını gösterir.</p>
+      <ul class="yk-konu-liste">{konu_html}</ul>
+    </div>
+    <div class="yk-uygulama" data-yk-uygulama data-api="/api/yolculuk/" data-portre-webp="{webp}?v={surum(webp)}" data-portre-png="{png}?v={surum(png)}" hidden></div>
+  </div>
+</section>"""
+    on_yukle = f'<link rel="preload" as="image" type="image/webp" href="{webp}?v={surum(webp)}" fetchpriority="high">'
+    return sayfa(YOLCULUK_YOLU, "Ajan GM Soru Yolculuğu",
+                 "Ajan GM ile İngilizce soru yolculuğu: sesli sorular, anlamazsan basit anlatım ve Türkçesi, sonunda karne. Test sürümü.",
+                 govde, noindex=True, yalin=True, tema_rengi="#061A1F", ek_head=on_yukle,
+                 ek_css=("/assets/css/yolculuk.css",), modul="/assets/js/yolculuk/yolculuk.js")
+
+
 def sayfa_404():
     govde = f"""<section class="yok"><div class="kap">
   <p class="ust-yazi">404</p>
@@ -2060,6 +2186,7 @@ def main():
     urun_bilgisi = {u["slug"]: (u["ad"], ucretsiz(u)) for u in urunler}
     mulakat = mulakat_kaynagi()
     ingilizce = ingilizce_kaynagi()
+    yolculuk = yolculuk_kaynagi()
 
     if ONIZLEME:
         if CIKTI.exists():
@@ -2098,6 +2225,8 @@ def main():
     yollar.append(yaz(MULAKAT_YOLU, mulakat_sayfasi(mulakat)))
     ingilizce_verisi(ingilizce)
     yollar.append(yaz(INGILIZCE_YOLU, ingilizce_sayfasi(ingilizce)))  # gizli test bölümü: noindex, sitemap'e girmez
+    yolculuk_verisi(yolculuk, ingilizce)
+    yollar.append(yaz(YOLCULUK_YOLU, yolculuk_sayfasi(yolculuk)))  # gizli test uygulaması: noindex, sitemap'e girmez
     rehber_raflari = {rh["raf"] for rh in REHBERLER if rehber_raf_yerine(rh)}
     rehber_adresleri = []
     for rh in REHBERLER:

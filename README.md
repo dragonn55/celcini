@@ -19,6 +19,7 @@ data/urunler.json        Tüm ürünler (tek kaynak)
 data/arsiv.json          Üretim Arşivi: bölüm → konu → kart (belirti, kök neden, 3 çözüm adımı, ilke)
 data/mulakat.json        Mülakat Testi: 30 soru, şıklar (puan, tarz, Ajan GM yorumu), örnek cevaplar, rapor şablonları
 data/ingilizce/          Ajan GM İngilizce: kartlar.json (Alaylı cımbız kartları), senaryolar.json, kurallar.json ("şunu derse şunu de")
+data/yolculuk/           Ajan GM Soru Yolculuğu: konular.json (5 seviye; 10 konu × 5 seviye × 6 basamaklı soru merdiveni)
 data/karne-ornegi.json   Ana sayfadaki karne örneği (scripts/karne-ornegi.mjs üretir; elle düzenlenmez)
 data/datakit/            Datakit rehberli dersleri: dersler.json (notlar, sorular, açılış metinleri), sayfalar/<id>.json (Excel dışa aktarımı)
 data/motor/              Motor (Fabrika Motoru) rehberli dersleri, aynı yapı
@@ -28,14 +29,17 @@ assets/js/mulakat/       Mülakat Testi: mulakat.js (sorular, rapor, kilit), mot
 assets/css/mulakat.css   Mülakat Testi'nin stili
 assets/js/ingilizce/     Ajan GM İngilizce: ingilizce.js (konuşma, mikrofon, sesli cevap, karne), motor.js (karne ve ses seçimi; Node'da da çalışır)
 assets/css/ingilizce.css Ajan GM İngilizce'nin stili
+assets/js/yolculuk/      Ajan GM Soru Yolculuğu: yolculuk.js (seviye, görüşme, mikrofon, "Anlamadım", karne), motor.js (ses parçaları, karne özeti, seviye ölçüleri ve önerisi; Node'da da çalışır)
+assets/css/yolculuk.css  Ajan GM Soru Yolculuğu'nun stili
 api/_dersler/<urun>/     Kilitli dersler (derle.py yazar; statik yayınlanmaz, yalnızca api/ders.js okur)
 api/_mulakat/            Mülakat raporunun kilitli metinleri (derle.py yazar; statik yayınlanmaz, yalnızca api/mulakat.js okur)
 api/_ingilizce/          Ajan GM İngilizce'nin kartları, senaryoları ve kuralları (derle.py yazar; statik yayınlanmaz, yalnızca api/ingilizce.js okur)
+api/_yolculuk/           Soru merdivenleri ve Alaylı kart başlıkları (derle.py yazar; statik yayınlanmaz, yalnızca api/yolculuk.js okur)
 mulakat/veri/            Mülakat Testi'nin herkese açık verisi: sorular, şıklar, puanlar (derle.py yazar)
 datakit/veri/, motor/veri/  Herkese açık ders dizini ve ücretsiz dersler (derle.py yazar)
 fabricakit/js/odalar.js  Fabricakit'in dokuz odası (tek liste; ana sayfadaki oda şeridi de buradan)
 fabricakit/              Simülatör: css/, js/, img/ (index.html kabuğu derle.py üretir)
-api/                     Vercel işlevleri: erisim-kodu.js, ajan-gm.js, ders.js, mulakat.js, ingilizce.js (_ortak.js işlev değildir)
+api/                     Vercel işlevleri: erisim-kodu.js, ajan-gm.js, ders.js, mulakat.js, ingilizce.js, yolculuk.js (_ortak.js işlev değildir)
 uzay/araclar/_sablon/    Uzay aracı iskeleti (app.js, app.css)
 uzay/rota/               ROTA 3D depo toplama rotası: js/ (layout, router, scene3d, ui; ES modülü), css/rota.css (index.html derle.py üretir)
 uzay/ikiz/               Fabrika İkizi: js/ (veri, hesap, sahne, arayuz; ES modülü), css/ikiz.css (index.html derle.py üretir)
@@ -53,6 +57,7 @@ scripts/api-test.mjs     api/ işlevlerinin ağsız testi (Claude API sahte fetc
 scripts/kod-hash.mjs     Erişim kodu üretimi ve SHA-256 listesi
 scripts/mulakat-test.mjs Mülakat Testi: veri ayrımı (açık / kilitli), karar eşikleri, profil, duraksama, rapor metni
 scripts/ingilizce-test.mjs Ajan GM İngilizce: gizli sayfa, kart metni sızıntısı, kod, kart bulma, yanıt ayıklama, karne (ağsız)
+scripts/yolculuk-test.mjs Ajan GM Soru Yolculuğu: 300 soru, gizli sayfa, basamak sızıntısı, seviye ve uyum, yardım isteği, son basamak, seviyeli karne denetimi (ağsız)
 scripts/rehber-disa-aktar.py  Excel sayfalarını rehber JSON'una çevirir (openpyxl gerekir; derlemenin parçası değildir)
 scripts/excel-klinigi/   Excel Kliniği'nin 43 ücretsiz dosyasının derleme betikleri; uret.py hepsini dosyalar/excel-klinigi/'ye üretir
 scripts/ses-*.mjs        Ajan GM sesi: ses-cumleler (→ data/ses/cumleler.json), ses-test (liste, JSON, dosyalar)
@@ -66,7 +71,7 @@ assets/js/main.js        Mobil menü, bağlantıları uygulama, raf ve arşiv ar
 assets/img/              Logolar (beyaz, şeffaf), favicon'lar, og-cover.png
 dosyalar/<raf>/          Ücretsiz indirilen dosyalar (data/urunler.json: ucretsiz_dosya); Excel Kliniği'nde 43 xlsx
 
-index.html, fabricakit/index.html, mulakat/, ajan-gm/ (gizli, noindex), fabrika/, excel-klinigi/, datakit/ (ve datakit/<ders>/), motor/ (ve motor/<ders>/), urun/<slug>/, uzay/, uzay/rota/index.html, uzay/ikiz/index.html,
+index.html, fabricakit/index.html, mulakat/, ajan-gm/ ve ajan-gm/uygulama/ (gizli, noindex), fabrika/, excel-klinigi/, datakit/ (ve datakit/<ders>/), motor/ (ve motor/<ders>/), urun/<slug>/, uzay/, uzay/rota/index.html, uzay/ikiz/index.html,
 uzay/araclar/_sablon/index.html, arsiv/ (ve arsiv/<konu>/), hakkinda/, iletisim/, sss/, gizlilik/, teslimat-ve-iade/,
 404.html, sitemap.xml   ← derlenmiş çıktı, elle düzenlenmez
 ```
@@ -176,7 +181,8 @@ fabricakit/js/uygulama.js  Tarayıcı giriş noktası
   Metin okunmadan önce sese hazırlanır: sayı, tutar, yüzde ve saat yazıya çevrilir ("135.200 TL" → "yüz otuz beş bin iki yüz lira",
   "08:00'de" → "saat sekizde"); `npm run sim-test` Ajan GM metinlerinde okunmamış rakam kalmadığını denetler.
 - Ajan GM görselleri `assets/img/` altında: büyük portre `ajan-gm.webp` / `ajan-gm.png` (ana sayfanın açılışı) ve daire
-  avatar `ajan-gm-avatar.webp` / `ajan-gm-avatar.png` (giriş, karne, sorgula, kilit ekranı ve ana sayfadaki karne örneği). Tarayıcı WebP destekliyorsa
+  avatar `ajan-gm-avatar.webp` / `ajan-gm-avatar.png` (giriş, karne, sorgula, kilit ekranı ve ana sayfadaki karne örneği); Soru Yolculuğu'nun
+  yüzü Jr. Ajan GM: `ajan-gm-jr.webp` (720 px) / `ajan-gm-jr.png` (512 px). Tarayıcı WebP destekliyorsa
   WebP, değilse PNG yüklenir (`<picture>`). Görsel değişirse `python3 scripts/derle.py` ana sayfadaki sürüm etiketini yeniler.
 - Oda kod adı değişirse ana sayfadaki oda şeridi için yeniden derleyin; `npm run check` ikisinin uyumunu denetler.
 
@@ -210,10 +216,10 @@ bu statik bir oyun için yumuşak bir kilittir (günlerin verisi tarayıcı kodu
 | `DATAKIT_KOD_HASHLERI` | Datakit kodu için | Datakit'in kilitli derslerini açan kodların listesi (Fabricakit'inkinden ayrı; aynı betikle) |
 | `MOTOR_KOD_HASHLERI` | Motor kodu için | Motor'un kilitli derslerini açan kodların listesi (Datakit'inkinden ayrı; aynı betikle) |
 | `MULAKAT_KOD_HASHLERI` | Mülakat kodu için | Mülakat raporunun kilitli metinlerini açan kodların listesi (diğerlerinden ayrı; aynı betikle) |
-| `INGILIZCE_KOD_HASHLERI` | Ajan GM İngilizce testi için | `/ajan-gm/` bölümünü açan kodların listesi (diğerlerinden ayrı; aynı betikle) |
-| `ANTHROPIC_API_KEY` | Ajan GM yapay zeka modu ve Ajan GM İngilizce için | Claude API anahtarı. Koda ya da repoya yazılmaz. |
+| `INGILIZCE_KOD_HASHLERI` | Ajan GM İngilizce testi için | `/ajan-gm/` bölümünü açan kodların listesi (diğerlerinden ayrı; aynı betikle). `/ajan-gm/uygulama/` kod istemez |
+| `ANTHROPIC_API_KEY` | Ajan GM yapay zeka modu, Ajan GM İngilizce ve Soru Yolculuğu için | Claude API anahtarı. Koda ya da repoya yazılmaz. |
 | `AJAN_GM_MODEL` | Hayır | Varsayılan `claude-haiku-5-5` (en ucuz güncel Claude modeli) |
-| `INGILIZCE_MODEL` | Hayır | Ajan GM İngilizce'nin modeli; yoksa `AJAN_GM_MODEL`, o da yoksa `claude-haiku-5-5` |
+| `INGILIZCE_MODEL` | Hayır | Ajan GM İngilizce'nin ve Soru Yolculuğu'nun modeli; yoksa `AJAN_GM_MODEL`, o da yoksa `claude-haiku-5-5` |
 
 `npm run dev` yalnızca statik dosyaları sunar; `/api` işlevlerini yerelde denemek için Vercel CLI ile `vercel dev`.
 
@@ -339,6 +345,48 @@ gösterir ve ders sonunda karne verir (süre, cümle, düzeltmeler, yeni kelimel
 - **Açmak:** kodları `node scripts/kod-hash.mjs --uret 20` ile üretin, hash listesini Vercel'de `INGILIZCE_KOD_HASHLERI`
   değerine yazın; `ANTHROPIC_API_KEY` tanımlı olmalı. Biri eksikse sayfa "Test henüz açılmadı" ya da "Ajan GM şu an
   konuşamıyor" der.
+
+## Ajan GM Soru Yolculuğu (`/ajan-gm/uygulama/`, gizli test)
+
+Ajan GM uygulamasının ilk sürümü: seviye seç → konu seç → görüşme → karne. Kullanıcı başta seviyesini seçer (A1 Başlangıç,
+A2 Temel, B1 Orta, B2 Orta üstü, C1 İleri; seviye testi yok, emin olmayana A2 önerilir). Her konunun her seviyede ayrı,
+basitten derine 6 basamaklı bir soru merdiveni var (10 konu × 5 seviye × 6 = 300 soru): 1 tercih, 2 deneyim, 3 alışkanlık,
+4 neden, 5 fikir, 6 genel. Ajan GM her soruyu sesli sorar; sıradaki soruyu kullanıcının cevabına bağlayarak ve seviyenin
+soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için soru üretmek için ek yapay zeka çağrısı yoktur.
+
+- **Uyum:** kullanıcı bir soruda "Anlamadım" dediyse ya da cevabı seviyesine göre çok kısaysa (seviyenin `kisa` eşiğinin
+  altı) sıradaki soru kolaylaşır; cevap uzun ve akıcıysa (`rahat` eşiği ve üstü) biraz derinleşir ama seviyenin üstüne çıkmaz.
+  Eşikler kelime sayısıdır ve `api/yolculuk.js` hesaplar (model değil).
+- **Sözünü kesmez:** konuşma sırasında düzeltme yok; analiz karnede gelir. Mikrofon, kullanıcı yeniden dokunana kadar
+  dinler; tarayıcı dinlemeyi kendiliğinden keserse cevap gönderilmez, taslak kalır (devam edilir ya da Gönder'e basılır).
+- **Anlamadım:** ilk dokunuş soruyu daha basit İngilizceyle yavaşça yeniden sorar, ikincisi Türkçesini ve cevaba başlama
+  kalıbını ("Şöyle başlayabilirsin: I prefer ... because ...") yazıyla gösterir (tarayıcının Türkçe sesi Ajan GM'in sesi
+  olmadığı için). Sesle "Can you repeat that?" demek de aynı yardımı açar; basamak ilerlemez. Kapat her an karneye geçer
+  (hiç cevap yoksa konu listesine döner).
+- **Karne (seviyeye göre):** çıkılan basamak, konuşulan İngilizce kelime, süre; "Seviyene göre" bölümü: gerçek ölçüler
+  (farklı kelime, cevap başına kelime, kullanılan bağlaçlar; `motor.js`) ve dil bilgisi, cümle kurma, kelime çeşitliliği için
+  "Seviyenin üstünde / Seviyende / Gelişiyor" değerlendirmesi. A1 kullanıcısı C1 ölçüsüyle yargılanmaz; öneriler kullanıcının
+  seviyesinde ya da en fazla bir üstünde. Sonra "Daha doğal söyle" önerileri (Türkçe neden, uyuyorsa Alaylı kart numarası),
+  "Öğrenmen gereken kelimeler" ve Ajan GM'in yorumu ("Yarın için talimatım:"). Kelimeler kullanıcının bilmediği kelimelerdir:
+  Ajan GM'in sorularındaki, seviyesine göre zor kelimeler; "Anlamadım" denen sorulardakiler (cevaplanmamış olsa da) en üstte,
+  geçtiği soruyla. `api/yolculuk.js` önerinin "sen dedin" kısmı cevaplarda aynen geçmiyorsa, kelime bir soruda geçmiyorsa ya
+  da kullanıcı onu kendi cevabında kullandıysa (zaten biliyor) atar; bilinmeyen değerlendirme satırını da atar.
+- **Seviye önerisi:** altı soruyu "Anlamadım" demeden ve cevap başına ortalama `rahat` eşiği kadar kelimeyle bitiren bir üst
+  seviyeyi; en az üç soruda "Anlamadım" diyen ya da ortalaması `kisa` eşiğinin altında kalan bir alt seviyeyi görür
+  ("B1 ile yeni konu" düğmesi). Seviye yalnızca sekmenin belleğinde durur.
+- **Kaynak:** `data/yolculuk/konular.json`. `seviyeler`: A1-C1 sırasıyla `kod`, `ad`, `en`, `aciklama` (seviye ekranındaki
+  cümle), `soru` (yapay zekaya: bu seviyede soruların dili), `beklenti` (yapay zekaya: karnede bu seviyeden ne beklenir),
+  `kisa` ve `rahat` (kelime eşikleri). Konular: `id`, `ikon` (`scripts/ikonlar.py`'deki ad), `ad` (İngilizce), `tr`;
+  `seviyeler` altında her seviye için 6 basamak (`tur`, `en`; ilk basamakta ayrıca `basit`, `tr` ve `ipucu`).
+  `python3 scripts/derle.py` sırayı ve alanları denetler. Sayfada her seviyenin yalnızca ilk sorusu durur (konu düğmesinin
+  `data-ilk` alanında); diğer basamaklar ve seviyelerin yapay zeka metinleri `api/_yolculuk/veri.json`'da,
+  `scripts/yolculuk-test.mjs` herkese açık dosyalara sızmadığını denetler.
+- **Gizli ama ücretsiz:** `noindex`, sitemap'te ve menüde yok; üst şerit ve alt bilgi yok (`sayfa(..., yalin=True)`). Kod ve
+  üyelik yok: girişte "Ücretsiz başla". Bunun yerine `api/yolculuk.js` iki fren uygular: POST yalnızca Celcini adreslerinden
+  (Origin: canlı, Vercel önizlemeleri, celcini.com, yerel) kabul edilir; aynı IP'den 10 dakikada en fazla 120 istek geçer
+  (sayaç işlevin belleğinde, IP tuzlu özetle; hiçbir yere yazılmaz). Bu frenler tarayıcıdan gelen kötüye kullanımı keser
+  ama başlıkları taklit eden bir betiği durdurmaz; asıl üst sınır Anthropic bakiyesi: otomatik yükleme kapalı kalmalı. Anahtar `ANTHROPIC_API_KEY`; model `claude-haiku-5-5`, konuşmada düşük, karne analizinde orta effort.
+  Konuşma saklanmaz, günlüğe yazılmaz.
 
 ## Tasarım kuralları (özet)
 

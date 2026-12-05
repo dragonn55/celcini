@@ -1,0 +1,462 @@
+{
+  "aciklama": "Ajan GM Soru Yolculuğu. seviyeler: A1–C1; kod, ad (Türkçe), en (İngilizce adı), aciklama (seviye ekranındaki cümle), soru (yapay zekaya: bu seviyede soruların dili), beklenti (yapay zekaya: karnede bu seviyeden ne beklenir), kisa ve rahat (cevap kelime sayısı eşikleri: kisa altı zorlandı sayılır, rahat ve üstü rahat). konular: id (küçük harf, tire), ikon (scripts/ikonlar.py), ad (İngilizce), tr; seviyeler: her seviye için 6 basamaklı soru merdiveni, sırası sabit: tercih, deneyim, aliskanlik, neden, fikir, genel (kolaydan zora). İlk basamakta en, basit, tr ve ipucu (cevaba başlama kalıbı) sayfada durur; diğer basamaklar yalnızca yapay zekaya gider (api/_yolculuk/veri.json) ve Ajan GM bunları kullanıcının cevaplarına bağlayarak kendi sözleriyle sorar.",
+  "seviyeler": [
+    {"kod": "A1", "ad": "Başlangıç", "en": "Beginner", "aciklama": "Birkaç kelimeyle kendini anlatırsın.", "soru": "Çok kısa ve somut sorular (en fazla 8 kelime). Present simple ve basit past simple (Did you ...?). En sık kullanılan kelimeler; seçenekli ya da evet/hayır sorular olabilir. Soyut kavram yok.", "beklenti": "Kısa, basit cümleler beklenir: temel kelime sırası, am/is/are, do/does ve en sık kelimeler. Küçük hatalar normaldir; hedef tek kelime yerine kısa bir cümle kurmasıdır.", "kisa": 2, "rahat": 8},
+    {"kod": "A2", "ad": "Temel", "en": "Elementary", "aciklama": "Günlük konularda kısa cümleler kurarsın.", "soru": "Kısa sorular (en fazla 12 kelime). Present simple, past simple, How often / When / Where / Why. Günlük, somut konular; basit nedenler (because).", "beklenti": "Basit ve birbirine bağlı cümleler beklenir (and, but, because); present simple ve past simple doğru kullanılmalı. İleri yapılar beklenmez.", "kisa": 3, "rahat": 14},
+    {"kod": "B1", "ad": "Orta", "en": "Intermediate", "aciklama": "Deneyimlerini ve fikrini anlatabilirsin.", "soru": "Orta uzunlukta, günlük dilde sorular. Deneyimler (present perfect, past simple), nedenler ve basit fikirler (Do you think ...?, Should ...?). Günlük kelimeler ve biraz konu kelimesi.", "beklenti": "Deneyim ve fikirlerini birkaç cümleyle, nedenleriyle anlatması beklenir; present perfect ve bağlaçlar (because, so, when, if) yerinde kullanılmalı.", "kisa": 5, "rahat": 22},
+    {"kod": "B2", "ad": "Orta üstü", "en": "Upper Intermediate", "aciklama": "Ayrıntılı konuşur, tartışabilirsin.", "soru": "Fikir ve tartışma soruları; varsayımlar (Would you rather ...?, What would happen if ...?), karşılaştırma, toplumsal ve kültürel açılar. Konuya özgü kelimeler.", "beklenti": "Akıcı ve ayrıntılı cevaplar beklenir: karşılaştırma, varsayım (would, if), fikir savunma ve çeşitli bağlaçlar (however, although, while).", "kisa": 7, "rahat": 30},
+    {"kod": "C1", "ad": "İleri", "en": "Advanced", "aciklama": "Soyut konularda akıcı konuşursun.", "soru": "Soyut ve çok yönlü sorular (To what extent ...?, How might ...?); çıkarım, nüans ve değerlendirme isteyen sorular. İleri ve deyimsel kelimeler serbest.", "beklenti": "Esnek, nüanslı ve doğru dil beklenir: ileri yapılar, geniş kelime dağarcığı, fikirleri dengeleyerek savunma. Küçük üslup tercihleri hata sayılmaz.", "kisa": 9, "rahat": 40}
+  ],
+  "konular": [
+    {
+      "id": "kahve-cay", "ikon": "kahve", "ad": "Coffee or tea?", "tr": "Kahve mi, çay mı?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like coffee or tea?", "basit": "Coffee or tea?", "tr": "Kahveyi mi seversin, çayı mı?", "ipucu": "I like ..."},
+          {"tur": "deneyim", "en": "Did you drink tea today?"},
+          {"tur": "aliskanlik", "en": "When do you drink coffee?"},
+          {"tur": "neden", "en": "Why do you like it?"},
+          {"tur": "fikir", "en": "Is tea good for you?"},
+          {"tur": "genel", "en": "Do Turkish people drink a lot of tea?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer coffee at home or in a cafe?", "basit": "Do you like coffee at home or at a cafe?", "tr": "Kahveyi evde mi içmeyi tercih edersin, kafede mi?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "When did you start drinking coffee or tea?"},
+          {"tur": "aliskanlik", "en": "How often do you drink coffee?"},
+          {"tur": "neden", "en": "How do you feel after a cup of coffee?"},
+          {"tur": "fikir", "en": "Is it better to drink tea or coffee in the morning?"},
+          {"tur": "genel", "en": "Why do people often meet friends for coffee?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Are you a coffee person or a tea person, and why?", "basit": "Do you like coffee or tea more? Why?", "tr": "Kahveci misin, yoksa çaycı mı? Neden?", "ipucu": "I'm more of a ... person because ..."},
+          {"tur": "deneyim", "en": "What is the best cup of coffee or tea you have ever had?"},
+          {"tur": "aliskanlik", "en": "What does your morning routine look like?"},
+          {"tur": "neden", "en": "Do you think coffee helps people concentrate?"},
+          {"tur": "fikir", "en": "Some people say drinking coffee every day is a bad habit. Do you agree?"},
+          {"tur": "genel", "en": "Why do people all over the world offer tea or coffee to their guests?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather give up coffee or tea for a year, and why?", "basit": "For one year, no coffee or no tea: which do you choose?", "tr": "Bir yıl boyunca kahveden mi vazgeçmeyi tercih ederdin, çaydan mı? Neden?", "ipucu": "I'd rather give up ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever tried to cut down on caffeine? What happened?"},
+          {"tur": "aliskanlik", "en": "How have your drinking habits changed over the last few years?"},
+          {"tur": "neden", "en": "Do you think people depend too much on caffeine?"},
+          {"tur": "fikir", "en": "Why has coffee culture become so popular around the world?"},
+          {"tur": "genel", "en": "How do cultural differences influence people's drinking habits?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "What does your choice between coffee and tea say about you?", "basit": "Coffee or tea: what does your choice show about you?", "tr": "Kahve ile çay arasındaki tercihin senin hakkında ne söylüyor?", "ipucu": "I'd say my preference for ... reflects ..."},
+          {"tur": "deneyim", "en": "Can you recall a moment when a simple cup of coffee or tea meant more than just a drink?"},
+          {"tur": "aliskanlik", "en": "In what ways have your daily rituals around coffee or tea evolved?"},
+          {"tur": "neden", "en": "To what extent has coffee culture become a symbol of modern urban lifestyles?"},
+          {"tur": "fikir", "en": "How might changing consumer habits reshape the global coffee industry?"},
+          {"tur": "genel", "en": "Do you think our daily consumption choices reflect deeper social identities?"}
+        ]
+      }
+    },
+    {
+      "id": "seyahat", "ikon": "ucak", "ad": "Solo or group travel?", "tr": "Seyahat: yalnız mı, grupla mı?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you travel with friends or family?", "basit": "Friends or family?", "tr": "Arkadaşlarınla mı seyahat edersin, ailenle mi?", "ipucu": "I travel with my ..."},
+          {"tur": "deneyim", "en": "Where did you go last summer?"},
+          {"tur": "aliskanlik", "en": "Do you go by bus or by car?"},
+          {"tur": "neden", "en": "Do you like the sea or mountains? Why?"},
+          {"tur": "fikir", "en": "Is traveling expensive?"},
+          {"tur": "genel", "en": "Why do people like holidays?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you like traveling alone or with other people?", "basit": "Alone or with friends?", "tr": "Yalnız seyahat etmeyi mi seversin, başkalarıyla mı?", "ipucu": "I like traveling ... because ..."},
+          {"tur": "deneyim", "en": "What was your last trip like?"},
+          {"tur": "aliskanlik", "en": "What do you usually take with you on a trip?"},
+          {"tur": "neden", "en": "What do you like most about traveling?"},
+          {"tur": "fikir", "en": "Is it better to travel in summer or in winter?"},
+          {"tur": "genel", "en": "Why do many people want to visit other countries?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Do you prefer solo travel or group trips?", "basit": "Do you like to travel alone or in a group?", "tr": "Tek başına seyahat etmeyi mi tercih edersin, grup gezilerini mi?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "What is the best trip you have ever taken?"},
+          {"tur": "aliskanlik", "en": "How do you usually plan your trips?"},
+          {"tur": "neden", "en": "How does traveling change the way you see things?"},
+          {"tur": "fikir", "en": "Is spontaneous travel better than careful planning?"},
+          {"tur": "genel", "en": "Why do you think people love exploring new places?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather travel on a tight budget for a month or in luxury for a week?", "basit": "One month with little money, or one week with a lot of money?", "tr": "Bir ay kısıtlı bütçeyle mi seyahat etmeyi tercih ederdin, yoksa bir hafta lüks içinde mi?", "ipucu": "I'd rather ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever had a trip that didn't go as planned?"},
+          {"tur": "aliskanlik", "en": "How has social media changed the way you choose where to travel?"},
+          {"tur": "neden", "en": "How does traveling change your mindset?"},
+          {"tur": "fikir", "en": "Does mass tourism do more harm than good to popular destinations?"},
+          {"tur": "genel", "en": "Why do humans feel the urge to explore?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "What does the way you choose to travel reveal about your personality?", "basit": "The way you travel: what does it show about you?", "tr": "Seyahat etme biçimin kişiliğin hakkında ne ortaya koyuyor?", "ipucu": "I think the way I travel reflects ..."},
+          {"tur": "deneyim", "en": "Can you describe a journey that changed your perspective in a lasting way?"},
+          {"tur": "aliskanlik", "en": "How much of a trip do you plan, and what do you deliberately leave to chance?"},
+          {"tur": "neden", "en": "How does stepping outside your comfort zone shape your sense of identity?"},
+          {"tur": "fikir", "en": "Is it possible to travel responsibly in an age of overtourism?"},
+          {"tur": "genel", "en": "In a world where everything can be seen online, what is the real value of travel?"}
+        ]
+      }
+    },
+    {
+      "id": "sabah", "ikon": "gundogumu", "ad": "Morning person or night owl?", "tr": "Sabahçı mı, gece kuşu mu?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like mornings or nights?", "basit": "Morning or night?", "tr": "Sabahları mı seversin, geceleri mi?", "ipucu": "I like ..."},
+          {"tur": "deneyim", "en": "What time did you wake up today?"},
+          {"tur": "aliskanlik", "en": "What do you eat in the morning?"},
+          {"tur": "neden", "en": "Why do you like that time of day?"},
+          {"tur": "fikir", "en": "Is sleep important?"},
+          {"tur": "genel", "en": "When do people start work in your city?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Are you a morning person or a night person?", "basit": "Do you like mornings or nights more?", "tr": "Sabahçı mısın, yoksa gece insanı mı?", "ipucu": "I'm a ... person because ..."},
+          {"tur": "deneyim", "en": "What did you do last night before bed?"},
+          {"tur": "aliskanlik", "en": "What do you usually do in the morning?"},
+          {"tur": "neden", "en": "How do you feel when you don't sleep enough?"},
+          {"tur": "fikir", "en": "Is it better to study in the morning or at night?"},
+          {"tur": "genel", "en": "Why do some people like to stay up late?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Are you a morning person or a night owl?", "basit": "Do you feel better in the morning or at night?", "tr": "Sabahçı mısın, yoksa gece kuşu mu?", "ipucu": "I'm definitely a ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever stayed up all night? What happened?"},
+          {"tur": "aliskanlik", "en": "What do you usually do in the first hour of your day?"},
+          {"tur": "neden", "en": "How does a bad night's sleep affect your next day?"},
+          {"tur": "fikir", "en": "Should schools and offices start later in the morning?"},
+          {"tur": "genel", "en": "Why do you think the night feels so different from the day?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "If you could design your ideal day, when would you start and finish work?", "basit": "In your perfect day, when do you start and stop work?", "tr": "İdeal gününü sen tasarlasaydın, işe ne zaman başlar ve ne zaman bitirirdin?", "ipucu": "Ideally, I'd start at ... and finish at ..."},
+          {"tur": "deneyim", "en": "Have you ever changed your sleep habits on purpose? How did it go?"},
+          {"tur": "aliskanlik", "en": "How do you manage your energy during a long, busy day?"},
+          {"tur": "neden", "en": "How does modern technology affect the quality of our sleep?"},
+          {"tur": "fikir", "en": "Should companies let employees choose their own working hours?"},
+          {"tur": "genel", "en": "Why do you think society tends to admire early risers?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent is being a morning person a matter of choice rather than biology?", "basit": "Do we choose to be morning people, or is it in our body?", "tr": "Sabahçı olmak ne ölçüde biyolojiden çok bir tercih meselesi?", "ipucu": "To some extent, I believe ..."},
+          {"tur": "deneyim", "en": "Can you think of a period in your life when your daily rhythm shifted dramatically?"},
+          {"tur": "aliskanlik", "en": "How deliberately do you structure your mornings, and what difference does it make?"},
+          {"tur": "neden", "en": "How might chronic lack of sleep shape a society's productivity and wellbeing?"},
+          {"tur": "fikir", "en": "Is the glorification of hustle culture undermining our health?"},
+          {"tur": "genel", "en": "Why has the night always held such a powerful place in art and imagination?"}
+        ]
+      }
+    },
+    {
+      "id": "yemek", "ikon": "catal", "ad": "Cook or eat out?", "tr": "Yemek: evde mi, dışarıda mı?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you eat at home or at restaurants?", "basit": "Home or restaurant?", "tr": "Evde mi yersin, restoranda mı?", "ipucu": "I usually eat at ..."},
+          {"tur": "deneyim", "en": "What did you eat yesterday?"},
+          {"tur": "aliskanlik", "en": "What do you eat for breakfast?"},
+          {"tur": "neden", "en": "What is your favorite food? Why?"},
+          {"tur": "fikir", "en": "Is fast food good for you?"},
+          {"tur": "genel", "en": "What do people in Turkey eat on holidays?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer cooking at home or eating out?", "basit": "Do you like to cook at home or eat at restaurants?", "tr": "Evde yemek yapmayı mı tercih edersin, dışarıda yemeyi mi?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "What was the last meal you cooked?"},
+          {"tur": "aliskanlik", "en": "How often do you eat out?"},
+          {"tur": "neden", "en": "Why do you like your favorite restaurant?"},
+          {"tur": "fikir", "en": "Is home food healthier than restaurant food?"},
+          {"tur": "genel", "en": "Why do families eat together on special days?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Do you enjoy cooking, or would you rather someone else cooked for you?", "basit": "Do you like cooking, or do you like other people to cook for you?", "tr": "Yemek yapmaktan hoşlanır mısın, yoksa başkasının senin için yapmasını mı tercih edersin?", "ipucu": "I enjoy ..., but ..."},
+          {"tur": "deneyim", "en": "What is the most delicious meal you have ever eaten?"},
+          {"tur": "aliskanlik", "en": "What do you usually eat for breakfast?"},
+          {"tur": "neden", "en": "How does sharing a meal bring people closer?"},
+          {"tur": "fikir", "en": "Is fast food really cheaper and easier than cooking at home?"},
+          {"tur": "genel", "en": "Why is food such an important part of a culture?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "If you could only eat one country's food for the rest of your life, which would you choose?", "basit": "Food from only one country forever: which country?", "tr": "Hayatının geri kalanında yalnızca tek bir ülkenin yemeklerini yiyebilseydin, hangisini seçerdin?", "ipucu": "I'd go for ... food because ..."},
+          {"tur": "deneyim", "en": "Have you ever tried a dish that completely surprised you?"},
+          {"tur": "aliskanlik", "en": "How have your eating habits changed since you were a child?"},
+          {"tur": "neden", "en": "How do food delivery apps affect the way we eat?"},
+          {"tur": "fikir", "en": "Should governments tax unhealthy food to protect public health?"},
+          {"tur": "genel", "en": "How does food help people keep their cultural identity in another country?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "What does your relationship with food say about your lifestyle?", "basit": "How you eat: what does it show about your life?", "tr": "Yemekle ilişkin yaşam tarzın hakkında ne söylüyor?", "ipucu": "I'd say my relationship with food reflects ..."},
+          {"tur": "deneyim", "en": "Can you describe a meal that carried a meaning far beyond its taste?"},
+          {"tur": "aliskanlik", "en": "To what extent do convenience and time pressure shape your food choices?"},
+          {"tur": "neden", "en": "How might the rise of food delivery transform family life and social rituals?"},
+          {"tur": "fikir", "en": "Should the true environmental cost of food be reflected in its price?"},
+          {"tur": "genel", "en": "Why is food so deeply tied to memory and a sense of belonging?"}
+        ]
+      }
+    },
+    {
+      "id": "hafta-sonu", "ikon": "takvim", "ad": "Stay in or go out?", "tr": "Hafta sonu: evde mi, dışarıda mı?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you go out on weekends?", "basit": "Weekend: home or out?", "tr": "Hafta sonları dışarı çıkar mısın?", "ipucu": "Yes, I go to ... / No, I stay home."},
+          {"tur": "deneyim", "en": "What did you do last weekend?"},
+          {"tur": "aliskanlik", "en": "What do you do on Saturday morning?"},
+          {"tur": "neden", "en": "Do you like weekends? Why?"},
+          {"tur": "fikir", "en": "Is two days enough for a weekend?"},
+          {"tur": "genel", "en": "Where do families go on weekends?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "On weekends, do you prefer staying in or going out?", "basit": "On Saturday and Sunday, do you like to stay home or go out?", "tr": "Hafta sonları evde kalmayı mı tercih edersin, dışarı çıkmayı mı?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "What was your best weekend this year?"},
+          {"tur": "aliskanlik", "en": "What do you usually do on a Sunday morning?"},
+          {"tur": "neden", "en": "How do you feel on Sunday evening?"},
+          {"tur": "fikir", "en": "Is it better to rest or to do activities on weekends?"},
+          {"tur": "genel", "en": "Why are weekends important for people?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "What does a perfect weekend look like for you?", "basit": "What is your perfect weekend?", "tr": "Senin için mükemmel bir hafta sonu nasıl olur?", "ipucu": "My perfect weekend starts with ..."},
+          {"tur": "deneyim", "en": "What was the best weekend you have had recently?"},
+          {"tur": "aliskanlik", "en": "How do you usually spend your Sunday mornings?"},
+          {"tur": "neden", "en": "How does your weekend affect your mood on Monday?"},
+          {"tur": "fikir", "en": "Should everyone have a three-day weekend?"},
+          {"tur": "genel", "en": "What does real rest mean to you?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather have a busy, adventurous weekend or a completely quiet one?", "basit": "Weekend: busy and exciting, or very quiet?", "tr": "Hareketli, macera dolu bir hafta sonunu mu tercih ederdin, yoksa tamamen sakin bir tane mi?", "ipucu": "I'd much rather ... because ..."},
+          {"tur": "deneyim", "en": "Can you describe a weekend trip that you still remember clearly?"},
+          {"tur": "aliskanlik", "en": "How do you balance chores, social life and rest on weekends?"},
+          {"tur": "neden", "en": "How does checking work messages affect people's weekends?"},
+          {"tur": "fikir", "en": "Would a four-day working week make people more productive?"},
+          {"tur": "genel", "en": "Why do many people feel guilty when they do nothing?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent do you plan your free time, and why?", "basit": "Do you plan your free time? Why or why not?", "tr": "Boş zamanını ne ölçüde planlarsın ve neden?", "ipucu": "To a large extent, I ..."},
+          {"tur": "deneyim", "en": "Can you recall a weekend that helped you see your priorities more clearly?"},
+          {"tur": "aliskanlik", "en": "How has the boundary between work and leisure shifted in your own life?"},
+          {"tur": "neden", "en": "How might the loss of free time affect creativity in society?"},
+          {"tur": "fikir", "en": "Is the idea of productive leisure undermining the very purpose of rest?"},
+          {"tur": "genel", "en": "What does it truly mean to be idle in a culture obsessed with productivity?"}
+        ]
+      }
+    },
+    {
+      "id": "film", "ikon": "film", "ad": "Movies or series?", "tr": "Film mi, dizi mi?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like movies or TV series?", "basit": "Movies or series?", "tr": "Filmleri mi seversin, dizileri mi?", "ipucu": "I like ..."},
+          {"tur": "deneyim", "en": "What did you watch last night?"},
+          {"tur": "aliskanlik", "en": "Where do you watch movies?"},
+          {"tur": "neden", "en": "What is your favorite movie? Why?"},
+          {"tur": "fikir", "en": "Are cartoons only for children?"},
+          {"tur": "genel", "en": "Do people in your family watch TV together?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer watching movies or TV series?", "basit": "Do you like films or TV shows more?", "tr": "Film izlemeyi mi tercih edersin, dizi izlemeyi mi?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "What was the last movie you saw?"},
+          {"tur": "aliskanlik", "en": "How often do you watch series?"},
+          {"tur": "neden", "en": "Why do you like your favorite series?"},
+          {"tur": "fikir", "en": "Is it better to watch movies at home or at the cinema?"},
+          {"tur": "genel", "en": "Why do people like funny movies?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "What kind of movies or series do you enjoy most?", "basit": "What type of movies or series do you like?", "tr": "En çok ne tür film ya da dizilerden hoşlanırsın?", "ipucu": "I really enjoy ... because ..."},
+          {"tur": "deneyim", "en": "What is a movie or series you will never forget?"},
+          {"tur": "aliskanlik", "en": "When and where do you usually watch them?"},
+          {"tur": "neden", "en": "How can a good story change the way you feel?"},
+          {"tur": "fikir", "en": "Do you think movies today are better than old movies?"},
+          {"tur": "genel", "en": "Why do humans love stories so much?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather watch a whole series in one weekend or one episode a week?", "basit": "A whole series in one weekend, or one episode each week?", "tr": "Bir diziyi tek hafta sonunda bitirmeyi mi tercih ederdin, yoksa haftada bir bölüm izlemeyi mi?", "ipucu": "I'd rather ... because ..."},
+          {"tur": "deneyim", "en": "Has a film ever made you change your mind about something important?"},
+          {"tur": "aliskanlik", "en": "How do streaming platforms influence what you choose to watch?"},
+          {"tur": "neden", "en": "How do films shape the way we see other cultures?"},
+          {"tur": "fikir", "en": "Should films based on true stories be allowed to change the facts?"},
+          {"tur": "genel", "en": "Why do audiences enjoy stories that make them sad or scared?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "What do your favorite stories reveal about your values?", "basit": "What do your favorite stories say about you?", "tr": "En sevdiğin hikayeler değerlerin hakkında ne ortaya koyuyor?", "ipucu": "I suppose my favorite stories reveal ..."},
+          {"tur": "deneyim", "en": "Can you describe a film that stayed with you long after it ended?"},
+          {"tur": "aliskanlik", "en": "How critically do you watch, and what makes you stop watching something?"},
+          {"tur": "neden", "en": "To what extent do algorithms narrow the range of stories we see?"},
+          {"tur": "fikir", "en": "Is binge-watching changing the way stories are written?"},
+          {"tur": "genel", "en": "Why has storytelling remained central to human life in every culture?"}
+        ]
+      }
+    },
+    {
+      "id": "telefon", "ikon": "telefon", "ad": "Call or text?", "tr": "Arama mı, mesaj mı?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you call or text your friends?", "basit": "Call or message?", "tr": "Arkadaşlarını arar mısın, yoksa mesaj mı atarsın?", "ipucu": "I usually ..."},
+          {"tur": "deneyim", "en": "Who did you call yesterday?"},
+          {"tur": "aliskanlik", "en": "When do you use your phone?"},
+          {"tur": "neden", "en": "What is your favorite app? Why?"},
+          {"tur": "fikir", "en": "Is your phone important for you?"},
+          {"tur": "genel", "en": "Do children in your country have phones?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer calling people or texting them?", "basit": "Do you like to call people or send them messages?", "tr": "İnsanları aramayı mı tercih edersin, mesaj atmayı mı?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "When did you get your first phone?"},
+          {"tur": "aliskanlik", "en": "What do you usually do on your phone in the evening?"},
+          {"tur": "neden", "en": "How do you feel when you forget your phone at home?"},
+          {"tur": "fikir", "en": "Is it rude to use your phone at the dinner table?"},
+          {"tur": "genel", "en": "Why do people check their phones so often?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Are you the kind of person who answers messages quickly?", "basit": "Do you answer messages fast?", "tr": "Mesajlara hızlı cevap veren biri misin?", "ipucu": "Yes, I usually ... / Not really, I ..."},
+          {"tur": "deneyim", "en": "What is a call or message you will always remember?"},
+          {"tur": "aliskanlik", "en": "How much time do you usually spend on your phone every day?"},
+          {"tur": "neden", "en": "How does your phone affect your focus?"},
+          {"tur": "fikir", "en": "Should children have a smartphone before the age of 13?"},
+          {"tur": "genel", "en": "Does technology make us more connected or more alone?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Could you live without your smartphone for a week? Why or why not?", "basit": "One week with no smartphone: can you do it?", "tr": "Bir hafta akıllı telefonsuz yaşayabilir miydin? Neden?", "ipucu": "I don't think I could, because ..."},
+          {"tur": "deneyim", "en": "Have you ever tried a digital detox? What did you notice?"},
+          {"tur": "aliskanlik", "en": "How do you decide which notifications deserve your attention?"},
+          {"tur": "neden", "en": "How have smartphones changed the way people build relationships?"},
+          {"tur": "fikir", "en": "Should schools ban phones completely during the school day?"},
+          {"tur": "genel", "en": "Why do people find it so hard to put their phones down?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent do you feel in control of the time you spend on your phone?", "basit": "Do you control your phone time, or does your phone control you?", "tr": "Telefonda geçirdiğin zamanı ne ölçüde kontrol ettiğini hissediyorsun?", "ipucu": "Honestly, I'd say I'm only partly in control because ..."},
+          {"tur": "deneyim", "en": "Can you think of a single message that changed the course of your day or your life?"},
+          {"tur": "aliskanlik", "en": "How deliberately do you manage your attention in a world full of notifications?"},
+          {"tur": "neden", "en": "How might constant connectivity be reshaping our capacity for deep thought?"},
+          {"tur": "fikir", "en": "Should tech companies be held responsible for designing addictive products?"},
+          {"tur": "genel", "en": "Does technology fundamentally change what it means to be close to someone?"}
+        ]
+      }
+    },
+    {
+      "id": "alisveris", "ikon": "sepet", "ad": "Online or in store?", "tr": "Alışveriş: internet mi, mağaza mı?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you buy clothes online or in shops?", "basit": "Clothes: internet or shop?", "tr": "Kıyafetleri internetten mi alırsın, mağazadan mı?", "ipucu": "I buy clothes ..."},
+          {"tur": "deneyim", "en": "What did you buy last week?"},
+          {"tur": "aliskanlik", "en": "Where do you buy food?"},
+          {"tur": "neden", "en": "What is your favorite shop? Why?"},
+          {"tur": "fikir", "en": "Is shopping fun for you?"},
+          {"tur": "genel", "en": "Where do people shop in your city?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer shopping online or in stores?", "basit": "Do you like buying things online or in shops?", "tr": "İnternetten alışveriş yapmayı mı tercih edersin, mağazadan mı?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "What was the last thing you bought online?"},
+          {"tur": "aliskanlik", "en": "How often do you go shopping?"},
+          {"tur": "neden", "en": "How do you feel when you buy something new?"},
+          {"tur": "fikir", "en": "Is it better to buy cheap things or expensive things?"},
+          {"tur": "genel", "en": "Why do people love sales and discounts?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Are you a careful shopper, or do you buy things quickly?", "basit": "Do you think a lot before you buy, or do you buy fast?", "tr": "Dikkatli alışveriş yapan biri misin, yoksa hızlı mı karar verirsin?", "ipucu": "I'm quite a ... shopper, so ..."},
+          {"tur": "deneyim", "en": "What is the best thing you have ever bought?"},
+          {"tur": "aliskanlik", "en": "How do you usually decide what to buy?"},
+          {"tur": "neden", "en": "How do discounts change the way you shop?"},
+          {"tur": "fikir", "en": "Do people today buy too many things they don't need?"},
+          {"tur": "genel", "en": "Can money buy happiness?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather own a few high-quality things or many cheaper ones?", "basit": "A few good things, or many cheap things?", "tr": "Az ama kaliteli eşyalara mı sahip olmayı tercih ederdin, yoksa çok sayıda ucuz eşyaya mı?", "ipucu": "I'd rather have ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever regretted a purchase? What did you learn?"},
+          {"tur": "aliskanlik", "en": "How much do online reviews influence what you buy?"},
+          {"tur": "neden", "en": "How does advertising on social media shape what people want?"},
+          {"tur": "fikir", "en": "Should fast fashion brands pay for the damage they do to the environment?"},
+          {"tur": "genel", "en": "Why do people often feel that they never have enough?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent do your purchases express who you are?", "basit": "Do the things you buy show who you are?", "tr": "Satın aldıkların kim olduğunu ne ölçüde ifade ediyor?", "ipucu": "To some extent, what I buy reflects ..."},
+          {"tur": "deneyim", "en": "Can you recall a purchase that meant far more to you than its price?"},
+          {"tur": "aliskanlik", "en": "How do you resist, or give in to, the pressure to keep buying?"},
+          {"tur": "neden", "en": "How might the culture of instant delivery be changing our patience and expectations?"},
+          {"tur": "fikir", "en": "Is consumer choice a genuine form of power or largely an illusion?"},
+          {"tur": "genel", "en": "Can a society built on consumption ever be truly sustainable?"}
+        ]
+      }
+    },
+    {
+      "id": "sehir", "ikon": "bina", "ad": "City or countryside?", "tr": "Şehir mi, kırsal mı?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you live in a city or village?", "basit": "City or village?", "tr": "Şehirde mi yaşıyorsun, köyde mi?", "ipucu": "I live in ..."},
+          {"tur": "deneyim", "en": "Where were you born?"},
+          {"tur": "aliskanlik", "en": "How do you go to work or school?"},
+          {"tur": "neden", "en": "Do you like your city? Why?"},
+          {"tur": "fikir", "en": "Is a big city good for children?"},
+          {"tur": "genel", "en": "Why do people move to big cities?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Would you prefer a big city or a small town?", "basit": "Big city or small town: which one do you like?", "tr": "Büyük bir şehri mi tercih ederdin, küçük bir kasabayı mı?", "ipucu": "I'd prefer a ... because ..."},
+          {"tur": "deneyim", "en": "What was your neighborhood like when you were a child?"},
+          {"tur": "aliskanlik", "en": "What do you usually do in your free time in your city?"},
+          {"tur": "neden", "en": "What do you like and dislike about your city?"},
+          {"tur": "fikir", "en": "Is life easier in a city or in a village?"},
+          {"tur": "genel", "en": "Why do young people often leave small towns?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Would you rather live in a big city or in the countryside?", "basit": "Do you want to live in a big city or in a quiet village?", "tr": "Büyük bir şehirde mi yaşamak isterdin, yoksa kırsalda mı?", "ipucu": "I'd rather live in ... because ..."},
+          {"tur": "deneyim", "en": "What is your favorite place in the town where you grew up?"},
+          {"tur": "aliskanlik", "en": "How do you usually spend a free afternoon where you live?"},
+          {"tur": "neden", "en": "How does the place you live in affect your daily life?"},
+          {"tur": "fikir", "en": "Are big cities becoming too crowded to live in?"},
+          {"tur": "genel", "en": "What makes a place feel like home?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "If you could move anywhere tomorrow, would you choose a big city or a quiet place?", "basit": "Tomorrow you can move anywhere: big city or quiet place?", "tr": "Yarın istediğin yere taşınabilseydin, büyük bir şehir mi seçerdin, yoksa sakin bir yer mi?", "ipucu": "I'd definitely choose ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever lived somewhere that changed the way you live?"},
+          {"tur": "aliskanlik", "en": "How do you cope with traffic, noise or crowds in daily life?"},
+          {"tur": "neden", "en": "How does remote work change where people choose to live?"},
+          {"tur": "fikir", "en": "Should cities give more space to pedestrians and less to cars?"},
+          {"tur": "genel", "en": "What makes a neighborhood feel like a real community?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent does the place you live shape the person you become?", "basit": "Does the place you live change who you are?", "tr": "Yaşadığın yer, dönüştüğün kişiyi ne ölçüde şekillendiriyor?", "ipucu": "I'm convinced that the place we live shapes ..."},
+          {"tur": "deneyim", "en": "Can you describe a place that you once felt deeply attached to?"},
+          {"tur": "aliskanlik", "en": "How do you create a sense of calm in a demanding urban environment?"},
+          {"tur": "neden", "en": "How might rising housing costs reshape the social fabric of big cities?"},
+          {"tur": "fikir", "en": "Is rapid urbanization a sign of progress or a threat to our quality of life?"},
+          {"tur": "genel", "en": "What does it really mean to belong to a place?"}
+        ]
+      }
+    },
+    {
+      "id": "is", "ikon": "canta", "ad": "Alone or in a team?", "tr": "İş: tek başına mı, ekiple mi?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like working alone or with friends?", "basit": "Alone or with friends?", "tr": "Yalnız çalışmayı mı seversin, arkadaşlarınla mı?", "ipucu": "I like working ..."},
+          {"tur": "deneyim", "en": "What did you do at work or school?"},
+          {"tur": "aliskanlik", "en": "What time do you start work or school?"},
+          {"tur": "neden", "en": "Do you like your job or school? Why?"},
+          {"tur": "fikir", "en": "Is it good to work at home?"},
+          {"tur": "genel", "en": "What jobs are popular in your country?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer working alone or in a team?", "basit": "Do you like to work alone or with other people?", "tr": "Tek başına çalışmayı mı tercih edersin, ekiple mi?", "ipucu": "I prefer working ... because ..."},
+          {"tur": "deneyim", "en": "What was your first job or your first school project?"},
+          {"tur": "aliskanlik", "en": "What do you usually do at work or school?"},
+          {"tur": "neden", "en": "What makes a good teammate?"},
+          {"tur": "fikir", "en": "Is it better to work in the morning or in the afternoon?"},
+          {"tur": "genel", "en": "Why do some people change jobs often?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Do you work better under pressure or with plenty of time?", "basit": "Do you work well with little time, or with a lot of time?", "tr": "Baskı altında mı daha iyi çalışırsın, yoksa bol zamanın olduğunda mı?", "ipucu": "I work better ... because ..."},
+          {"tur": "deneyim", "en": "What is a project or task you are proud of?"},
+          {"tur": "aliskanlik", "en": "How do you usually organize your tasks during the week?"},
+          {"tur": "neden", "en": "What is your biggest challenge at work or school, and how does it affect you?"},
+          {"tur": "fikir", "en": "Is working from home better than working in an office?"},
+          {"tur": "genel", "en": "Do people work to live, or live to work?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather have a high salary in a stressful job or a lower salary in a job you love?", "basit": "More money and stress, or less money and a job you love?", "tr": "Stresli bir işte yüksek maaşı mı tercih ederdin, yoksa sevdiğin bir işte daha düşük maaşı mı?", "ipucu": "I'd go for ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever had to work with someone difficult? How did you handle it?"},
+          {"tur": "aliskanlik", "en": "How do you organize your work when everything feels urgent?"},
+          {"tur": "neden", "en": "How is artificial intelligence changing the skills employers look for?"},
+          {"tur": "fikir", "en": "Should salaries be completely transparent within a company?"},
+          {"tur": "genel", "en": "What makes work meaningful for people?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "To what extent does your job define who you are?", "basit": "Does your job show who you are?", "tr": "İşin, kim olduğunu ne ölçüde tanımlıyor?", "ipucu": "To a certain extent, my work defines ..."},
+          {"tur": "deneyim", "en": "Can you describe a professional setback that taught you something valuable?"},
+          {"tur": "aliskanlik", "en": "How do you protect deep, focused work from constant interruptions?"},
+          {"tur": "neden", "en": "How might automation redefine the value of human work in the next decade?"},
+          {"tur": "fikir", "en": "Is the pursuit of a dream job a realistic goal or a source of constant dissatisfaction?"},
+          {"tur": "genel", "en": "How has the balance between living to work and working to live shifted in your generation?"}
+        ]
+      }
+    }
+  ]
+}

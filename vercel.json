@@ -21,6 +21,10 @@
     "api/ingilizce.js": {
       "maxDuration": 20,
       "includeFiles": "api/_ingilizce/**"
+    },
+    "api/yolculuk.js": {
+      "maxDuration": 30,
+      "includeFiles": "api/_yolculuk/**"
     }
   },
   "redirects": [
@@ -37,6 +41,11 @@
     {
       "source": "/api/_ingilizce/:yol*",
       "destination": "/ajan-gm/",
+      "permanent": false
+    },
+    {
+      "source": "/api/_yolculuk/:yol*",
+      "destination": "/ajan-gm/uygulama/",
       "permanent": false
     }
   ],
@@ -60,6 +69,10 @@
     {
       "source": "/api/ingilizce/",
       "destination": "/api/ingilizce"
+    },
+    {
+      "source": "/api/yolculuk/",
+      "destination": "/api/yolculuk"
     }
   ],
   "headers": [
