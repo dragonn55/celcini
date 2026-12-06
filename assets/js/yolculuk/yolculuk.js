@@ -83,7 +83,7 @@ function kur(kok) {
   let sesAcik = true;
   let secilenSes = null;
   let seviye = null;    /* seçilen seviye: { kod, ad, kisa, rahat } (yalnızca bellekte) */
-  let o = null;         /* oturum: { konu, seviye, baslangic, basamak, soru, yardim, gecmis, yardimli, taslak, canli, bekliyor, son, bitti, saat, ozet, karne, analizde,
+  let o = null;         /* oturum: { konu, seviye, baslangic, basamak, soru, yardim, gecmis, yardimli, taslak, canli, bekliyor, son, bitti, saat, ozet, karne, kelimeler, analizde (karneIstekte || kelimeIstekte),
                            tarih, surum (karne içeriği her değiştiğinde artar), pdf: { surum, url, ad, veri }, pdfSoz } */
   let dinleyici = null; /* çalışan SpeechRecognition */
   let el = {};          /* ekrandaki elemanlar */
@@ -121,9 +121,11 @@ function kur(kok) {
     temizle(el.sesDugme).append(ikon(sesAcik ? "ses" : "sessiz"));
   }
 
+  /* Ağ askıda kalırsa 65 sn'de vazgeçilir (sunucu en geç 60 sn'de yanıtlar): yükleniyor yazısı yerine "Tekrar dene" çıkar */
   async function istek(veri) {
     try {
-      const y = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(veri) });
+      const signal = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(65000) : undefined;
+      const y = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(veri), signal });
       if (y.status === 429) return { durum: "sinir" };
       if (!y.ok) return { durum: "hata" };
       return await y.json();
@@ -565,33 +567,75 @@ function kur(kok) {
         `${hedef.kod} ile yeni konu`, ikon("ok")));
   }
 
-  async function analizAl() {
-    if (!o || o.analizde) return; /* "Tekrar dene"ye çift dokunuşta tek istek */
-    const oturum = o;
-    o.analizde = true;
+  /* Karnenin yapay zeka bölümleri iki ayrı istekle ve aynı anda gelir: analiz (değerlendirme, öneriler, yorum, sonraki adım)
+     ve kelimeler. Her biri gelince kendi bölümü çizilir; başarısız olan bölümde "Tekrar dene" çıkar ve yalnızca eksik parça
+     yeniden istenir (öbürü beklerken de). 20 sn'yi geçerse yükleniyor yazısı güncellenir. İkisi de bitince PDF hazırlanır. */
+  function analizAl() {
+    if (!o) return;
+    const govde = { konu: o.konu.id, seviye: o.seviye.kod, cevaplar: o.gecmis, yardimli: o.yardimli };
+    const isler = [];
+    if (!o.karne && !o.karneIstekte) isler.push(parcaIste(o, "karne", govde));
+    if (!o.kelimeler && !o.kelimeIstekte) isler.push(parcaIste(o, "kelimeler", govde));
+    return Promise.all(isler);
+  }
+
+  async function parcaIste(oturum, tur, govde) {
+    const bayrak = tur === "karne" ? "karneIstekte" : "kelimeIstekte";
+    const kutular = tur === "karne" ? [el.oneriler, el.degerlendirme] : [el.kelimeler];
+    oturum[bayrak] = true;
+    oturum.analizde = true;
     if (el.pdfDugme) el.pdfDugme.disabled = true;
-    temizle(el.oneriler).append(h("p", { sinif: "yk-yukleniyor" }, "Ajan GM cevaplarını inceliyor…"));
-    temizle(el.degerlendirme).append(h("p", { sinif: "yk-yukleniyor" }, "Ajan GM seviyene göre değerlendiriyor…"));
-    const c = await istek({ tur: "karne", konu: o.konu.id, seviye: o.seviye.kod, cevaplar: o.gecmis, yardimli: o.yardimli });
-    oturum.analizde = false;
+    if (tur === "karne") {
+      temizle(el.oneriler).append(h("p", { sinif: "yk-yukleniyor" }, "Ajan GM cevaplarını inceliyor…"));
+      temizle(el.degerlendirme).append(h("p", { sinif: "yk-yukleniyor" }, "Ajan GM seviyene göre değerlendiriyor…"));
+    } else {
+      temizle(el.kelimeler).append(h("p", { sinif: "yk-yukleniyor" }, "Ajan GM sorulardaki kelimeleri seçiyor…"));
+    }
+    const uzun = window.setTimeout(() => {
+      if (o !== oturum) return;
+      for (const k of kutular) {
+        const p = k && k.querySelector(".yk-yukleniyor");
+        if (p) p.textContent = "Ayrıntılı analiz biraz uzun sürüyor, birazdan burada…";
+      }
+    }, 20000);
+    const c = await istek({ tur, ...govde });
+    window.clearTimeout(uzun);
+    oturum[bayrak] = false;
+    oturum.analizde = !!(oturum.karneIstekte || oturum.kelimeIstekte);
     if (o !== oturum) return; /* bu arada yeni konuya geçildi */
     o.surum = (o.surum || 0) + 1; /* karnenin içeriği değişti: hazır PDF eskidi */
+    try {
+      if (tur === "karne") karneGeldi(c); else kelimelerGeldi(c);
+    } finally {
+      /* İkisi de bittiyse PDF hazırlanır (eksik parça varsa onsuz; "Tekrar dene" başarılı olursa yenisi) */
+      if (!o.analizde) pdfOnHazirlik();
+    }
+  }
+
+  const tekrarDugme = () => h("button", { sinif: "yk-dugme-cizgi yk-dugme-kucuk", type: "button", on: { click: analizAl } }, ikon("tekrar"), "Tekrar dene");
+
+  function karneGeldi(c) {
     if (c.durum === "tamam") {
       o.karne = { degerlendirme: c.degerlendirme && typeof c.degerlendirme === "object" ? c.degerlendirme : {},
-                  oneriler: Array.isArray(c.oneriler) ? c.oneriler : [], kelimeler: Array.isArray(c.kelimeler) ? c.kelimeler : [],
+                  oneriler: Array.isArray(c.oneriler) ? c.oneriler : [],
                   yorum: typeof c.yorum === "string" && c.yorum ? c.yorum : yedekYorum(o.ozet),
                   sonraki: c.sonraki && typeof c.sonraki === "object" ? c.sonraki : null };
       analizYaz();
-      pdfOnHazirlik();
       return;
     }
-    const tekrar = h("button", { sinif: "yk-dugme-cizgi yk-dugme-kucuk", type: "button", on: { click: analizAl } }, ikon("tekrar"), "Tekrar dene");
-    temizle(el.oneriler).append(h("p", { sinif: "yk-bos" }, c.durum === "hata" ? "Analiz şu an alınamadı." : MESAJ[c.durum] || "Analiz şu an alınamadı."), tekrar);
+    temizle(el.oneriler).append(h("p", { sinif: "yk-bos" }, c.durum === "hata" ? "Analiz şu an alınamadı." : MESAJ[c.durum] || "Analiz şu an alınamadı."), tekrarDugme());
     temizle(el.degerlendirme).append(h("p", { sinif: "yk-bos" }, "Değerlendirme, analiz gelince burada görünür."));
-    temizle(el.kelimeler).append(h("p", { sinif: "yk-bos" }, "Analiz gelince burada görünür."));
     el.yorum.textContent = yedekYorum(o.ozet);
     sonrakiYaz(null);
-    pdfOnHazirlik(); /* analizsiz de PDF alınabilir: sayılar ve yedek yorum; "Tekrar dene" başarılı olursa yenisi hazırlanır */
+  }
+
+  function kelimelerGeldi(c) {
+    if (c.durum === "tamam") {
+      o.kelimeler = Array.isArray(c.kelimeler) ? c.kelimeler : [];
+      temizle(el.kelimeler).append(kelimeleriCiz(o.kelimeler));
+      return;
+    }
+    temizle(el.kelimeler).append(h("p", { sinif: "yk-bos" }, c.durum === "hata" ? "Kelimeler şu an alınamadı." : MESAJ[c.durum] || "Kelimeler şu an alınamadı."), tekrarDugme());
   }
 
   /* Karnedeki dinle düğmesi: görüşmede ses kapatılmış olsa da dokununca okur; tarayıcıda konuşma sentezi yoksa düğme çıkmaz */
@@ -691,7 +735,8 @@ function kur(kok) {
       oneriler: k ? k.oneriler.map((x) => ({ sen: x.sen, daha_iyi: x.daha_iyi, neden: x.neden || "",
         ornekler: Array.isArray(x.ornekler) ? x.ornekler.filter((m) => typeof m === "string" && m) : [],
         alistirma: x.alistirma && typeof x.alistirma.soru === "string" && typeof x.alistirma.cevap === "string" ? x.alistirma : null, kart: x.kart || null })) : [],
-      kelimeGruplari: k ? kelimeGruplari(k.kelimeler) : [],
+      kelimeAnaliz: !!o.kelimeler,
+      kelimeGruplari: o.kelimeler ? kelimeGruplari(o.kelimeler) : [],
       resimler: { ajanGm: kok.dataset.pdfPortre || "", logo: kok.dataset.pdfLogo || "" },
       yorum: k ? k.yorum : yedekYorum(oz),
       sonraki: { kalip: (s && s.kalip) || "", neden: (s && s.neden) || "", konuAd: konu ? konu.ad : "" },
@@ -804,14 +849,13 @@ function kur(kok) {
     temizle(el.oneriler).append(k.oneriler.length
       ? h("ul", { sinif: "yk-oneriler" }, k.oneriler.map(oneriKarti))
       : h("p", { sinif: "yk-bos" }, "Cevaplarında düzeltilecek bir şey çıkmadı. Böyle devam."));
-    temizle(el.kelimeler).append(kelimeleriCiz(k.kelimeler));
     el.yorum.textContent = k.yorum;
     sonrakiYaz(k.sonraki);
   }
 
   async function karnePaylas(durum) {
     if (!o || !o.ozet) return;
-    const metin = paylasimMetni(o.ozet, o.karne, o.konu.ad, o.seviye.kod);
+    const metin = paylasimMetni(o.ozet, { ...(o.karne || {}), kelimeler: o.kelimeler || [] }, o.konu.ad, o.seviye.kod);
     if (navigator.share) {
       try { await navigator.share({ title: "Ajan GM karnem", text: metin }); return; } catch (e) { if (e && e.name === "AbortError") return; }
     }

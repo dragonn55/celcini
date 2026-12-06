@@ -279,6 +279,13 @@ siradaki = mesaj(karneYaniti);
 r = await cagir("POST", karne());
 dogrula(r.govde.durum === "tamam", `karne alınamadı: ${JSON.stringify(r.govde)}`);
 const o = r.govde;
+dogrula(!("kelimeler" in o), "karne yanıtı kelime içermemeli (kelimeler ayrı istekle gelir)");
+const karneIstegi = cagrilar.at(-1).govde;
+siradaki = mesaj(karneYaniti);
+r = await cagir("POST", karne({ tur: "kelimeler" }));
+dogrula(r.govde.durum === "tamam" && Array.isArray(r.govde.kelimeler) && !("oneriler" in r.govde), `kelimeler alınamadı: ${JSON.stringify(r.govde)}`);
+o.kelimeler = r.govde.kelimeler;
+const kelimeIstegi = cagrilar.at(-1).govde;
 dogrula(o.oneriler.length === 2 && o.oneriler[0].kart === 151 && o.oneriler[1].kart === null, `öneriler denetlenmeli (uydurma ve aynısı atılır, bilinmeyen kart null): ${JSON.stringify(o.oneriler)}`);
 dogrula(o.kelimeler.map((w) => w.en).join() === "taken,urge,group trips",
   `kelimeler: sorularda geçmeyen, kullanıcının söylediği ve tekrarlanan atılmalı; Anlamadım denenler önce: ${JSON.stringify(o.kelimeler)}`);
@@ -300,10 +307,16 @@ dogrula(ornekOf("taken") === "Have you taken a train?" && ornekOf("group trips")
   `kelime örneği kelimeyi içermeli ve İngilizce olmalı: ${JSON.stringify(o.kelimeler)}`);
 dogrula(o.sonraki && o.sonraki.konu === "kahve-cay" && o.sonraki.kalip === "I have been to ... and ..." && o.sonraki.neden.includes("present perfect"),
   `sonraki adım gelmeli: ${JSON.stringify(o.sonraki)}`);
-istek = cagrilar.at(-1).govde;
-dogrula(istek.max_tokens === 6144 && istek.output_config?.effort === "medium", "karne: mini dersler için geniş yanıt ve orta effort");
-dogrula(istek.system.includes("ornekler:") && istek.system.includes("alistirma:") && istek.system.includes("sonraki:") && istek.system.includes("ornek:"),
-  "karne istemi mini ders, kelime örneği ve sonraki adım kurallarını içermeli");
+istek = karneIstegi;
+dogrula(istek.max_tokens === 8192 && istek.output_config?.effort === "medium", "karne: mini dersler ve düşünme için geniş yanıt, orta effort");
+dogrula(istek.system.includes("ornekler:") && istek.system.includes("alistirma:") && istek.system.includes("sonraki:") && !istek.system.includes("- kelimeler:")
+  && !istek.system.includes('"kelimeler"'), "karne istemi mini ders ve sonraki adım kurallarını içermeli, kelime istememeli");
+dogrula(kelimeIstegi.max_tokens === 3072 && kelimeIstegi.output_config?.effort === "low" && kelimeIstegi.system.includes("- kelimeler:")
+  && kelimeIstegi.system.includes("ornek:") && kelimeIstegi.system.includes('{"kelimeler":[') && kelimeIstegi.system.includes("seviyesi: B1 (Intermediate)".replace("seviyesi", "Seviyesi")),
+  "kelime istemi: düşük effort, kelime kuralları, örnek cümle, seviye ve yalnızca kelime JSON'u");
+const apiJs = oku("api/yolculuk.js");
+dogrula(apiJs.includes("zamanAsimi: 55000") && apiJs.includes("zamanAsimi: 40000") && JSON.parse(oku("vercel.json")).functions["api/yolculuk.js"].maxDuration === 60,
+  "zaman aşımları (karne 55 sn, kelimeler 40 sn) işlevin 60 sn sınırının altında");
 dogrula(istek.system.includes("kahve-cay: Coffee or tea?") && !istek.system.includes("seyahat: Solo or group travel?"),
   "karne isteminde konu listesi olmalı, şimdiki konu (seyahat) olmamalı");
 dogrula(istek.system.includes("seviye: B1 (Intermediate)") && istek.system.includes(veri.seviyeler[2].beklenti) && istek.system.includes("daha üst bir seviyenin ölçüsüyle yargılama"),
@@ -312,11 +325,13 @@ dogrula(istek.messages[0].content.includes("Seviye: B1 (Orta)"), "karne içeriğ
 dogrula(istek.system.includes("151: ✗ I am agree → ✓ I agree") && istek.messages[0].content.includes("Firstly I look the prices"), "karne istemi Alaylı kartlarını ve cevapları içermeli");
 dogrula(istek.messages[0].content.includes("taken? [kullanıcı Anlamadım dedi]") && istek.messages[0].content.includes(`cevaplamadan bıraktığı soru:\nAjan GM: ${YARDIMLI_CEVAPSIZ}`),
   "karne isteminde Anlamadım denen sorular işaretlenmeli");
-dogrula(istek.messages[0].content.includes(`- What is the best solo trip you have ever taken? → best, solo, trip, ever, taken`)
-  && istek.messages[0].content.includes(`- ${YARDIMLI_CEVAPSIZ} → humans, feel, urge, explore`),
-  `karne isteminde Anlamadım denen soruların aday kelimeleri olmalı: ${istek.messages[0].content.slice(-260)}`);
-dogrula(istek.system.includes("en fazla 12") && istek.system.includes("aday kelimelerin hepsini yaz") && istek.system.includes("en az 6"),
-  "karne istemi: en fazla 12 kelime, Anlamadım sorularının aday kelimelerinin hepsi, yeterince varsa en az 6");
+dogrula(!istek.messages[0].content.includes("aday kelimeler"), "karne içeriğinde aday kelimeler olmamalı (kelime isteğinde)");
+dogrula(kelimeIstegi.messages[0].content.includes(`- What is the best solo trip you have ever taken? → best, solo, trip, ever, taken`)
+  && kelimeIstegi.messages[0].content.includes(`- ${YARDIMLI_CEVAPSIZ} → humans, feel, urge, explore`)
+  && kelimeIstegi.messages[0].content.includes("taken? [kullanıcı Anlamadım dedi]") && kelimeIstegi.messages[0].content.includes("Firstly I look the prices"),
+  `kelime isteminde konuşma ve Anlamadım denen soruların aday kelimeleri olmalı: ${kelimeIstegi.messages[0].content.slice(-260)}`);
+dogrula(kelimeIstegi.system.includes("en fazla 12") && kelimeIstegi.system.includes("aday kelimelerin hepsini yaz") && kelimeIstegi.system.includes("en az 6"),
+  "kelime istemi: en fazla 12 kelime, Anlamadım sorularının aday kelimelerinin hepsi, yeterince varsa en az 6");
 
 /* Kelimeler: "Anlamadım" denen sorunun kelimesi, kullanıcı yardımı gördükten sonra o sorunun cevabında kullandıysa kalır, daha
    önceki bir cevapta kullandıysa atılır; diğer sorularda kullandığı kelime atılır. Çekimle eşleşir (trip/trips,
@@ -336,7 +351,7 @@ siradaki = mesaj(JSON.stringify({ oneriler: [], yorum: "", kelimeler: [
   { en: "airport", tr: "havalimanı" },
   { en: "trips", tr: "geziler" },
 ] }));
-r = await cagir("POST", karne({ cevaplar: cevaplar2, yardimli: ["What do you usually pack for a long journey?"] }));
+r = await cagir("POST", karne({ tur: "kelimeler", cevaplar: cevaplar2, yardimli: ["What do you usually pack for a long journey?"] }));
 const k2 = r.govde.kelimeler || [];
 const k2Of = (en) => k2.find((w) => w.en === en) || {};
 dogrula(k2.map((w) => w.en).join() === "journey,pack,trip,commuting",
@@ -348,7 +363,7 @@ dogrula(k2Of("pack").ornek === "She packs her bag the night before." && k2Of("co
   `örnek cümle kelimenin çekimini içerebilir (packs, commuting/commutes); kelimeyi içermeyen örnek atılır: ${JSON.stringify(k2)}`);
 siradaki = mesaj(JSON.stringify({ oneriler: [], yorum: "", kelimeler:
   "humans feel urge explore remote islands ancient ruins frozen deserts dense jungles distant planets wild".split(" ").map((en) => ({ en, tr: "x" })) }));
-r = await cagir("POST", karne({ yardimli: ["Why do humans feel the urge to explore remote islands, ancient ruins, frozen deserts, dense jungles, distant planets and wild seas?"] }));
+r = await cagir("POST", karne({ tur: "kelimeler", yardimli: ["Why do humans feel the urge to explore remote islands, ancient ruins, frozen deserts, dense jungles, distant planets and wild seas?"] }));
 dogrula(r.govde.kelimeler.length === 12 && r.govde.kelimeler.every((w) => w.yardim), `en fazla 12 kelime: ${r.govde.kelimeler.length}`);
 dogrula(api.ifadeBul("look forward to", "are you looking forward to it".split(" ")) === "looking forward to" && api.ifadeBul("go", ["went"]) === null
   && api.ifadeBul("study", ["studies"]) === "studies" && api.ifadeBul("stop", ["stopped"]) === "stopped" && api.ifadeBul("amazing firstly", ["amazing"]) === null
@@ -358,8 +373,18 @@ dogrula(api.ifadeBul("look forward to", "are you looking forward to it".split(" 
 /* İki cevabın sınırından geçen parça eşleşmez ("...amazing." + "Firstly..." → "amazing firstly") */
 siradaki = mesaj(JSON.stringify({ oneriler: [{ sen: "it was amazing firstly i look", daha_iyi: "It was amazing. First, I look", neden: "x", kart: null }],
   kelimeler: [{ en: "amazing firstly", tr: "x" }], yorum: `${TALIMAT} tekrar et.` }));
+const sinirYaniti = siradaki;
 r = await cagir("POST", karne());
-dogrula(r.govde.durum === "tamam" && r.govde.oneriler.length === 0 && r.govde.kelimeler.length === 0, "iki cevabın sınırından geçen öneri ve kelime atılmalı");
+dogrula(r.govde.durum === "tamam" && r.govde.oneriler.length === 0, "iki cevabın sınırından geçen öneri atılmalı");
+siradaki = sinirYaniti;
+r = await cagir("POST", karne({ tur: "kelimeler" }));
+dogrula(r.govde.durum === "tamam" && r.govde.kelimeler.length === 0, "iki cevabın sınırından geçen kelime atılmalı");
+/* Kurala uymayan kelime yanıtı (kesilmiş, JSON yok) hata döner ve yalnızca bitiş nedeni günlüğe yazılır */
+const uyariSayisi = uyarilar.length;
+siradaki = mesaj('{"kelimeler":[{"en":"taken"', "max_tokens");
+r = await cagir("POST", karne({ tur: "kelimeler" }));
+dogrula(r.govde.durum === "hata" && uyarilar.length === uyariSayisi + 1 && uyarilar.at(-1).includes("stop_reason: max_tokens") && !uyarilar.at(-1).includes("taken"),
+  `kesilmiş kelime yanıtı hata dönmeli, günlüğe yalnızca bitiş nedeni yazılmalı: ${uyarilar.at(-1)}`);
 siradaki = mesaj(JSON.stringify({ oneriler: [], kelimeler: [], yorum: "Güzel ders." }));
 r = await cagir("POST", karne());
 dogrula(r.govde.durum === "tamam" && r.govde.yorum === "" && Object.keys(r.govde.degerlendirme).length === 0 && r.govde.sonraki === null,
@@ -440,7 +465,11 @@ dogrula(["Coffee or tea?", "Kahve mi, çay mı?", "6/6", "Drank olmalıydı.", "
   "PDF tanımı karnenin bütün bölümlerini içermeli (alıştırma cevabı açık); emoji atılmalı");
 dogrula(JSON.stringify(bt.footer(2, 3)).includes("Sayfa 2/3"), "PDF alt bilgisinde sayfa numarası");
 const btBos = JSON.stringify(belgeTanimi({ ...pdfVeri, analiz: false, degerlendirme: [], seviyeOnerisi: "", oneriler: [], kelimeGruplari: [], yorum: "Yedek yorum." }));
-dogrula((btBos.match(/Analiz alınamadı/g) || []).length === 3 && btBos.includes("Yedek yorum.") && btBos.includes("6/6"), "analiz gelmezse PDF sayılar ve yedek yorumla çıkar");
+dogrula((btBos.match(/Analiz alınamadı/g) || []).length === 2 && btBos.includes("Kelimeler alınamadı.") && btBos.includes("Yedek yorum.") && btBos.includes("6/6"),
+  "analiz ve kelimeler gelmezse PDF sayılar ve yedek yorumla çıkar");
+const btKelimesiz = JSON.stringify(belgeTanimi({ ...pdfVeri, kelimeAnaliz: false, kelimeGruplari: [] }));
+dogrula(btKelimesiz.includes("Kelimeler alınamadı.") && !btKelimesiz.includes("Analiz alınamadı") && btKelimesiz.includes("I prefer tea"),
+  "yalnızca kelimeler gelmezse PDF'te yalnızca kelime bölümü eksik kalır");
 /* Resimler: Ajan GM portresi başlıkta ve yorumun yanında (bir kez gömülür), Celcini logosu sağ üstte; resim yoksa yeri yok */
 dogrula(Object.keys(bt.images || {}).length === 0 && !btMetin.includes('"image":'), "resim verilmezse PDF'te resim düğümü olmamalı");
 const btResim = belgeTanimi({ ...pdfVeri, resimler: { ajanGm: "data:image/jpeg;base64,QUFB", logo: "data:image/png;base64,QkJC" } });

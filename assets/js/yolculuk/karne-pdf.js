@@ -5,7 +5,7 @@
    hiçbir yere gönderilmez.
    karnePdf(veri) → Promise<Blob>. belgeTanimi(veri) saf işlevdir (tarayıcıya bağlı değil; scripts/yolculuk-test.mjs).
    veri: { konu: { ad, tr }, seviye: { kod, ad }, tarih, adres, kutular: [[etiket, değer]] (6 tane), analiz (yapay zeka
-   bölümü geldi mi), degerlendirme: [{ ad, durum, durumAd, not }], seviyeOnerisi, oneriler: [{ sen, daha_iyi, neden,
+   analizi geldi mi), kelimeAnaliz (kelimeler geldi mi), degerlendirme: [{ ad, durum, durumAd, not }], seviyeOnerisi, oneriler: [{ sen, daha_iyi, neden,
    ornekler, alistirma: { soru, cevap } | null, kart }], kelimeGruplari (motor.js kelimeGruplari), yorum,
    sonraki: { kalip, neden, konuAd } | null, resimler: { ajanGm, logo } }. karnePdf'e resimlerin site içi yolu verilir
    (/assets/img/pdf/: yuvarlak Ajan GM portresi ve koyu Celcini logosu), belgeTanimi'ne data: adresleri.
@@ -94,7 +94,9 @@ export function belgeTanimi(v) {
       margin: [0, 0, 0, 12], unbreakable: true,
     };
   });
-  if (!gruplar.length) gruplar.push(bos(v.analiz ? "Sorularda zor kelime çıkmadı." : "Analiz alınamadı."));
+  /* Kelimeler ayrı istekle gelir: kelimeAnaliz verilmemişse (eski çağrı) analiz bayrağına bakılır */
+  const kelimeGeldi = typeof v.kelimeAnaliz === "boolean" ? v.kelimeAnaliz : !!v.analiz;
+  if (!gruplar.length) gruplar.push(bos(kelimeGeldi ? "Sorularda zor kelime çıkmadı." : "Kelimeler alınamadı."));
 
   const s = v.sonraki || {};
   const sonraki = [];

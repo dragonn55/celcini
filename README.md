@@ -392,6 +392,11 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   <tarih>.pdf` olarak iner; altında dosyanın bağlantısı kalır. Instagram gibi uygulamaların içindeki tarayıcıda açılmayabilir
   (karne bunu yazar). Analiz gelmezse PDF sayılar ve yedek yorumla çıkar; "Tekrar dene" başarılı olursa yenisi hazırlanır.
   `yolculuk.css` içindeki `@media print` yalnızca tarayıcının kendi Yazdır menüsü için.
+- **İki istek:** karne açılınca arayüz iki isteği aynı anda gönderir: `tur: "karne"` (değerlendirme, öneriler, yorum,
+  sonraki adım; orta effort, 8192 token, 55 sn) ve `tur: "kelimeler"` (düşük effort, 3072 token, 40 sn); işlev sınırı 60 sn
+  (`vercel.json` maxDuration; Hobby planında izinli). Her bölüm kendi yanıtı gelince çizilir; düşen bölümde "Tekrar dene"
+  çıkar ve yalnızca eksik parça yeniden istenir. 20 sn'yi geçerse yükleniyor yazısı güncellenir. İkisi de bitince PDF
+  hazırlanır. Kurala uymayan yanıtta günlüğe yalnızca bitiş nedeni (`stop_reason`) yazılır.
 - **Karne denetimi:** `api/yolculuk.js` önerinin "sen dedin" kısmı cevaplarda aynen geçmiyorsa öneriyi atar; bilinmeyen
   değerlendirme satırını, İngilizce olmayan örnek ve kalıbı, kelimeyi (ya da çekimini) içermeyen örneği, cevabı eksik
   alıştırmayı ve listede olmayan ya da şimdiki konuyu gösteren sonraki konuyu da atar (öneri kalır).
