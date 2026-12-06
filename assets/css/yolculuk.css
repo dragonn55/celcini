@@ -52,6 +52,7 @@ body { background: #061A1F; }
   background: transparent; color: var(--yk-metin); font: inherit; font-size: var(--fs-1); font-weight: 700; cursor: pointer;
 }
 .yk-dugme-cizgi:hover { background: rgba(46, 230, 200, 0.08); }
+.yk-dugme-cizgi[disabled] { opacity: 0.55; cursor: default; background: transparent; }
 .yk-ikon-dugme {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 44px; height: 44px; padding: 0; border: var(--cizgi-k) solid var(--yk-cizgi); border-radius: 50%;
@@ -242,12 +243,16 @@ body { background: #061A1F; }
 .yk-oneri-neden { color: var(--yk-metin); }
 .yk-kart-no { justify-self: start; padding: 2px 10px; border-radius: 999px; background: rgba(255, 138, 61, 0.12); color: var(--yk-turuncu); font-size: var(--fs-0); font-weight: 700; }
 .yk-karne-not { color: var(--yk-metin-2); font-size: var(--fs-0); margin-top: -4px; }
+/* Kelimeler soruya göre gruplu: soru (kelimeleri altı çizili) üstte, kelime kartları altta */
+.yk-kelime-gruplari { list-style: none; display: grid; gap: 16px; width: 100%; }
+.yk-kelime-grup { display: grid; gap: 8px; }
 .yk-kelimeler { list-style: none; display: grid; gap: 8px; width: 100%; }
 .yk-kelimeler li { display: grid; gap: 4px; padding: 10px 14px; border-radius: 12px; background: var(--yk-panel-2); box-shadow: inset 0 0 0 1px var(--yk-neon-soluk); }
 .yk-kelime-bas { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
 .yk-kelime-bas strong { color: var(--yk-metin); }
 .yk-kelime-bas span { color: var(--yk-neon); }
-.yk-kelime-soru { color: var(--yk-metin-2); font-size: var(--fs-0); }
+.yk-kelime-soru { color: var(--yk-metin-2); }
+.yk-kelime-soru strong { color: var(--yk-metin); text-decoration: underline 2px var(--yk-neon); text-underline-offset: 3px; }
 .yk-kelime-etiket { justify-self: start; padding: 2px 10px; border-radius: 999px; background: rgba(255, 138, 61, 0.12); color: var(--yk-turuncu); font-size: var(--fs-0); font-weight: 700; }
 .yk-olculer { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 .yk-olculer li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--yk-panel-2); }
@@ -268,8 +273,34 @@ body { background: #061A1F; }
 .yk-yorum-metin { padding: 14px 16px; border-left: 3px solid var(--yk-neon); border-radius: 10px; background: var(--yk-panel-2); }
 .yk-bos, .yk-yukleniyor { color: var(--yk-metin-2); }
 .yk-yukleniyor { animation: yk-soluk 1.4s ease-in-out infinite; }
-.yk-karne-eylem { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Ana düğme "Sonraki ders" (Sonraki adım bölümünde); buradakiler eşit ikincil düğmeler: telefonda alt alta, geniş ekranda yan yana */
+.yk-karne-eylem { display: grid; gap: 10px; }
+.yk-karne-eylem > * { width: 100%; }
 .yk-karne-durum { color: var(--yk-metin-2); }
+.yk-karne-durum a { color: var(--yk-neon); text-decoration: underline; text-underline-offset: 3px; }
+.yk-karne-tarih { color: var(--yk-metin-2); font-size: var(--fs-0); }
+.yk-baski-imza { display: none; }
+
+/* Mini ders: dinle düğmeli satırlar, örnekler ve alıştırma */
+.yk-sesli { display: flex; align-items: center; gap: 6px; }
+.yk-sesli > span { flex: 1; min-width: 0; }
+.yk-sesli[hidden] { display: none; }
+.yk .yk-dinle-kucuk { width: 36px; height: 36px; margin: -6px -6px -6px 0; flex: none; }
+.yk .yk-dinle-kucuk .ikon { width: 18px; height: 18px; }
+.yk-oneri-iyi .yk-sesli { color: var(--yk-yesil); }
+.yk-ders-blok { display: grid; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--yk-cizgi); }
+.yk-ders-bas { color: var(--yk-neon); font-size: var(--fs-0); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.yk-ornekler { list-style: none; display: grid; gap: 4px; }
+.yk-alistirma-soru { color: var(--yk-metin); }
+.yk-alistirma-cevap { padding: 8px 12px; border-radius: 10px; background: rgba(74, 222, 128, 0.1); color: var(--yk-yesil); font-weight: 700; }
+.yk-kelime-bas .yk-dinle-kucuk { margin-left: auto; }
+.yk-kelime-ornek { color: var(--yk-metin); }
+.yk-sonraki-kalip { display: grid; gap: 4px; width: 100%; padding: 12px 14px; border-radius: 12px; background: var(--yk-panel-2); }
+.yk-sonraki-kalip > span:first-child { color: var(--yk-metin-2); font-size: var(--fs-0); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.yk-sonraki-kalip .yk-sesli > span { color: var(--yk-neon); font-size: var(--fs-2); font-weight: 700; }
+.yk-sonraki-neden { color: var(--yk-metin); }
+.yk-sonraki-dugme { justify-self: stretch; width: 100%; }
+.yk-sonraki-dugme > span { min-width: 0; overflow-wrap: anywhere; }
 
 @keyframes yk-yanip { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @keyframes yk-dalga { 0%, 100% { height: 25%; } 50% { height: 100%; } }
@@ -287,4 +318,31 @@ body { background: #061A1F; }
   .yk-olculer { grid-template-columns: 1fr 1fr 2fr; }
   .yk-olculer .yk-olcu-genis { grid-column: auto; }
   .yk-karne { padding: 28px; }
+  .yk-karne-eylem { display: flex; flex-wrap: wrap; }
+  .yk-karne-eylem > * { flex: 1 1 auto; width: auto; white-space: nowrap; }
+}
+
+/* Baskı (tarayıcının kendi Yazdır menüsü; "PDF'i aç" düğmesi bunu kullanmaz, PDF'i karne-pdf.js üretir): A4, beyaz kâğıt,
+   koyu mürekkep; düğmeler gizli, alıştırma cevapları açık, kartlar sayfa arasında bölünmez. Renkler beyaz zeminde okunur
+   tonlara çevrilir (karne-pdf.js de aynı renkleri kullanır). */
+@media print {
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  body { background: #fff; }
+  .yk {
+    --yk-zemin: #fff; --yk-zemin-2: #F4F7F7; --yk-panel: #fff; --yk-panel-2: #F4F7F7; --yk-cizgi: #CBD5D5;
+    --yk-neon: #0B6E63; --yk-neon-soluk: rgba(11, 110, 99, 0.3); --yk-yesil: #166534; --yk-turuncu: #B4400A;
+    --yk-metin: #111827; --yk-metin-2: #4B5563; --yk-isik: none;
+    min-height: 0; padding: 0; background: #fff; color: var(--yk-metin);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .yk-kap { max-width: none; padding: 0; }
+  .yk-karne { max-width: none; margin: 0; padding: 0; gap: 16px; border: 0; border-radius: 0; box-shadow: none; }
+  .yk-karne-eylem, .yk-karne-durum, .yk-dinle, .yk-alistirma-goster, .yk-sonraki-dugme, .yk-seviye-oneri button { display: none !important; }
+  .yk-sesli.yk-alistirma-cevap[hidden] { display: flex !important; }
+  .yk-yukleniyor { animation: none; }
+  .yk-oneri, .yk-kelimeler li, .yk-degerlendirme li, .yk-kutu, .yk-olculer li, .yk-yorum-metin, .yk-sonraki-kalip, .yk-seviye-oneri { break-inside: avoid; }
+  .yk-karne h3, .yk-karne-not { break-after: avoid; }
+  .yk-oneriler > li:first-child, .yk-kelimeler > li:first-child { break-before: avoid; }
+  .yk-kelimeler li { box-shadow: inset 0 0 0 1px var(--yk-cizgi); }
+  .yk-baski-imza { display: block; padding-top: 10px; border-top: 1px solid var(--yk-cizgi); color: var(--yk-metin-2); font-size: 11px; text-align: center; }
 }

@@ -29,7 +29,7 @@ assets/js/mulakat/       Mülakat Testi: mulakat.js (sorular, rapor, kilit), mot
 assets/css/mulakat.css   Mülakat Testi'nin stili
 assets/js/ingilizce/     Ajan GM İngilizce: ingilizce.js (konuşma, mikrofon, sesli cevap, karne), motor.js (karne ve ses seçimi; Node'da da çalışır)
 assets/css/ingilizce.css Ajan GM İngilizce'nin stili
-assets/js/yolculuk/      Ajan GM Soru Yolculuğu: yolculuk.js (seviye, görüşme, mikrofon, "Anlamadım", karne), motor.js (ses parçaları, karne özeti, seviye ölçüleri ve önerisi; Node'da da çalışır)
+assets/js/yolculuk/      Ajan GM Soru Yolculuğu: yolculuk.js (seviye, görüşme, mikrofon, "Anlamadım", karne), motor.js (ses parçaları, karne özeti, seviye ölçüleri ve önerisi, kelime grupları; Node'da da çalışır), karne-pdf.js (karnenin PDF'i; ilk gerektiğinde yüklenir)
 assets/css/yolculuk.css  Ajan GM Soru Yolculuğu'nun stili
 api/_dersler/<urun>/     Kilitli dersler (derle.py yazar; statik yayınlanmaz, yalnızca api/ders.js okur)
 api/_mulakat/            Mülakat raporunun kilitli metinleri (derle.py yazar; statik yayınlanmaz, yalnızca api/mulakat.js okur)
@@ -44,6 +44,9 @@ uzay/araclar/_sablon/    Uzay aracı iskeleti (app.js, app.css)
 uzay/rota/               ROTA 3D depo toplama rotası: js/ (layout, router, scene3d, ui; ES modülü), css/rota.css (index.html derle.py üretir)
 uzay/ikiz/               Fabrika İkizi: js/ (veri, hesap, sahne, arayuz; ES modülü), css/ikiz.css (index.html derle.py üretir)
 assets/js/vendor/three/  Three.js r128 (npm three@0.128.0: build/three.min.js, examples/js/controls/OrbitControls.js) ve LICENSE (MIT)
+assets/js/vendor/pdfmake/ pdfmake 0.3.16 (npm pdfmake@0.3.16: build/pdfmake.min.js, son satırdaki sourceMappingURL çıkarıldı) ve LICENSE (MIT);
+                         Roboto 3.016 alt kümeleri (pdfmake paketindeki Regular, Medium, Italic; pyftsubset --unicodes="U+0020-007E,U+00A0-017F,
+                         U+2010-2027,U+2030-203A,U+20AC,U+20BA,U+2122,U+2212" --layout-features=kern --no-hinting) ve OFL.txt (SIL OFL 1.1)
 scripts/derle.py         JSON → HTML sayfaları + sitemap.xml (yalnızca Python standart kütüphanesi)
 scripts/ikonlar.py       Lucide çizgi ikonları (inline SVG)
 scripts/gorsel-uret.py   favicon ve og-cover.png üretimi (Pillow gerekir, yalnızca logo değişince)
@@ -57,7 +60,7 @@ scripts/api-test.mjs     api/ işlevlerinin ağsız testi (Claude API sahte fetc
 scripts/kod-hash.mjs     Erişim kodu üretimi ve SHA-256 listesi
 scripts/mulakat-test.mjs Mülakat Testi: veri ayrımı (açık / kilitli), karar eşikleri, profil, duraksama, rapor metni
 scripts/ingilizce-test.mjs Ajan GM İngilizce: gizli sayfa, kart metni sızıntısı, kod, kart bulma, yanıt ayıklama, karne (ağsız)
-scripts/yolculuk-test.mjs Ajan GM Soru Yolculuğu: 600 soru, gizli sayfa, basamak sızıntısı, seviye ve uyum, yardım isteği, son basamak, seviyeli karne denetimi (ağsız)
+scripts/yolculuk-test.mjs Ajan GM Soru Yolculuğu: 600 soru, gizli sayfa, basamak sızıntısı, seviye ve uyum, yardım isteği, son basamak, seviyeli karne ve kelime denetimi, PDF tanımı (ağsız)
 scripts/rehber-disa-aktar.py  Excel sayfalarını rehber JSON'una çevirir (openpyxl gerekir; derlemenin parçası değildir)
 scripts/excel-klinigi/   Excel Kliniği'nin 43 ücretsiz dosyasının derleme betikleri; uret.py hepsini dosyalar/excel-klinigi/'ye üretir
 scripts/ses-*.mjs        Ajan GM sesi: ses-cumleler (→ data/ses/cumleler.json), ses-test (liste, JSON, dosyalar)
@@ -366,11 +369,37 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
 - **Karne (seviyeye göre):** çıkılan basamak, konuşulan İngilizce kelime, süre; "Seviyene göre" bölümü: gerçek ölçüler
   (farklı kelime, cevap başına kelime, kullanılan bağlaçlar; `motor.js`) ve dil bilgisi, cümle kurma, kelime çeşitliliği için
   "Seviyenin üstünde / Seviyende / Gelişiyor" değerlendirmesi. A1 kullanıcısı C1 ölçüsüyle yargılanmaz; öneriler kullanıcının
-  seviyesinde ya da en fazla bir üstünde. Sonra "Daha doğal söyle" önerileri (Türkçe neden, uyuyorsa Alaylı kart numarası),
-  "Öğrenmen gereken kelimeler" ve Ajan GM'in yorumu ("Yarın için talimatım:"). Kelimeler kullanıcının bilmediği kelimelerdir:
-  Ajan GM'in sorularındaki, seviyesine göre zor kelimeler; "Anlamadım" denen sorulardakiler (cevaplanmamış olsa da) en üstte,
-  geçtiği soruyla. `api/yolculuk.js` önerinin "sen dedin" kısmı cevaplarda aynen geçmiyorsa, kelime bir soruda geçmiyorsa ya
-  da kullanıcı onu kendi cevabında kullandıysa (zaten biliyor) atar; bilinmeyen değerlendirme satırını da atar.
+  seviyesinde ya da en fazla bir üstünde. Sonra "Daha doğal söyle": en fazla 5 öneri, her biri kısa bir ders (Türkçe neden,
+  aynı kalıpla iki örnek cümle, bir alıştırma: Türkçe görev, "Cevabı göster" ile açılan İngilizce cevap; uyuyorsa Alaylı kart
+  numarası). "Öğrenmen gereken kelimeler" (en fazla 12, her birinin örnek cümlesiyle), Ajan GM'in yorumu ("Yarın için
+  talimatım:") ve "Sonraki adım": çalışılacak kalıp, nedeni ve aynı seviyede hemen başlayan "Sonraki ders" (yapay zeka
+  listeden bir konu önerir; gelmezse listedeki sıradaki konu). Doğru cümleler, örnekler, alıştırma cevabı, kelimeler, sorular
+  ve kalıp dinle düğmesiyle Ajan GM'in sesinden dinlenir (görüşmede ses kapatılmış olsa da).
+- **Kelimeler:** kullanıcının bilmediği kelime ve terimler, geçtikleri soruya göre gruplu; soruda altı çizili. Önce "Anlamadım"
+  denen sorulardakiler (cevaplanmamış olsa da; etiketli): `api/yolculuk.js` bu soruların aday kelimelerini (zamir, yardımcı
+  fiil, edat gibi işlev kelimeleri dışındakiler) isteme kendisi ekler ve yapay zekadan çok temel olanlar dışında hepsini
+  ister. Sonra diğer sorulardaki, seviyesine göre zor kelimeler. Denetim: kelime bir soruda geçmeli (düzenli çekimiyle de:
+  trip/trips, commute/commuting); kullanıcı onu daha önce kendi cevabında kullandıysa (zaten biliyor) atılır, ama "Anlamadım"
+  denen sorunun kelimesini yardımı gördükten sonra o sorunun ya da sonrakilerin cevabında kullanmışsa kalır.
+- **PDF (`karne-pdf.js`):** "PDF'i aç" yazdırma penceresi açmaz; PDF tarayıcıda pdfmake ile üretilir (A4, beyaz zemin,
+  karnenin bütün bölümleri, alıştırma cevapları açık, sayfa numaralı; dosya hiçbir yere gönderilmez). Resimler
+  `assets/img/pdf/` altında: başlıkta yuvarlak Ajan GM portresi (`ajan-gm-karne.jpg`, `ajan-gm-jr.png`'den; beyaz zemin,
+  deniz yeşili halka) ve koyu Celcini logosu (`celcini-logo-koyu.png`, `logo-tam-beyaz.png`'nin şekli koyu renkle);
+  portre "Ajan GM'in yorumu"nun yanında da durur. Sayfa yolları sürüm koduyla `data-pdf-portre` ve `data-pdf-logo`
+  alanlarında; resim yüklenemezse PDF resimsiz çıkar. Analiz bitince ve düğme
+  ekrana yaklaşınca önceden hazırlanır (kütüphane ve yazı tipleri ilk kez o an iner, yaklaşık 380 KB); dokununca tarayıcı
+  PDF gösterebiliyorsa yeni sekmede açılır, gösteremiyorsa ya da yeni sekme engellenirse `ajan-gm-karnesi-<seviye>-<konu>-
+  <tarih>.pdf` olarak iner; altında dosyanın bağlantısı kalır. Instagram gibi uygulamaların içindeki tarayıcıda açılmayabilir
+  (karne bunu yazar). Analiz gelmezse PDF sayılar ve yedek yorumla çıkar; "Tekrar dene" başarılı olursa yenisi hazırlanır.
+  `yolculuk.css` içindeki `@media print` yalnızca tarayıcının kendi Yazdır menüsü için.
+- **İki istek:** karne açılınca arayüz iki isteği aynı anda gönderir: `tur: "karne"` (değerlendirme, öneriler, yorum,
+  sonraki adım; orta effort, 8192 token, 55 sn) ve `tur: "kelimeler"` (düşük effort, 3072 token, 40 sn); işlev sınırı 60 sn
+  (`vercel.json` maxDuration; Hobby planında izinli). Her bölüm kendi yanıtı gelince çizilir; düşen bölümde "Tekrar dene"
+  çıkar ve yalnızca eksik parça yeniden istenir. 20 sn'yi geçerse yükleniyor yazısı güncellenir. İkisi de bitince PDF
+  hazırlanır. Kurala uymayan yanıtta günlüğe yalnızca bitiş nedeni (`stop_reason`) yazılır.
+- **Karne denetimi:** `api/yolculuk.js` önerinin "sen dedin" kısmı cevaplarda aynen geçmiyorsa öneriyi atar; bilinmeyen
+  değerlendirme satırını, İngilizce olmayan örnek ve kalıbı, kelimeyi (ya da çekimini) içermeyen örneği, cevabı eksik
+  alıştırmayı ve listede olmayan ya da şimdiki konuyu gösteren sonraki konuyu da atar (öneri kalır).
 - **Seviye önerisi:** altı soruyu "Anlamadım" demeden ve cevap başına ortalama `rahat` eşiği kadar kelimeyle bitiren bir üst
   seviyeyi; en az üç soruda "Anlamadım" diyen ya da ortalaması `kisa` eşiğinin altında kalan bir alt seviyeyi görür
   ("B1 ile yeni konu" düğmesi). Seviye yalnızca sekmenin belleğinde durur.

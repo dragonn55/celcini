@@ -55,6 +55,66 @@ export function baglaclar(cevaplar) {
   return BAGLACLAR.filter((b) => k.has(b));
 }
 
+/* Karnedeki "Sonraki ders": yapay zekanın önerdiği konu listede varsa ve şimdiki konu değilse o; yoksa listede şimdiki konudan
+   sonraki konu (sondaysa baştaki). Başka konu yoksa null. */
+export function sonrakiKonuSec(idler, mevcut, onerilen) {
+  const l = Array.isArray(idler) ? idler.filter(Boolean) : [];
+  if (onerilen && onerilen !== mevcut && l.includes(onerilen)) return onerilen;
+  const digerleri = l.filter((x) => x !== mevcut);
+  if (!digerleri.length) return null;
+  const i = l.indexOf(mevcut);
+  return i < 0 ? digerleri[0] : l[(i + 1) % l.length];
+}
+
+/* Karnedeki kelimeler geçtikleri soruya göre gruplanır; sunucunun sırası korunur ("Anlamadım" denen sorulardakiler önce).
+   Grup: { soru, yardim, kelimeler: [{ en, tr, ornek, bicim }] }. en ya da tr'si olmayan kayıt atlanır. */
+export function kelimeGruplari(kelimeler) {
+  const gruplar = [];
+  const dizin = new Map();
+  for (const w of Array.isArray(kelimeler) ? kelimeler : []) {
+    if (!w || typeof w.en !== "string" || !w.en || typeof w.tr !== "string" || !w.tr) continue;
+    const soru = typeof w.soru === "string" ? w.soru : "";
+    let g = dizin.get(soru);
+    if (!g) { g = { soru, yardim: w.yardim === true, kelimeler: [] }; dizin.set(soru, g); gruplar.push(g); }
+    g.kelimeler.push({ en: w.en, tr: w.tr, ornek: typeof w.ornek === "string" ? w.ornek : "", bicim: typeof w.bicim === "string" && w.bicim ? w.bicim : w.en });
+  }
+  return gruplar.sort((a, b) => Number(b.yardim) - Number(a.yardim));
+}
+
+/* Sorudaki kelimeleri vurgulamak için parçalar: [{ metin, vurgu }]. bicimler: sorudaki yazılışlar (tek ya da birkaç kelime).
+   Kelime sınırında, büyük-küçük harf ayrılmadan eşleşir; art arda vurgulanan kelimeler aradaki boşlukla tek parça olur. */
+export function vurguParcalari(soru, bicimler) {
+  const m = String(soru ?? "");
+  const jeton = [...m.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)]
+    .map((x) => ({ bas: x.index, son: x.index + x[0].length, w: x[0].toLowerCase().replace(/’/g, "'") }));
+  const isaret = jeton.map(() => false);
+  for (const b of bicimler || []) {
+    const p = normal(b).split(" ").filter(Boolean);
+    if (!p.length) continue;
+    for (let i = 0; i + p.length <= jeton.length; i++) {
+      if (p.every((w, j) => jeton[i + j].w === w)) for (let j = 0; j < p.length; j++) isaret[i + j] = true;
+    }
+  }
+  const parcalar = [];
+  let son = 0;
+  for (let i = 0; i < jeton.length; i++) {
+    if (!isaret[i]) continue;
+    let k = i;
+    while (k + 1 < jeton.length && isaret[k + 1] && /^\s+$/.test(m.slice(jeton[k].son, jeton[k + 1].bas))) k++;
+    if (jeton[i].bas > son) parcalar.push({ metin: m.slice(son, jeton[i].bas), vurgu: false });
+    parcalar.push({ metin: m.slice(jeton[i].bas, jeton[k].son), vurgu: true });
+    son = jeton[k].son;
+    i = k;
+  }
+  if (son < m.length) parcalar.push({ metin: m.slice(son), vurgu: false });
+  return parcalar;
+}
+
+/* Dinle düğmesi için: kalıptaki "..." boşlukları sesli okumada kısa bir duraksama olur */
+export function sesliMetin(m) {
+  return String(m ?? "").replace(/\s*(\.\.\.|…)\s*/g, ", ").replace(/^[,\s]+|[,\s]+$/g, "").replace(/\s+/g, " ");
+}
+
 /* Karnenin seviye önerisi; seviye: { kod, kisa, rahat }, yardimSayisi: "Anlamadım" denen soru sayısı.
    Üst seviye: altı soru da cevaplandı, hiç "Anlamadım" denmedi ve cevap başına ortalama kelime "rahat" eşiği ya da üstü.
    Alt seviye: en az üç soruda "Anlamadım" dendi ya da en az üç cevapta ortalama "kisa" eşiğinin altında kalındı.
