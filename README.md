@@ -366,6 +366,20 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   kalıbını ("Şöyle başlayabilirsin: I prefer ... because ...") yazıyla gösterir (tarayıcının Türkçe sesi Ajan GM'in sesi
   olmadığı için). Sesle "Can you repeat that?" demek de aynı yardımı açar; basamak ilerlemez. Kapat her an karneye geçer
   (hiç cevap yoksa konu listesine döner).
+- **Nasıl başlarım?:** sorunun altındaki düğme yalnızca cevaba başlama kalıbını gösterir (Türkçeye geçmeden). "Anlamadım"
+  sayılmaz: karnedeki kelime seçimi ve seviye önerisi değişmez.
+- **Ekran:** üst çubuk (canlı, süre, seviye, soru sayısı, ilerleme) sayfa kayınca da ekranda kalır. Telefonda ya da kısa
+  ekranda (en fazla 900 px yükseklik) ipuçlarından biri açıkken avatar küçülüp tek satıra iner; yeni soruda sayfa başa döner.
+- **Avatarın durumları (CSS):** konuşurken yeşil halka ve hafif baş hareketi, dinlerken turuncu halka ve öne eğilme,
+  düşünürken nabız ve üç noktalı düşünce balonu, iyi cevaptan sonra kısa bir sevinç sıçraması. Hareket azaltma tercihinde
+  animasyonlar kapanır, renkler kalır.
+- **Ağız (yolculuk.js agiz, motor.js kelimeAgzi):** Ajan GM konuşurken ağzı kelimelere göre açılıp kapanır. Üç katman
+  (`assets/img/ajan-gm-agiz/`: kapalı, yarım, açık; Gemini karelerinden yalnızca ağız bölgesi, kenarı yumuşatılmış WebP)
+  asıl portrenin ağız bölgesine oturur; üst yüz hiç değişmediği için titreme olmaz. Tarayıcı kelimenin başını bildirirse
+  ağız o kelimenin hecesi kadar açılıp kapanır (a ve o'da tam, diğerlerinde yarım); bildirmeyen seslerde aynı hesap
+  metinden ve konuşma hızından yürür. Beklerken ağız kapalı; iyi cevaptan sonra asıl gülen resim görünür ve Ajan GM
+  konuşmaya yarım saniye sonra başlar. Hareket azaltma tercihinde ağız oynamaz. Başlangıç ekranı, karne ve PDF gülen
+  portreyi kullanır.
 - **Karne (seviyeye göre):** çıkılan basamak, konuşulan İngilizce kelime, süre; "Seviyene göre" bölümü: gerçek ölçüler
   (farklı kelime, cevap başına kelime, kullanılan bağlaçlar; `motor.js`) ve dil bilgisi, cümle kurma, kelime çeşitliliği için
   "Seviyenin üstünde / Seviyende / Gelişiyor" değerlendirmesi. A1 kullanıcısı C1 ölçüsüyle yargılanmaz; öneriler kullanıcının

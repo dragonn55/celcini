@@ -3,9 +3,11 @@
    ([data-yk-ekran="seviye"]; düğmelerde data-yk-seviye, data-ad, data-kisa, data-rahat), konu listesi ([data-yk-ekran="konular"];
    düğmelerde data-yk-konu, data-ad, data-tr ve data-ilk: her seviyenin ilk sorusu { en, basit, tr, ipucu }, JSON; seçili seviye
    [data-yk-secili-seviye], değiştirme [data-yk-seviye-degistir]) ve uygulama kökü ([data-yk-uygulama]: data-api,
-   data-portre-webp, data-portre-png; PDF resimleri data-pdf-portre, data-pdf-logo). Bu modül görüşmeyi ve karneyi kurar:
+   data-portre-webp, data-portre-png; ağız katmanları data-agiz-kapali, data-agiz-yarim, data-agiz-acik; PDF resimleri
+   data-pdf-portre, data-pdf-logo). Bu modül görüşmeyi ve karneyi kurar:
    - Seviye yalnızca bu sekmenin belleğinde durur; her istekte sunucuya gider (sorular, uyum ve karne seviyeye göre).
    - Ajan GM her soruyu sesli sorar (speechSynthesis). Konuşma sırasında düzeltme yok; analiz karnede gelir.
+   - Ajan GM konuşurken ağzı kelimelere göre açılıp kapanır; beklerken kapalı, iyi cevaptan sonra bir an güler.
    - Mikrofon: dokun, konuş, bitirince yeniden dokun. Tarayıcı dinlemeyi kendiliğinden keserse cevap gönderilmez, taslak
      kalır; sen devam edersin ya da Gönder'e basarsın. Düşünmek için durunca sözün kesilmez.
    - "Anlamadım": ilk dokunuş soruyu daha basit İngilizceyle yavaşça yeniden sorar, ikincisi Türkçesini ve cevaba başlama
@@ -20,7 +22,8 @@
    Konuşma yalnızca bu sekmenin belleğinde durur; sunucu da saklamaz. Satır içi style yazılmaz (CSP). */
 import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
 import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, parcalariBirlestir, karneOzeti, farkliKelime, baglaclar,
-  seviyeOnerisi, sonrakiKonuSec, sesliMetin, yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari } from "./motor.js";
+  seviyeOnerisi, sonrakiKonuSec, sesliMetin, yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari, kelimeAgzi, metinAgzi,
+  konumdakiKelime } from "./motor.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 /* Lucide çizgi ikonları (ISC lisansı); kapat: Feather phone-off (MIT) */
@@ -36,6 +39,7 @@ const IKON = {
   geri: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
   tekrar: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   ok: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  ampul: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
   indir: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
 };
 function ikon(ad, sinif = "ikon") {
@@ -70,6 +74,8 @@ if (kok) kur(kok);
 function kur(kok) {
   const api = kok.dataset.api || "/api/yolculuk/";
   const portreYolu = { webp: kok.dataset.portreWebp, png: kok.dataset.portrePng };
+  const AGIZ = ["kapali", "yarim", "acik"];
+  const agizYolu = { kapali: kok.dataset.agizKapali, yarim: kok.dataset.agizYarim, acik: kok.dataset.agizAcik };
   const girisEkrani = document.querySelector('[data-yk-ekran="giris"]');
   const seviyeEkrani = document.querySelector('[data-yk-ekran="seviye"]');
   const konuEkrani = document.querySelector('[data-yk-ekran="konular"]');
@@ -94,23 +100,93 @@ function kur(kok) {
     sesleriYukle();
     if (typeof sentez.addEventListener === "function") sentez.addEventListener("voiceschanged", sesleriYukle);
   }
-  function konusuyor(evet) { if (el.kare) el.kare.classList.toggle("yk-konusuyor", evet); }
-  /* zorla: karnedeki dinle düğmesi gibi açık bir istek; görüşmede ses kapatılmış olsa da okur */
+  /* Avatarın durumları (yolculuk.css): konuşurken yk-konusuyor, dinlerken yk-kare-dinliyor, beklerken .yk-bekle (görüşme
+     kökünde), iyi cevaptan sonra kısa süre yk-kare-sevindi */
+  function konusuyor(evet) {
+    if (el.kare) el.kare.classList.toggle("yk-konusuyor", evet);
+    if (!evet) agizDur();
+  }
+  let sevincZamani = 0;
+  let sevincAni = 0;
+  function sevindi() {
+    if (!el.kare) return;
+    sesiKes(); /* süren konuşma (beklerken "tekrar dinle") gülmenin üstüne binmesin: yeni soru birazdan okunur */
+    window.clearTimeout(sevincZamani);
+    el.kare.classList.remove("yk-kare-sevindi");
+    void el.kare.offsetWidth; /* animasyon baştan başlasın */
+    el.kare.classList.add("yk-kare-sevindi");
+    sevincAni = Date.now();
+    agizDur(""); /* gülen asıl resim; konuşma başlayınca ağız yeniden oynar */
+    sevincZamani = window.setTimeout(() => {
+      if (!el.kare) return;
+      el.kare.classList.remove("yk-kare-sevindi");
+      if (el.kare.dataset.agiz === "") agiz("kapali");
+    }, 1300);
+  }
+  const hareketAz = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  /* Ağız (yolculuk.css .yk-agiz): beklerken kapalı; konuşurken her kelimede hecelerine göre açılıp kapanır (motor.js
+     kelimeAgzi). Tarayıcı kelimenin başını bildiriyorsa (boundary) ağız o kelimeyle oynar; bildirmeyen seslerde (bazı Chrome
+     ve Android sesleri) bütün metin konuşma hızına göre baştan yürür, ses sürdükçe yeniden başlar. Hareketi azalt açıksa
+     ağız kapalı kalır. */
+  const HECE_MS = 240; /* hız 1'de bir hecenin aşağı yukarı süresi */
+  let agizSira = [];
+  let agizZamani = 0;
+  let agizMetin = "";
+  let agizHece = HECE_MS;
+  let agizKelimeli = false;
+  function agiz(bicim) { if (el.kare) el.kare.dataset.agiz = bicim; }
+  function agizYuru() {
+    if (!agizSira.length && !agizKelimeli && sentez && sentez.speaking) agizSira = metinAgzi(agizMetin, agizHece);
+    const a = agizSira.shift();
+    agizZamani = a ? window.setTimeout(agizYuru, a[1]) : 0;
+    if (a) agiz(a[0]);
+  }
+  function agizOyna(adimlar) { window.clearTimeout(agizZamani); agizSira = adimlar; agizYuru(); }
+  function agizDur(bicim = "kapali") { window.clearTimeout(agizZamani); agizZamani = 0; agizSira = []; agiz(bicim); }
+  function agizBasla(metin, hiz) {
+    agizMetin = metin;
+    agizHece = HECE_MS / hiz;
+    agizKelimeli = false;
+    if (hareketAz) agizDur(); else agizOyna(metinAgzi(metin, agizHece));
+  }
+  function agizKelime(ev, metin, hiz) {
+    if (hareketAz || (ev.name && ev.name !== "word")) return;
+    const k = konumdakiKelime(metin, ev.charIndex);
+    if (!k) return;
+    agizKelimeli = true;
+    agizOyna(kelimeAgzi(k, HECE_MS / hiz));
+  }
+
+  /* Üst çubuk sayfa kayınca zemin ve gölge alır (yapışık durur, altındaki içerik okunur kalır) */
+  window.addEventListener("scroll", () => { if (el.ustCubuk) el.ustCubuk.classList.toggle("yk-yapisik", window.scrollY > 4); }, { passive: true });
+  /* zorla: karnedeki dinle düğmesi gibi açık bir istek; görüşmede ses kapatılmış olsa da okur. İyi cevaptan hemen sonra
+     Ajan GM önce güler (sevindi), konuşmaya SEVINC_BEKLE ms sonra başlar. */
+  const SEVINC_BEKLE = 500;
+  let sesZamani = 0;
+  let soz = null; /* çalan konuşma: eskisinin geç gelen olayları yenisini kesmesin */
   function seslendir(metin, hiz = 0.95, zorla = false) {
     if (!sentez || (!sesAcik && !zorla) || !metin) return;
+    window.clearTimeout(sesZamani);
+    const bekle = sevincAni + SEVINC_BEKLE - Date.now();
+    if (bekle > 0) { sesZamani = window.setTimeout(() => seslendir(metin, hiz, zorla), bekle); return; }
     try {
       sentez.cancel();
       const u = new SpeechSynthesisUtterance(metin);
+      soz = u;
       u.lang = secilenSes ? secilenSes.lang : "en-US";
       if (secilenSes) u.voice = secilenSes;
       u.rate = hiz;
-      u.onstart = () => konusuyor(true);
-      u.onend = () => konusuyor(false);
-      u.onerror = () => konusuyor(false);
+      u.onstart = () => { if (soz !== u) return; konusuyor(true); agizBasla(metin, hiz); };
+      u.onboundary = (ev) => { if (soz === u) agizKelime(ev, metin, hiz); };
+      u.onend = () => { if (soz !== u) return; soz = null; konusuyor(false); };
+      u.onerror = u.onend;
       sentez.speak(u);
-    } catch { konusuyor(false); }
+    } catch { soz = null; konusuyor(false); }
   }
   function sesiKes() {
+    window.clearTimeout(sesZamani);
+    soz = null;
     try { if (sentez) sentez.cancel(); } catch { /* yok */ }
     konusuyor(false);
   }
@@ -138,6 +214,21 @@ function kur(kok) {
     return h("picture", { sinif: `yk-portre ${sinif}` },
       h("source", { type: "image/webp", srcset: portreYolu.webp }),
       h("img", { src: portreYolu.png, alt: "", width: "512", height: "512", decoding: "async" }));
+  }
+  /* Görüşmedeki avatar: portre ve üstünde ağız katmanları aynı kutuda (avatarın hareketleri ağzı da taşır). Katmanlar üçü de
+     yüklenince görünür; yüklenemezse (ya da tarayıcı WebP açamazsa) asıl gülen resim kalır. */
+  function konusanPortre() {
+    const kutu = h("span", { sinif: "yk-portre yk-kare-portre" },
+      h("picture", {}, h("source", { type: "image/webp", srcset: portreYolu.webp }),
+        h("img", { src: portreYolu.png, alt: "", width: "512", height: "512", decoding: "async" })));
+    const katmanlar = AGIZ.map((b) => agizYolu[b] && h("img", { sinif: `yk-agiz-${b}`, src: agizYolu[b], alt: "", width: "179", height: "169", decoding: "async" }));
+    if (katmanlar.every(Boolean)) {
+      const agizKutu = h("span", { sinif: "yk-agiz", "aria-hidden": "true" }, katmanlar);
+      kutu.append(agizKutu);
+      Promise.resolve().then(() => Promise.all(katmanlar.map((i) => i.decode())))
+        .then(() => agizKutu.classList.add("yk-agiz-hazir"), () => agizKutu.remove());
+    }
+    return kutu;
   }
   const durumYaz = (m) => { if (el.durum) el.durum.textContent = m || ""; };
 
@@ -212,7 +303,8 @@ function kur(kok) {
     const noktalar = h("ol", { sinif: "yk-ilerleme", "aria-hidden": "true" }, Array.from({ length: BASAMAK }, () => h("li")));
     const sesDugme = h("button", { sinif: "yk-ikon-dugme", type: "button", "aria-pressed": String(sesAcik), "aria-label": "Ajan GM'in sesi", on: { click: sesDegistir } },
       ikon(sesAcik ? "ses" : "sessiz"));
-    const kare = h("figure", { sinif: "yk-kare" }, portre("yk-kare-portre"),
+    const kare = h("figure", { sinif: "yk-kare", "data-agiz": "kapali" }, konusanPortre(),
+      h("span", { sinif: "yk-dusunce", "aria-hidden": "true" }, h("i"), h("i"), h("i")),
       h("figcaption", {}, h("span", { sinif: "yk-kare-ad" }, "Ajan GM"), dalga("yk-dalga-gm"), sesDugme));
     const dinle = h("button", { sinif: "yk-dinle", type: "button", "aria-label": "Soruyu tekrar dinle", on: { click: () => { if (o) seslendir(o.soru.en); } } }, ikon("ses"));
     const tepki = h("p", { sinif: "yk-tepki", lang: "en", hidden: true });
@@ -222,9 +314,11 @@ function kur(kok) {
     const trMetin = h("span", {});
     const tr = h("p", { sinif: "yk-tr", hidden: true }, h("span", {}, "Türkçesi"), trMetin);
     const ipucuMetin = h("span", { lang: "en" });
-    const ipucu = h("p", { sinif: "yk-ipucu", hidden: true }, h("span", {}, "Şöyle başlayabilirsin"), ipucuMetin);
+    const ipucu = h("p", { sinif: "yk-ipucu", id: "yk-ipucu", tabindex: "-1", hidden: true }, h("span", {}, "Şöyle başlayabilirsin"), ipucuMetin);
+    const ipucuDugme = h("button", { sinif: "yk-ipucu-dugme", type: "button", hidden: true, "aria-controls": "yk-ipucu", "aria-expanded": "false",
+      on: { click: ipucuGoster } }, ikon("ampul"), "Nasıl başlarım?");
     const kart = h("section", { sinif: "yk-soru-kart", "aria-live": "polite", "aria-label": "Ajan GM'in sorusu" },
-      h("div", { sinif: "yk-soru-bas" }, h("span", {}, "Ajan GM"), dinle), tepki, soru, basit, tr, ipucu);
+      h("div", { sinif: "yk-soru-bas" }, h("span", {}, "Ajan GM"), dinle), tepki, soru, ipucuDugme, basit, tr, ipucu);
     const senMetin = h("p", { sinif: "yk-sen-metin", lang: "en" });
     const gonderTaslak = h("button", { sinif: "yk-dugme yk-dugme-kucuk", type: "button", hidden: true, on: { click: taslakGonder } }, ikon("gonder"), "Gönder");
     const sen = h("section", { sinif: "yk-sen", hidden: true, "aria-label": "Senin cevabın" },
@@ -244,14 +338,15 @@ function kur(kok) {
     const karneDugme = h("button", { sinif: "yk-dugme yk-karne-dugme", type: "button", hidden: true, on: { click: karneAc } }, "Karneni al", ikon("ok"));
     const kontrol = h("div", { sinif: "yk-kontrol" }, yardim, mik, kapat);
     const klavye = h("div", { sinif: "yk-klavye" }, klavyeDugme, yaz);
-    const gorusme = h("div", { sinif: "yk-gorusme" },
+    const ustCubuk = h("div", { sinif: "yk-ust-cubuk" },
       h("header", { sinif: "yk-ust" },
         h("p", { sinif: "yk-canli" }, h("span", { sinif: "yk-nokta", "aria-hidden": "true" }), h("span", {}, "Canlı"), saat),
         h("p", { sinif: "yk-adim" }, h("span", { sinif: "yk-seviye-cip", title: o.seviye.ad }, o.seviye.kod), adim)),
-      noktalar, kare, kart, sen,
+      noktalar);
+    const gorusme = h("div", { sinif: "yk-gorusme" }, ustCubuk, kare, kart, sen,
       h("div", { sinif: "yk-alt" }, durum, kontrol, karneDugme, klavye));
     kok.append(gorusme);
-    el = { gorusme, saat, adim, noktalar, kare, tepki, soru, basit, basitMetin, tr, trMetin, ipucu, ipucuMetin, sen, senMetin, gonderTaslak, durum,
+    el = { gorusme, ustCubuk, saat, adim, noktalar, kare, tepki, soru, basit, basitMetin, tr, trMetin, ipucu, ipucuMetin, ipucuDugme, sen, senMetin, gonderTaslak, durum,
            yardim, yardimEtiket, mik, kapat, girdi, gonderDugme, yaz, klavyeDugme, klavye, karneDugme, kontrol, sesDugme };
     if (!Tanima) {
       klavyeAc();
@@ -284,8 +379,36 @@ function kur(kok) {
     el.tr.hidden = true;
     el.ipucu.hidden = true;
     yardimDugmesi();
+    ipucuDugmesi();
+    sikistir();
     ilerlemeYaz();
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: hareketAz ? "auto" : "smooth" });
     seslendir(tepki ? `${tepki} ${soru.en}` : soru.en);
+  }
+
+  /* Telefonda ipuçlarından biri açıkken avatar küçülüp tek satıra iner (yolculuk.css .yk-ipuclu): soru, ipuçları ve alttaki
+     düğmeler aynı ekrana sığar, üst çubuk kaymaz */
+  function sikistir() {
+    el.gorusme.classList.toggle("yk-ipuclu", !el.basit.hidden || !el.tr.hidden || !el.ipucu.hidden);
+  }
+
+  /* "Nasıl başlarım?": cevaba başlama kalıbı (Türkçeye geçmeden). Anlamadım sayılmaz: karnedeki yardım ve seviye önerisi değişmez */
+  function ipucuDugmesi() {
+    const var_ = !!(o && o.soru && o.soru.ipucu) && !o.son && !o.bitti;
+    el.ipucuDugme.hidden = !var_ || !el.ipucu.hidden;
+    el.ipucuDugme.disabled = !!(o && o.bekliyor);
+    el.ipucuDugme.setAttribute("aria-expanded", String(!el.ipucu.hidden));
+  }
+  function ipucuGoster() {
+    if (!o || o.bekliyor || o.son || o.bitti || !o.soru.ipucu) return;
+    /* Düğme açılınca gizlenir: odağı ondaysa açılan karta geçer (klavye ve ekran okuyucu yolunu kaybetmesin) */
+    const odakta = document.activeElement === el.ipucuDugme;
+    el.ipucu.hidden = false;
+    ipucuDugmesi();
+    sikistir();
+    if (odakta) el.ipucu.focus({ preventScroll: true });
+    gorunurYap(el.ipucu);
+    durumYaz("Cümleye böyle başla, gerisini sen tamamla.");
   }
 
   function yardimDugmesi() {
@@ -303,6 +426,7 @@ function kur(kok) {
       /* Bu soruda bilinmeyen kelime var: karnedeki "Öğrenmen gereken kelimeler" önce bu sorudan seçilir */
       if (!o.yardimli.includes(o.soru.en)) o.yardimli.push(o.soru.en);
       el.basit.hidden = false;
+      sikistir();
       gorunurYap(el.basit);
       seslendir(o.soru.basit || o.soru.en, 0.8);
       durumYaz("Ajan GM soruyu daha basit sordu. Yine anlamazsan Türkçesi'ne dokun.");
@@ -310,6 +434,8 @@ function kur(kok) {
       o.yardim = 2;
       el.tr.hidden = false;
       el.ipucu.hidden = !o.soru.ipucu;
+      ipucuDugmesi();
+      sikistir();
       gorunurYap(o.soru.ipucu ? el.ipucu : el.tr);
       durumYaz(o.soru.ipucu ? "Türkçesi ve cevaba başlangıç kartta. Şimdi İngilizce cevap ver; kısa olabilir." : "Türkçesi kartta. Şimdi İngilizce cevap ver; kısa olabilir.");
     }
@@ -321,6 +447,7 @@ function kur(kok) {
     for (const x of [el.mik, el.girdi, el.gonderDugme, el.gonderTaslak]) if (x) x.disabled = evet || (x === el.mik && !Tanima);
     el.gorusme.classList.toggle("yk-bekle", evet);
     yardimDugmesi();
+    ipucuDugmesi();
   }
 
   /* Cevap taslağı: dinlerken canlı yazılır; tarayıcı dinlemeyi keserse Gönder düğmesiyle kalır */
@@ -365,6 +492,7 @@ function kur(kok) {
     if (tamam) {
       o.gecmis.push({ soru: o.soru.en, cevap: metin });
       o.basamak += 1;
+      sevindi();
       taslakYaz("");
       durumYaz("");
       if (c.son || o.basamak >= BASAMAK) { bitisGoster(c.tepki); return; }
@@ -388,6 +516,8 @@ function kur(kok) {
     el.basit.hidden = true;
     el.tr.hidden = true;
     el.ipucu.hidden = true;
+    ipucuDugmesi();
+    sikistir();
     el.kontrol.hidden = true;
     el.klavye.hidden = true;
     el.karneDugme.hidden = false;
@@ -408,6 +538,7 @@ function kur(kok) {
     el.mik.classList.toggle("yk-mik-acik", acik);
     el.mik.setAttribute("aria-label", acik ? "Bitirdim, gönder" : "Konuşmaya başla");
     el.sen.classList.toggle("yk-dinliyor", acik);
+    if (el.kare) el.kare.classList.toggle("yk-kare-dinliyor", acik);
   }
 
   function mikrofon() {
