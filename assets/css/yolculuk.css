@@ -122,6 +122,15 @@ body { background: #061A1F; }
 
 /* ---------- görüşme ---------- */
 .yk-gorusme { max-width: 520px; min-height: calc(100vh - 16px); min-height: calc(100dvh - 16px); margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+/* Üst çubuk (canlı, süre, soru sayısı, ilerleme): sayfa kayınca da ekranda; kayınca zemin ve gölge alır (yolculuk.js) */
+.yk-ust-cubuk {
+  position: sticky; top: 0; z-index: 3; display: grid; gap: 12px; margin: -16px calc(-1 * var(--kenar)) 0;
+  padding: 16px var(--kenar) 10px; transition: background-color var(--gecis), box-shadow var(--gecis);
+}
+.yk-ust-cubuk.yk-yapisik { background: rgba(6, 26, 31, 0.94); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); }
+@supports ((-webkit-backdrop-filter: blur(8px)) or (backdrop-filter: blur(8px))) {
+  .yk-ust-cubuk.yk-yapisik { background: rgba(6, 26, 31, 0.8); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+}
 .yk-ust { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .yk-canli { display: inline-flex; align-items: center; gap: 8px; color: var(--yk-canli); font-size: var(--fs-0); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .yk-nokta { width: 10px; height: 10px; border-radius: 50%; background: var(--yk-canli); box-shadow: 0 0 10px var(--yk-canli); animation: yk-yanip 1.6s ease-in-out infinite; }
@@ -135,9 +144,21 @@ body { background: #061A1F; }
 .yk-ilerleme li.yk-simdi { background: linear-gradient(90deg, var(--yk-neon) 0%, var(--yk-cizgi) 100%); box-shadow: 0 0 10px var(--yk-neon-soluk); }
 
 .yk-kare { position: relative; width: min(62vw, 30vh, 300px); margin: 0 auto; }
-.yk-kare-portre { border-radius: 22px; transition: box-shadow var(--gecis); }
-.yk-konusuyor .yk-kare-portre { box-shadow: 0 0 0 2px var(--yk-yesil), 0 0 36px rgba(74, 222, 128, 0.35); }
+.yk-kare-portre { border-radius: 22px; transition: box-shadow var(--gecis), transform var(--gecis); }
+/* Ajan GM'in durumları: konuşurken yeşil halka ve konuşma ritminde hafif baş hareketi; dinlerken turuncu halka (senin rengin)
+   ve öne eğilme; düşünürken nabız ve üç noktalı düşünce balonu; iyi cevaptan sonra kısa bir sevinç sıçraması */
+.yk-konusuyor .yk-kare-portre { box-shadow: 0 0 0 2px var(--yk-yesil), 0 0 36px rgba(74, 222, 128, 0.35); animation: yk-konus 0.42s ease-in-out infinite alternate; }
+.yk-kare-dinliyor .yk-kare-portre { box-shadow: 0 0 0 2px var(--yk-turuncu), 0 0 32px rgba(255, 138, 61, 0.35); transform: scale(1.02) rotate(-1.5deg); }
 .yk-bekle .yk-kare-portre { animation: yk-dusun 1.4s ease-in-out infinite; }
+.yk-kare-sevindi .yk-kare-portre { box-shadow: 0 0 0 2px var(--yk-yesil), 0 0 44px rgba(74, 222, 128, 0.5); animation: yk-sevin 0.7s ease-out 1; }
+.yk-dusunce {
+  position: absolute; top: 10px; right: 10px; z-index: 1; display: none; align-items: center; gap: 4px; padding: 7px 10px;
+  border-radius: 999px; background: rgba(6, 26, 31, 0.88); box-shadow: var(--yk-isik);
+}
+.yk-dusunce i { width: 6px; height: 6px; border-radius: 50%; background: var(--yk-neon); animation: yk-zipla 1s ease-in-out infinite; }
+.yk-dusunce i:nth-child(2) { animation-delay: 0.15s; }
+.yk-dusunce i:nth-child(3) { animation-delay: 0.3s; }
+.yk-bekle .yk-dusunce { display: inline-flex; }
 .yk-kare figcaption {
   position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 8px;
   padding: 4px 4px 4px 12px; border-radius: 14px; background: rgba(6, 26, 31, 0.82);
@@ -169,14 +190,33 @@ body { background: #061A1F; }
 .yk-dinle:hover { color: var(--yk-neon); }
 .yk-tepki { color: var(--yk-metin-2); }
 .yk-soru { font-size: var(--fs-2); font-weight: 700; line-height: 1.35; }
+/* "Nasıl başlarım?": Türkçeye geçmeden cümle kalıbı (Anlamadım sayılmaz) */
+.yk-ipucu-dugme {
+  justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px 6px 10px;
+  border: var(--cizgi-k) solid rgba(74, 222, 128, 0.45); border-radius: 999px; background: rgba(74, 222, 128, 0.08);
+  color: var(--yk-metin); font: inherit; font-size: var(--fs-0); font-weight: 700; cursor: pointer;
+}
+.yk-ipucu-dugme .ikon { width: 18px; height: 18px; color: var(--yk-yesil); }
+.yk-ipucu-dugme:hover { background: rgba(74, 222, 128, 0.16); }
+.yk-ipucu-dugme[disabled] { opacity: 0.45; cursor: default; }
 .yk-basit, .yk-tr, .yk-ipucu { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--yk-zemin-2); }
 .yk-basit > span:first-child, .yk-tr > span:first-child, .yk-ipucu > span:first-child { font-size: var(--fs-0); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .yk-basit > span:first-child { color: var(--yk-neon); }
 .yk-tr > span:first-child { color: var(--yk-turuncu); }
 .yk-ipucu > span:first-child { color: var(--yk-yesil); }
 
-/* Görünür olunca alttaki yapışkan çubuğun altında kalmasın (yolculuk.js scrollIntoView) */
-.yk-basit, .yk-tr, .yk-ipucu, .yk-sen { scroll-margin-top: 16px; scroll-margin-bottom: 240px; }
+/* Görünür olunca alttaki yapışkan çubuğun altında ya da üst çubuğun arkasında kalmasın (yolculuk.js scrollIntoView) */
+.yk-basit, .yk-tr, .yk-ipucu, .yk-sen { scroll-margin-top: 84px; scroll-margin-bottom: 240px; }
+
+/* Telefonda ya da kısa ekranda ipuçlarından biri açıkken (yolculuk.js .yk-ipuclu) avatar küçülüp tek satıra iner: soru,
+   ipuçları ve alttaki düğmeler aynı ekrana sığar */
+@media (max-width: 719px), (max-height: 900px) {
+  .yk-ipuclu .yk-kare { display: flex; align-items: center; gap: 12px; width: 100%; }
+  .yk-ipuclu .yk-kare-portre { flex: none; width: 56px; border-radius: 50%; }
+  .yk-ipuclu .yk-kare figcaption { position: static; flex: 1; padding: 0; background: none; }
+  .yk-ipuclu .yk-dusunce { top: -6px; right: auto; left: 40px; padding: 5px 7px; }
+  .yk-ipuclu .yk-kare-dinliyor .yk-kare-portre { transform: none; }
+}
 .yk-sen { display: grid; gap: 6px; padding: 12px 14px; border: var(--cizgi-k) solid rgba(255, 138, 61, 0.45); border-radius: 16px; background: rgba(255, 138, 61, 0.06); }
 .yk-sen-bas { display: flex; align-items: center; gap: 8px; }
 .yk-sen-bas > span:first-child { color: var(--yk-turuncu); font-size: var(--fs-0); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -307,8 +347,13 @@ body { background: #061A1F; }
 @keyframes yk-nabiz { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 138, 61, 0.55); } 50% { box-shadow: 0 0 0 14px rgba(255, 138, 61, 0); } }
 @keyframes yk-dusun { 0%, 100% { box-shadow: 0 0 0 1px var(--yk-neon-soluk), 0 0 18px rgba(46, 230, 200, 0.1); } 50% { box-shadow: 0 0 0 2px var(--yk-neon), 0 0 36px rgba(46, 230, 200, 0.35); } }
 @keyframes yk-soluk { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes yk-konus { from { transform: translateY(0) scale(1); } to { transform: translateY(-2px) scale(1.012); } }
+@keyframes yk-zipla { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-4px); opacity: 1; } }
+@keyframes yk-sevin { 0% { transform: scale(1); } 35% { transform: scale(1.06) rotate(1.5deg); } 70% { transform: scale(0.98); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
   .yk-nokta, .yk-dalga i, .yk-mik-acik, .yk-bekle .yk-kare-portre, .yk-yukleniyor { animation: none !important; }
+  .yk-konusuyor .yk-kare-portre, .yk-kare-sevindi .yk-kare-portre, .yk-dusunce i { animation: none !important; }
+  .yk-kare-dinliyor .yk-kare-portre { transform: none; }
 }
 
 @media (min-width: 720px) {

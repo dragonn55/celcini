@@ -491,6 +491,14 @@ dogrula(["Regular", "Medium", "Italic"].every((f) => fs.statSync(path.join(KOK, 
 const pdfmakeJs = oku(`${pdfKlasor}pdfmake.min.js`);
 dogrula(pdfmakeJs.startsWith("/*! pdfmake v0.3.16") && !pdfmakeJs.includes("sourceMappingURL"), "pdfmake 0.3.16, kaynak haritası bağlantısı yok");
 const ykJs = oku("assets/js/yolculuk/yolculuk.js");
+/* "Nasıl başlarım?" yalnızca kalıbı gösterir: Anlamadım sayılmaz (yardim ve yardimli değişmez) */
+const ipucuFn = ykJs.slice(ykJs.indexOf("function ipucuGoster()"), ykJs.indexOf("\n  }", ykJs.indexOf("function ipucuGoster()")));
+dogrula(ipucuFn.includes("el.ipucu.hidden = false") && !ipucuFn.includes("yardimli") && !ipucuFn.includes("o.yardim ="),
+  "Nasıl başlarım? kalıbı açmalı, Anlamadım sayılmamalı");
+const ykCss = oku("assets/css/yolculuk.css");
+dogrula(/\.yk-ust-cubuk \{\s*position: sticky; top: 0;/.test(ykCss) && ykCss.includes(".yk-ipuclu .yk-kare")
+  && /prefers-reduced-motion[\s\S]*\.yk-konusuyor \.yk-kare-portre, \.yk-kare-sevindi \.yk-kare-portre, \.yk-dusunce i \{ animation: none !important; \}/.test(ykCss),
+  "üst çubuk yapışık, ipucu açıkken sıkışık avatar, avatar animasyonları hareket azaltmada kapalı");
 dogrula(!ykJs.includes("window.print") && ykJs.includes('import("./karne-pdf.js")') && oku("assets/js/yolculuk/karne-pdf.js").includes('"/assets/js/vendor/pdfmake/"'),
   "PDF yazdırma penceresiyle değil, karne-pdf.js ile sitenin kendi dosyalarından üretilmeli");
 
