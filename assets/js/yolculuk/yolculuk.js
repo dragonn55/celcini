@@ -21,7 +21,7 @@
    API: POST {api} { tur: "konus" | "karne", seviye, ... } (api/yolculuk.js; kod yok, sunucu frenler).
    Konuşma yalnızca bu sekmenin belleğinde durur; sunucu da saklamaz. Satır içi style yazılmaz (CSP). */
 import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
-import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, parcalariBirlestir, karneOzeti, farkliKelime, baglaclar,
+import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, canliMetin, kisalmasin, dinlemeMetni, baglamKokleri, secenekSec, karneOzeti, farkliKelime, baglaclar,
   seviyeOnerisi, sonrakiKonuSec, sesliMetin, yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari, kelimeAgzi, metinAgzi,
   konumdakiKelime } from "./motor.js";
 
@@ -551,42 +551,62 @@ function kur(kok) {
     if (el.kare) el.kare.classList.toggle("yk-kare-dinliyor", acik);
   }
 
+  /* "Bitirdim"e dokununca dinleme BITIS_PAYI ms daha sürer: kullanıcı son kelimeyi söylerken dokunur, tanıyıcı o kelimeyi
+     henüz yazıya geçirmemiş olabilir ("comedy movies" yerine "comedy"). İkinci dokunuş hemen bitirir. */
+  const BITIS_PAYI = 700;
+  let bitisZamani = 0;
   function mikrofon() {
     if (!Tanima || !o || o.bitti || o.son) return;
-    if (dinleyici) { o.bitirIstendi = true; try { dinleyici.stop(); } catch { /* zaten durdu */ } return; }
+    if (dinleyici) {
+      const r = dinleyici;
+      if (o.bitirIstendi) { window.clearTimeout(bitisZamani); try { r.stop(); } catch { /* zaten durdu */ } return; }
+      o.bitirIstendi = true;
+      durumYaz("Son sözlerini alıyorum…");
+      bitisZamani = window.setTimeout(() => { if (dinleyici === r) { try { r.stop(); } catch { /* zaten durdu */ } } }, BITIS_PAYI);
+      return;
+    }
     if (o.bekliyor) return;
     sesiKes();
     let r;
     try { r = new Tanima(); } catch { durumYaz("Mikrofon başlatılamadı. Yazarak cevap verebilirsin."); return; }
     const onceki = o.taslak; /* tarayıcı daha önce kestiyse kalan taslak: üstüne devam edilir */
     let kesin = [];
+    let ara = ""; /* son olaydaki kesinleşmemiş parça: dinleme onu kesinleştirmeden biterse o da cevaba girer (motor.js dinlemeMetni) */
     let hataKodu = "";
     o.bitirIstendi = false;
     o.canli = onceki;
     r.lang = "en-US";
     r.interimResults = true;
     r.continuous = true;
-    r.maxAlternatives = 1;
+    /* Kesin sonuçta birkaç seçenek istenir, soruya ve önceki cevaplara en uyan alınır (motor.js secenekSec: "mode" değil
+       sorudaki "mood"). Seçenek vermeyen tarayıcıda yalnızca ilki gelir, davranış değişmez. */
+    r.maxAlternatives = 5;
+    const baglam = baglamKokleri([o.soru.en, o.soru.basit, o.soru.ipucu, o.konu.ad, ...o.gecmis.map((g) => g.cevap)]);
     r.onresult = (ev) => {
+      if (dinleyici !== r) return; /* dinleme bittikten (ya da kesildikten) sonra geç gelen sonuç taslağı değiştirmez */
       const parcalar = [];
-      let ara = "";
+      let yeniAra = "";
       for (let i = 0; i < ev.results.length; i++) {
         const s = ev.results[i];
-        if (s.isFinal) parcalar.push(s[0].transcript);
-        else ara += s[0].transcript;
+        if (s.isFinal) parcalar.push(secenekSec(Array.from({ length: s.length }, (_, j) => s[j] && s[j].transcript), baglam));
+        else yeniAra += s[0].transcript;
       }
       kesin = parcalar;
-      o.canli = [onceki, parcalariBirlestir(kesin), ara.trim()].filter(Boolean).join(" ");
+      ara = yeniAra.trim();
+      /* Noktalı metin (motor.js canliMetin); tanıyıcı son kelimeleri geri alırsa ekranda uzun hâli kalır (kisalmasin) */
+      o.canli = kisalmasin(o.canli, canliMetin(onceki, kesin, ara));
       taslakYaz(o.canli);
     };
     r.onerror = (ev) => { hataKodu = (ev && ev.error) || ""; };
     r.onend = () => {
       if (dinleyici !== r) return;
       dinleyici = null;
+      window.clearTimeout(bitisZamani);
+      const gorunen = o ? o.canli : "";
       if (o) o.canli = "";
       mikDurumu(false);
       if (!o || o.bitti) return;
-      const metin = metinTemiz([onceki, parcalariBirlestir(kesin)].filter(Boolean).join(" "), EN_UZUN_CEVAP);
+      const metin = dinlemeMetni(onceki, kesin, ara, gorunen);
       o.taslak = metin;
       taslakYaz(metin);
       if (hataKodu in MIK_HATA) { durumYaz(MIK_HATA[hataKodu]); return; }
@@ -616,6 +636,7 @@ function kur(kok) {
     if (!dinleyici) return;
     const r = dinleyici;
     dinleyici = null;
+    window.clearTimeout(bitisZamani);
     try { r.abort(); } catch { /* yok */ }
     if (o && o.canli) { o.taslak = metinTemiz(o.canli, EN_UZUN_CEVAP); o.canli = ""; }
     mikDurumu(false);

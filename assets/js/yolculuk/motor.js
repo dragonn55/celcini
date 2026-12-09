@@ -20,20 +20,115 @@ const BAGLACLAR = ["and", "but", "because", "so", "or", "when", "if", "then", "a
 
 const normal = (s) => String(s ?? "").toLowerCase().replace(/[’‘`´]/g, "'").replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/g, " ").trim();
 
-/* Ses tanımanın kesin sonuçlarını tek metne çevirir. Bazı tarayıcılar (Android'de Chrome) her yeni sonuçta o ana kadarki
-   cümlenin tamamını yeniden verir, bazıları yalnızca yeni parçayı; ikisinde de tekrar olmadan birleştirir. */
-export function parcalariBirlestir(parcalar) {
-  let m = "";
+/* Ses tanımanın sonuçlarını parça listesine çevirir. Bazı tarayıcılar (Android'de Chrome) her yeni sonuçta o ana kadarki
+   cümlenin tamamını yeniden verir, bazıları yalnızca yeni parçayı; ikisinde de tekrar olmadan birleştirir. Liste,
+   tanıyıcının duraksamalarda böldüğü parçalardır (noktalama bu sınırlara bakar). */
+function parcaListesi(parcalar) {
+  let liste = [];
   for (const ham of parcalar || []) {
     const p = metinTemiz(ham, EN_UZUN_CEVAP * 2);
     if (!p) continue;
     const np = normal(p);
-    const nm = normal(m);
-    if (!nm || np.startsWith(nm)) m = p;   /* ilk parça ya da öncekini de içeren birikimli sonuç */
-    else if (nm.endsWith(np)) continue;    /* aynı parça yeniden geldi */
-    else m = `${m} ${p}`;
+    const nm = normal(liste.join(" "));
+    if (!nm || np.startsWith(nm)) liste = [p]; /* ilk parça ya da öncekini de içeren birikimli sonuç */
+    else if (nm.endsWith(np)) continue;        /* aynı parça yeniden geldi */
+    else liste.push(p);
   }
-  return metinTemiz(m, EN_UZUN_CEVAP);
+  return liste;
+}
+export function parcalariBirlestir(parcalar) {
+  return metinTemiz(parcaListesi(parcalar).join(" "), EN_UZUN_CEVAP);
+}
+
+/* Noktalama: ses tanıma nokta koymaz. Tanıyıcının duraksamada böldüğü iki parça arasına nokta konur ve yeni cümle büyük
+   harfle başlar; ama önceki parça yarım kalmış görünüyorsa (the, to, like… ile bitiyorsa: "I like ... comedy movies") ya da
+   sonraki bir devam sözüyle başlıyorsa (and, because, in…) nokta konmaz. Bitmiş cevabın sonuna nokta, soru kalıbıyla
+   başlayan son cümleye soru işareti gelir. Tek başına "i" büyük yazılır. */
+const DEVAM_BASI = new Set(("and but or so because cause when while if that which who whose where than also too very to of with for in on " +
+  "at like as until till after before although though since unless about from by into").split(" "));
+const YARIM_SONU = new Set(("a an the my your his our their its to of in on at for with from by about into and but or because if when than " +
+  "very quite i we they he she like love want need prefer enjoy think").split(" "));
+const SORU_BASI = new Set("can could would will do does did is are was were what why how where who which should have has".split(" "));
+const SORU_IKINCI = new Set("you i we they it he she is are do does did was were can should there this that your my".split(" "));
+const BITIS_ISARETI = /[.!?…]["'”’)]*$/;
+const ilkKelime = (s) => (normal(s).match(/^[a-z']+/) || [""])[0];
+const sonKelime = (s) => (normal(s).match(/[a-z']+$/) || [""])[0];
+const buyukBasla = (s) => s.replace(/^([^\p{L}]*)(\p{L})/u, (_, a, b) => a + b.toUpperCase());
+const kucukBasla = (s) => s.replace(/^([^\p{L}]*)(\p{L})/u, (_, a, b) => a + b.toLowerCase());
+function sonIsaret(m) {
+  if (!m || BITIS_ISARETI.test(m)) return m;
+  const son = m.slice(Math.max(m.lastIndexOf(". "), m.lastIndexOf("? "), m.lastIndexOf("! ")) + 1);
+  const [k1, k2] = normal(son).split(" ");
+  return m + (SORU_BASI.has(k1) && SORU_IKINCI.has(k2) ? "?" : ".");
+}
+export function cumleKur(parcalar, bitti = true) {
+  let m = "";
+  for (const ham of parcalar || []) {
+    const p = metinTemiz(ham, EN_UZUN_CEVAP * 2);
+    if (!p) continue;
+    if (!m) { m = buyukBasla(p); continue; }
+    if (DEVAM_BASI.has(ilkKelime(p))) m = `${m.replace(/\.$/, "")} ${kucukBasla(p)}`;
+    else if (YARIM_SONU.has(sonKelime(m))) m = `${m.replace(/\.$/, "")} ${p}`;
+    else m = `${sonIsaret(m)} ${buyukBasla(p)}`;
+  }
+  m = m.replace(/(^|[\s"(])i(?=$|[\s'’.,!?])/g, "$1I");
+  return bitti ? sonIsaret(m) : m;
+}
+
+/* Ses tanımanın seçenekleri arasından bağlama uyanı: tarayıcı her kesin sonuç için birkaç seçenek verebilir (maxAlternatives;
+   iPhone'da ve Chrome'da). Sorunun, basit hâlinin, ipucunun, konunun ve kullanıcının önceki cevaplarının anlamlı kelimelerini
+   (kökleriyle: increase/increasing, mood/moods) en çok içeren seçenek alınır: soru "mood" diyorsa "mode" değil "mood".
+   Eşitlikte tanıyıcının ilk seçeneği kalır; bağlam kelimesi yoksa hiçbir şey değişmez. Üç harfli konu kelimeleri de sayılır
+   (tea/T, sea/see, gym/Jim); işlev kelimeleri (the, you, that) ve kısaltmalar (don't, I'm, it's) sayılmaz. */
+const BAGLAM_DISI = new Set(("the and you are for not but can was has had his her she him its our who why how all any one did get got let " +
+  "say see too now out way may off yes use these those other every many " +
+  "your what that this with have does from they there their them then when where which would could should " +
+  "about think like really very much some more most been were will just also only into than").split(" "));
+const KISALTMA = /['’](?:t|m|re|ve|ll|d)$/i;
+function kelimeKoku(w) {
+  let k = w.toLowerCase().replace(/['’]s$/, "");
+  if (k.length > 5 && k.endsWith("ing")) return k.slice(0, -3).replace(/e$/, "");      /* increasing → increas */
+  if (k.length > 4 && k.endsWith("ed")) return k.slice(0, -2).replace(/e$/, "");        /* increased → increas */
+  if (k.length > 3 && k.endsWith("s") && !k.endsWith("ss")) k = k.slice(0, -1);         /* moods → mood, prices → price */
+  return k.length > 3 ? k.replace(/e$/, "") : k;                                         /* price → pric, increase → increas, mode → mod */
+}
+const anlamliKokler = (metin) => (String(metin ?? "").match(KELIME) || [])
+  .filter((w) => !KISALTMA.test(w) && !BAGLAM_DISI.has(w.toLowerCase().replace(/['’]s$/, ""))).map(kelimeKoku).filter((k) => k.length >= 3);
+export function baglamKokleri(metinler) {
+  return new Set((metinler || []).flatMap(anlamliKokler));
+}
+export function secenekSec(secenekler, baglam) {
+  const liste = (secenekler || []).filter((x) => typeof x === "string" && x.trim());
+  if (!liste.length) return "";
+  if (!baglam || !baglam.size) return liste[0];
+  let en = liste[0];
+  let enPuan = -1;
+  for (const s of liste) {
+    const puan = anlamliKokler(s).filter((k) => baglam.has(k)).length;
+    if (puan > enPuan) { en = s; enPuan = puan; }
+  }
+  return en;
+}
+
+/* Dinlerken ekranda görünen metin: önceki taslak, kesinleşen parçalar ve kesinleşmemiş son parça (ara), noktalı ama sonu
+   açık (kullanıcı hâlâ konuşuyor). Birikimli ya da yinelenen parça bir kez yazılır. */
+export function canliMetin(onceki, kesin, ara) {
+  const parcalar = parcaListesi([...(kesin || []), ...(ara ? [ara] : [])]);
+  return metinTemiz(cumleKur([onceki, ...parcalar], false), EN_UZUN_CEVAP);
+}
+
+/* Tanıyıcı son kelimeleri geri alırsa (önce "comedy movies", sonra yalnızca "comedy") ekranda görünmüş uzun hâli kalır:
+   yeni metin eskinin başıysa eski döner, değilse (kelime düzeltildiyse ya da metin uzadıysa) yeni. */
+export function kisalmasin(eski, yeni) {
+  const ne = normal(eski), ny = normal(yeni);
+  return ne.length > ny.length && ne.startsWith(ny) ? eski : yeni;
+}
+
+/* Dinleme bitince cevabın metni: ekranda görünen son hâl (gorunen; kısalmış olsa da uzun hâli) ya da önceki taslak,
+   kesinleşen parçalar ve kesinleşmemiş son parça; sonuna nokta. Bazı tarayıcılar (özellikle telefonda) durdurulunca son
+   cümleyi kesinleştirmez ya da kısaltır; o parça atılırsa ekranda yazılıp silinir. Kullanıcı ne gördüyse o gider. */
+export function dinlemeMetni(onceki, kesin, ara, gorunen = "") {
+  return metinTemiz(sonIsaret(kisalmasin(gorunen, canliMetin(onceki, kesin, ara))), EN_UZUN_CEVAP);
 }
 
 export function kelimeSay(s) {
