@@ -8,7 +8,7 @@
    [[etiket, değer]] (6 tane), analiz (yapay zeka analizi geldi mi), kelimeAnaliz (kelimeler geldi mi), degerlendirme:
    [{ ad, durum, durumAd, not }], seviyeOnerisi, oneriler: [{ sen, daha_iyi, neden, ornekler, alistirma: { soru, cevap } | null,
    kart }], kelimeGruplari (motor.js kelimeGruplari), yorum, sonraki: { kalip, neden, konuAd } | null, konusma: [{ soru, cevap,
-   yardim }] (konuşmanın tamamı), resimler: { ajanGm, logo } }. karnePdf'e resimlerin site içi yolu verilir
+   yardim, takip }] (konuşmanın tamamı; takip sorusu önceki sorunun numarasıyla), resimler: { ajanGm, logo } }. karnePdf'e resimlerin site içi yolu verilir
    (/assets/img/pdf/: yuvarlak Ajan GM portresi ve koyu Celcini logosu), belgeTanimi'ne data: adresleri.
    Çalışma kitapçığı gibi: alıştırmalar numaralı, altında yazma çizgisi; cevapları en sondaki cevap anahtarında. Konuşmanın
    tamamı ve cevap anahtarı akışta devam eder; cevap anahtarı bir alıştırmayla aynı sayfaya düşerse yeni sayfaya geçer
@@ -141,9 +141,11 @@ export function belgeTanimi(v) {
 
   /* Ek: konuşmanın tamamı (soru, cevap; Anlamadım denenler işaretli) ve cevap anahtarı (önünde işaret: bir alıştırmayla
      aynı sayfaya düşerse yeni sayfaya geçer) */
-  const konusma = (Array.isArray(v.konusma) ? v.konusma : []).filter((k) => k && (k.soru || k.cevap)).map((k, i) => ({
+  /* Takip sorusu ayrı numara almaz: önceki sorunun numarasıyla "TAKİP" etiketi */
+  let soruNo = 0;
+  const konusma = (Array.isArray(v.konusma) ? v.konusma : []).filter((k) => k && (k.soru || k.cevap)).map((k) => ({
     stack: [
-      etiket(k.yardim ? `SORU ${i + 1} · ANLAMADIM DEDİN` : `SORU ${i + 1}`, k.yardim ? RENK.turuncu : RENK.ikincil),
+      etiket(`SORU ${k.takip ? Math.max(1, soruNo) : ++soruNo}${k.takip ? " · TAKİP" : ""}${k.yardim ? " · ANLAMADIM DEDİN" : ""}`, k.yardim ? RENK.turuncu : RENK.ikincil),
       { text: t(k.soru), color: RENK.ikincil, margin: [0, 1, 0, 1] },
       { text: [{ text: "Sen: ", bold: true, color: RENK.vurgu }, { text: t(k.cevap) }] },
     ],

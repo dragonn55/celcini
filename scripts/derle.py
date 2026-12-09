@@ -1877,7 +1877,7 @@ def yolculuk_verisi(kaynak, ingilizce):
     Yalnızca api/yolculuk.js okur (vercel.json includeFiles); api/ altı statik yayınlanmaz. Önizlemede yazılmaz (api çalışmaz)."""
     if ONIZLEME:
         return
-    veri = {"seviyeler": [{a: s[a] for a in ("kod", "ad", "en", "soru", "beklenti", "kisa", "rahat")} for s in kaynak["seviyeler"]],
+    veri = {"seviyeler": [{a: s[a] for a in ("kod", "ad", "en", "soru", "beklenti", "kisa", "rahat", "takip")} for s in kaynak["seviyeler"]],
             "konular": [{"id": k["id"], "ad": k["ad"], "tr": k["tr"],
                          "seviyeler": {kod: [{"tur": b["tur"], "en": b["en"]} for b in basamaklar]
                                        for kod, basamaklar in k["seviyeler"].items()}} for k in kaynak["konular"]],

@@ -156,11 +156,12 @@ export function seviyeOnerisi(ozet, seviye, yardimSayisi) {
   return null;
 }
 
-/* cevaplar: [{ soru, cevap }] (yalnızca Ajan GM'in cevap kabul ettikleri; "Anlamadım" istekleri sayılmaz) */
+/* cevaplar: [{ soru, cevap, takip? }] (yalnızca Ajan GM'in cevap kabul ettikleri; "Anlamadım" istekleri sayılmaz). Takip
+   sorusunun cevabı basamak sayılmaz, kelimeleri o basamağın konuşmasına eklenir (cevap başına = kelime / basamak). */
 export function karneOzeti(cevaplar, sureMs) {
   const c = cevaplar || [];
   return {
-    basamak: Math.min(BASAMAK, c.length),
+    basamak: Math.min(BASAMAK, c.filter((x) => !x.takip).length),
     kelime: c.reduce((t, x) => t + kelimeSay(x.cevap), 0),
     sureSn: Math.max(0, Math.round((sureMs || 0) / 1000)),
   };

@@ -89,7 +89,7 @@ function kur(kok) {
   let sesAcik = true;
   let secilenSes = null;
   let seviye = null;    /* seçilen seviye: { kod, ad, kisa, rahat } (yalnızca bellekte) */
-  let o = null;         /* oturum: { konu, seviye, baslangic, basamak, soru, yardim, gecmis, yardimli, taslak, canli, bekliyor, son, bitti, saat, ozet, karne, kelimeler, analizde (karneIstekte || kelimeIstekte),
+  let o = null;         /* oturum: { konu, seviye, baslangic, basamak, soru, yardim, gecmis (takip cevabında takip: true), yardimli, takip (sorulan takip sayısı), takipte (şimdiki soru takip sorusu), taslak, canli, bekliyor, son, bitti, saat, ozet, karne, kelimeler, analizde (karneIstekte || kelimeIstekte),
                            tarih, surum (karne içeriği her değiştiğinde artar), pdf: { surum, url, ad, veri }, pdfSoz } */
   let dinleyici = null; /* çalışan SpeechRecognition */
   let el = {};          /* ekrandaki elemanlar */
@@ -285,7 +285,7 @@ function kur(kok) {
   function basla(k) {
     if (!k.id || !k.soru.en || !seviye) return;
     pdfBirak();
-    o = { konu: k, seviye, baslangic: Date.now(), basamak: 0, soru: k.soru, yardim: 0, gecmis: [], yardimli: [], taslak: "", canli: "",
+    o = { konu: k, seviye, baslangic: Date.now(), basamak: 0, soru: k.soru, yardim: 0, gecmis: [], yardimli: [], takip: 0, takipte: false, taslak: "", canli: "",
           bekliyor: false, son: false, bitti: false, saat: 0, ozet: null, karne: null, analizde: false };
     konuEkrani.hidden = true;
     kok.hidden = false;
@@ -362,7 +362,7 @@ function kur(kok) {
   }
 
   function ilerlemeYaz() {
-    el.adim.textContent = `Soru ${Math.min(o.basamak + 1, BASAMAK)}/${BASAMAK}`;
+    el.adim.textContent = `Soru ${Math.min(o.basamak + 1, BASAMAK)}/${BASAMAK}${o.takipte && !o.son ? " · takip" : ""}`;
     [...el.noktalar.children].forEach((li, i) => { li.className = i < o.basamak ? "yk-tamam" : i === o.basamak ? "yk-simdi" : ""; });
   }
 
@@ -478,7 +478,8 @@ function kur(kok) {
     durumYaz("Ajan GM dinledi, düşünüyor…");
     const basamak = o.basamak;
     const oturum = o;
-    const c = await istek({ tur: "konus", konu: o.konu.id, seviye: o.seviye.kod, basamak, yardim: o.yardim, gecmis: o.gecmis, soru: o.soru.en, metin });
+    const c = await istek({ tur: "konus", konu: o.konu.id, seviye: o.seviye.kod, basamak, yardim: o.yardim, gecmis: o.gecmis, soru: o.soru.en, metin,
+      takip: o.takip, takipte: o.takipte });
     if (o !== oturum || o.bitti || o.basamak !== basamak) return; /* bu arada ders kapandı */
     kilitle(false);
     if (c.durum === "tamam" && c.yardim === true) {
@@ -490,13 +491,22 @@ function kur(kok) {
     const tamam = c.durum === "tamam" && typeof c.tepki === "string" && c.tepki
       && (c.son || (c.soru && typeof c.soru.en === "string" && c.soru.en));
     if (tamam) {
-      o.gecmis.push({ soru: o.soru.en, cevap: metin });
-      o.basamak += 1;
-      sevindi();
+      o.gecmis.push(o.takipte ? { soru: o.soru.en, cevap: metin, takip: true } : { soru: o.soru.en, cevap: metin });
       taslakYaz("");
       durumYaz("");
+      const yeni = c.soru ? { en: c.soru.en, basit: c.soru.basit || c.soru.en, tr: c.soru.tr || "", ipucu: typeof c.soru.ipucu === "string" ? c.soru.ipucu : "" } : null;
+      /* Takip: kısa cevaptan sonra Ajan GM aynı soruda cevabı açmasını ister; basamak ilerlemez, sevinç yok */
+      if (c.takip === true && !c.son && yeni) {
+        o.takip += 1;
+        o.takipte = true;
+        soruGoster(yeni, c.tepki);
+        return;
+      }
+      o.takipte = false;
+      o.basamak += 1;
+      sevindi();
       if (c.son || o.basamak >= BASAMAK) { bitisGoster(c.tepki); return; }
-      soruGoster({ en: c.soru.en, basit: c.soru.basit || c.soru.en, tr: c.soru.tr || "", ipucu: typeof c.soru.ipucu === "string" ? c.soru.ipucu : "" }, c.tepki);
+      soruGoster(yeni, c.tepki);
       return;
     }
     /* Başarısız: cevap taslakta kalır, Gönder ile yeniden denenir */
@@ -649,34 +659,90 @@ function kur(kok) {
     o.tarih = tarih;
     /* Analiz bitene kadar kapalı (PDF'te yapay zeka bölümleri de olsun); bitince açılır ve önceden hazırlanır */
     const pdfDugme = h("button", { sinif: "yk-dugme-cizgi", type: "button", disabled: true, on: { click: pdfDokun } }, ikon("indir"), h("span", {}, "PDF'i aç"));
+    /* Sekmeler (telefonda uzun kaydırma yerine): Özet | Düzeltmeler | Kelimeler; sayılar analiz gelince yazılır. Sekme çubuğu
+       kayarken üstte kalır; düğmeler (PDF, paylaş, yeni konu) her sekmenin altında. Yazdırmada bütün bölümler görünür. */
+    const sekmeler = [["ozet", "Özet"], ["duzeltmeler", "Düzeltmeler"], ["kelimeler", "Kelimeler"]].map(([ad, yazi], i) =>
+      h("button", { sinif: "yk-sekme", type: "button", role: "tab", id: `yk-sekme-${ad}`, "aria-controls": `yk-panel-${ad}`,
+        "aria-selected": i === 0 ? "true" : "false", tabindex: i === 0 ? "0" : "-1", "data-sekme": ad, "data-yazi": yazi, on: { click: () => sekmeSec(ad) } },
+      h("span", {}, yazi), h("span", { sinif: "yk-sekme-sayi", "aria-hidden": "true", hidden: true })));
+    const sekmeCubugu = h("div", { sinif: "yk-sekmeler", role: "tablist", "aria-label": "Karne bölümleri", on: { keydown: sekmeTusu } }, sekmeler);
+    const panel = (ad, ...icerik) => h("div", { sinif: "yk-karne-panel", role: "tabpanel", id: `yk-panel-${ad}`, "aria-labelledby": `yk-sekme-${ad}`,
+      "data-sekme": ad, hidden: ad !== "ozet" }, ...icerik);
+    const paneller = [
+      panel("ozet",
+        h("div", { sinif: "yk-kutular" }, kutu("Basamak", `${oz.basamak}/${BASAMAK}`), kutu("Konuştuğun kelime", String(oz.kelime)), kutu("Süre", sureYazi(oz.sureSn))),
+        h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, `Seviyene göre · ${o.seviye.kod} ${o.seviye.ad}`),
+          h("p", { sinif: "yk-karne-not" }, "Cevapların yalnızca seçtiğin seviyeye göre değerlendirilir."),
+          h("ul", { sinif: "yk-olculer" },
+            olcu("Farklı kelime", String(farkliKelime(o.gecmis))),
+            olcu("Cevap başına", `${oz.basamak ? Math.round(oz.kelime / oz.basamak) : 0} kelime`),
+            olcu("Bağlaçlar", bag.length ? bag.join(", ") : "Henüz yok", "yk-olcu-genis")),
+          degerlendirme),
+        h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Ajan GM'in yorumu"), yorum),
+        h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Sonraki adım"), sonraki),
+        seviyeOneriKutusu()),
+      panel("duzeltmeler",
+        h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Daha doğal söyle"),
+          h("p", { sinif: "yk-karne-not" }, "Her öneri kısa bir ders: nedeni, aynı kalıpla iki örnek ve bir alıştırma."), oneriler)),
+      panel("kelimeler",
+        h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Öğrenmen gereken kelimeler"),
+          h("p", { sinif: "yk-karne-not" }, "Ajan GM'in sorularındaki, seviyene göre zor kelimeler ve terimler. \"Anlamadım\" dediğin sorulardakiler en üstte."), kelimeler)),
+    ];
     kok.append(h("article", { sinif: "yk-karne", "aria-labelledby": "yk-karne-baslik" },
       h("header", { sinif: "yk-karne-bas" }, portre("yk-karne-avatar"),
         h("div", {}, h("p", { sinif: "yk-ust-yazi" }, h("span", { sinif: "yk-seviye-cip" }, o.seviye.kod), h("span", { lang: "en" }, o.konu.ad)), baslik,
           h("p", { sinif: "yk-karne-tarih" }, tarih))),
-      h("div", { sinif: "yk-kutular" }, kutu("Basamak", `${oz.basamak}/${BASAMAK}`), kutu("Konuştuğun kelime", String(oz.kelime)), kutu("Süre", sureYazi(oz.sureSn))),
-      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, `Seviyene göre · ${o.seviye.kod} ${o.seviye.ad}`),
-        h("p", { sinif: "yk-karne-not" }, "Cevapların yalnızca seçtiğin seviyeye göre değerlendirilir."),
-        h("ul", { sinif: "yk-olculer" },
-          olcu("Farklı kelime", String(farkliKelime(o.gecmis))),
-          olcu("Cevap başına", `${oz.basamak ? Math.round(oz.kelime / oz.basamak) : 0} kelime`),
-          olcu("Bağlaçlar", bag.length ? bag.join(", ") : "Henüz yok", "yk-olcu-genis")),
-        degerlendirme),
-      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Daha doğal söyle"),
-        h("p", { sinif: "yk-karne-not" }, "Her öneri kısa bir ders: nedeni, aynı kalıpla iki örnek ve bir alıştırma."), oneriler),
-      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Öğrenmen gereken kelimeler"),
-        h("p", { sinif: "yk-karne-not" }, "Ajan GM'in sorularındaki, seviyene göre zor kelimeler ve terimler. \"Anlamadım\" dediğin sorulardakiler en üstte."), kelimeler),
-      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Ajan GM'in yorumu"), yorum),
-      h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, "Sonraki adım"), sonraki),
-      seviyeOneriKutusu(),
+      sekmeCubugu,
+      paneller,
       h("div", { sinif: "yk-karne-eylem" },
         h("button", { sinif: "yk-dugme-cizgi", type: "button", on: { click: konulariGoster } }, "Yeni konu", ikon("ok")),
         pdfDugme,
         h("button", { sinif: "yk-dugme-cizgi", type: "button", on: { click: () => karnePaylas(durum) } }, ikon("paylas"), "Paylaş")),
       durum,
       h("p", { sinif: "yk-baski-imza" }, "Ajan GM · Celcini · İngilizce konuşma pratiği")));
-    el = { degerlendirme, oneriler, kelimeler, yorum, sonraki, durum, pdfDugme };
+    el = { degerlendirme, oneriler, kelimeler, yorum, sonraki, durum, pdfDugme, sekmeler, sekmeCubugu, paneller };
     window.scrollTo({ top: 0, behavior: "auto" });
     baslik.focus({ preventScroll: true });
+  }
+
+  /* Karne sekmesi seçilir; sayfa yeni panelin başından aşağıdaysa panelin başına (yapışık çubuğun altına) döner.
+     odak: klavyeyle geçişte (oklar, Home, End) odak seçilen sekmeye gider. */
+  function sekmeSec(ad, odak = false) {
+    if (!el.sekmeler) return;
+    for (const s of el.sekmeler) {
+      const secili = s.dataset.sekme === ad;
+      s.setAttribute("aria-selected", secili ? "true" : "false");
+      s.tabIndex = secili ? 0 : -1;
+      if (secili && odak) s.focus();
+    }
+    let yeni = null;
+    for (const p of el.paneller) { p.hidden = p.dataset.sekme !== ad; if (!p.hidden) yeni = p; }
+    if (!yeni) return;
+    const ust = yeni.getBoundingClientRect().top + window.scrollY - el.sekmeCubugu.offsetHeight - 12;
+    if (window.scrollY > ust) window.scrollTo({ top: Math.max(0, ust), behavior: "auto" });
+  }
+  function sekmeTusu(e) {
+    const n = el.sekmeler.length;
+    const i = el.sekmeler.findIndex((s) => s.getAttribute("aria-selected") === "true");
+    const hedef = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+    if (hedef === undefined) return;
+    e.preventDefault();
+    sekmeSec(el.sekmeler[hedef].dataset.sekme, true);
+  }
+  /* Sekmelerdeki sayılar: çizilen öneri ve kelime sayısı (yoksa ya da alınamadıysa sayı görünmez). Rozet ekran okuyucudan
+     gizli; sayı düğmenin adında ("Düzeltmeler, 3 öneri") */
+  function sekmeSayilari() {
+    if (!el.sekmeler) return;
+    const sayi = { duzeltmeler: [el.oneriler.querySelectorAll(".yk-oneri").length, "öneri"],
+                   kelimeler: [el.kelimeler.querySelectorAll(".yk-kelimeler > li").length, "kelime"] };
+    for (const s of el.sekmeler) {
+      const yer = s.querySelector(".yk-sekme-sayi");
+      if (!yer || !sayi[s.dataset.sekme]) continue;
+      const [n, birim] = sayi[s.dataset.sekme];
+      yer.textContent = n ? String(n) : "";
+      yer.hidden = !n;
+      if (n) s.setAttribute("aria-label", `${s.dataset.yazi}, ${n} ${birim}`); else s.removeAttribute("aria-label");
+    }
   }
 
   /* Çok rahat geçtiyse bir üst, çok zorlandıysa bir alt seviye önerisi (motor.js seviyeOnerisi; gerçek sayılara dayanır).
@@ -737,6 +803,7 @@ function kur(kok) {
     o.surum = (o.surum || 0) + 1; /* karnenin içeriği değişti: hazır PDF eskidi */
     try {
       if (tur === "karne") karneGeldi(c); else kelimelerGeldi(c);
+      sekmeSayilari();
     } finally {
       /* İkisi de bittiyse PDF hazırlanır (eksik parça varsa onsuz; "Tekrar dene" başarılı olursa yenisi) */
       if (!o.analizde) pdfOnHazirlik();
@@ -755,7 +822,8 @@ function kur(kok) {
       return;
     }
     temizle(el.oneriler).append(h("p", { sinif: "yk-bos" }, c.durum === "hata" ? "Analiz şu an alınamadı." : MESAJ[c.durum] || "Analiz şu an alınamadı."), tekrarDugme());
-    temizle(el.degerlendirme).append(h("p", { sinif: "yk-bos" }, "Değerlendirme, analiz gelince burada görünür."));
+    /* Özet sekmesinde de "Tekrar dene" (öneriler başka sekmede; ikisi de yalnızca eksik parçayı ister) */
+    temizle(el.degerlendirme).append(h("p", { sinif: "yk-bos" }, "Değerlendirme, analiz gelince burada görünür."), tekrarDugme());
     el.yorum.textContent = yedekYorum(o.ozet);
     sonrakiYaz(null);
   }
@@ -777,7 +845,8 @@ function kur(kok) {
   }
   const sesli = (sinif, metin, etiket) => h("p", { sinif: `yk-sesli ${sinif}` }, h("span", { lang: "en" }, metin), dinleDugme(metin, etiket));
 
-  /* Bir öneri = kısa ders: sen dedin, daha doğal (dinle), neden, iki örnek (dinle), alıştırma (cevap dokununca açılır; PDF'te açık) */
+  /* Bir öneri = kısa ders: sen dedin, daha doğal (dinle), neden, iki örnek (dinle), alıştırma (cevap dokununca açılır; PDF'te
+     en sondaki cevap anahtarında) */
   function oneriKarti(x) {
     const ornekler = Array.isArray(x.ornekler) ? x.ornekler.filter((m) => typeof m === "string" && m) : [];
     const al = x.alistirma && typeof x.alistirma.soru === "string" && typeof x.alistirma.cevap === "string" && x.alistirma.soru && x.alistirma.cevap
@@ -858,7 +927,7 @@ function kur(kok) {
     return {
       konu: { ad: o.konu.ad, tr: o.konu.tr }, seviye: { kod: o.seviye.kod, ad: o.seviye.ad }, tarih: o.tarih || "",
       adres: (kanonik && kanonik.href) || `${location.origin}${location.pathname}`,
-      konusma: o.gecmis.map((g) => ({ soru: g.soru, cevap: g.cevap, yardim: o.yardimli.includes(g.soru) })),
+      konusma: o.gecmis.map((g) => ({ soru: g.soru, cevap: g.cevap, yardim: o.yardimli.includes(g.soru), takip: !!g.takip })),
       kutular: [["Basamak", `${oz.basamak}/${BASAMAK}`], ["Konuştuğun kelime", String(oz.kelime)], ["Süre", sureYazi(oz.sureSn)],
         ["Farklı kelime", String(farkliKelime(o.gecmis))], ["Cevap başına", `${oz.basamak ? Math.round(oz.kelime / oz.basamak) : 0} kelime`],
         ["Bağlaçlar", bag.length ? bag.join(", ") : "Henüz yok"]],

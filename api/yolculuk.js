@@ -2,11 +2,15 @@
    Kullanıcı başta seviyesini seçer (A1, A2, B1, B2, C1). Her konunun her seviyede basitten derine 6 basamaklı bir soru
    merdiveni vardır (data/yolculuk/konular.json). Konuşma sırasında düzeltme yapılmaz; analiz ders sonunda, karnede gelir.
    GET  /api/yolculuk/                                  → { acik }  (Claude anahtarı tanımlı mı)
-   POST /api/yolculuk/ { tur: "konus", konu, seviye, basamak, yardim, gecmis: [{ soru, cevap }], soru, metin }
+   POST /api/yolculuk/ { tur: "konus", konu, seviye, basamak, yardim, gecmis: [{ soru, cevap }], soru, metin, takip, takipte }
         → { durum: "tamam", yardim: true }  kullanıcı soruyu anlamadı ya da tekrar istedi; arayüz yardımı açar, basamak ilerlemez
         → { durum: "tamam", yardim: false, tepki, soru: { en, basit, tr, ipucu } | null, son }  cevap alındı; son basamakta soru null
+        → { durum: "tamam", yardim: false, tepki, soru, son: false, takip: true }  kısa cevaba takip sorusu; basamak ilerlemez
         Uyum: kullanıcı bu soruda "Anlamadım" dediyse ya da cevabı seviyesine göre çok kısaysa (kisa eşiğinin altı) sıradaki
         soru kolaylaşır; cevap uzun ve akıcıysa (rahat eşiği ve üstü) biraz derinleşir ama seviyenin üstüne çıkmaz.
+        Takip: A2 ve üstünde, "Anlamadım" denmeden gelen cevap seviyenin takip eşiğinin altındaysa Ajan GM aynı soruda bir kez
+        cevabı açmasını ister ("Why do you prefer tea?" gibi); oturumda en fazla TAKIP_EN_COK. takip: oturumda sorulan takip
+        sayısı (yoksa takip sorulmaz), takipte: bu mesaj bir takip sorusunun cevabı (bir daha takip yok; uyum bu cevaba göre).
    POST /api/yolculuk/ { tur: "karne", konu, seviye, cevaplar: [{ soru, cevap }], yardimli: [soru] }
         → { durum: "tamam", degerlendirme: { dilbilgisi, cumle, kelime: { durum: "ust" | "seviye" | "gelisiyor", not } },
             oneriler: [{ sen, daha_iyi, neden, kart, ornekler: [en], alistirma: { soru, cevap } | null }],
@@ -43,6 +47,7 @@ const { govde } = require("./_ortak.js");
 
 const VARSAYILAN_MODEL = "claude-haiku-5-5";
 const BASAMAK = 6;
+const TAKIP_EN_COK = 2; /* bir oturumda en fazla takip sorusu (konuşmada en fazla BASAMAK + TAKIP_EN_COK cevap) */
 const EN_UZUN_CEVAP = 600; /* kullanıcının tek cevabı (arayüzle aynı) */
 const EN_UZUN_SORU = 300;
 const TALIMAT = "Yarın için talimatım:";
@@ -158,6 +163,10 @@ function uyum(sv, yardim, kelime) {
   if (kelime >= sv.rahat) return "rahat";
   return "normal";
 }
+/* Takip: seviyenin takip eşiği varsa (A1'de 0: hiç sorulmaz), Anlamadım denmemiş, oturumda hak kalmış ve cevap eşiğin altındaysa */
+function takipGerekir(sv, yardim, kelime, sorulan) {
+  return yardim === 0 && sorulan < TAKIP_EN_COK && kelime < (Number(sv.takip) || 0);
+}
 const UYUM_METNI = {
   zorlandi: "Kullanıcı bu soruda zorlandı (Anlamadım dedi ya da çok kısa cevap verdi). Sıradaki soruyu taban sorudan daha kolay sor: daha kısa, daha somut, en sık kelimelerle; istersen iki seçenek sun (ör. \"... or ...?\").",
   rahat: "Kullanıcı rahat: uzun ve akıcı cevap verdi. Sıradaki soruyu biraz derinleştirebilirsin ama seviyesinin üstüne çıkma.",
@@ -165,7 +174,7 @@ const UYUM_METNI = {
 };
 
 /* ---------- istem metinleri ---------- */
-function konusmaSistemi(k, sv, basamak, yardim, son) {
+function konusmaSistemi(k, sv, basamak, yardim, son, takip = false) {
   return [
     "Sen Ajan GM'sin: Türk kullanıcılara İngilizce konuşma pratiği yaptıran kişisel konuşma koçusun; test eden bir robot değilsin. Sıcak, sakin ve meraklısın; kısa ve net konuşursun.",
     `Bu bir soru yolculuğu. Konu: "${k.ad}". Kullanıcının seçtiği seviye: ${sv.kod} (${sv.en}). Konu, bu seviyede basitten derine 6 basamaklı bir soru merdiveni; kullanıcı ${basamak + 1}. basamağın sorusuna cevap veriyor.`,
@@ -182,6 +191,8 @@ function konusmaSistemi(k, sv, basamak, yardim, son) {
     "- Aksi hâlde bu bir cevaptır. tepki: cevabın içeriğine tek kısa cümleyle doğal bir tepki ver; abartılı övgü yapma, tepkide soru sorma.",
     son
       ? "- Bu son basamaktı: soru, basit, tr ve ipucu yazma. tepki yolculuğu sıcak bir cümleyle kapatsın ve karnenin hazır olduğunu söylesin (en fazla 2 cümle)."
+      : takip
+      ? "- soru: takip sorusu. Kullanıcı kısa cevap verdi; aynı soruda biraz daha konuşmasını iste: cevabındaki bir şeye bağlı tek kısa soru (ör. \"Why do you prefer tea?\", \"Can you give me an example?\", \"What do you like most about it?\"). Yeni konu açma, sıradaki basamağa geçme; seviyenin soru diline uysun, en fazla 12 kelime. basit: aynı soru çok daha basit İngilizceyle (en sık kelimeler, kısa). tr: sorunun doğal Türkçesi. ipucu: kullanıcının bu soruya cevap verirken başlayabileceği kısa bir İngilizce kalıp, en fazla 8 kelime; boşlukları \"...\" ile bırak (ör. \"I prefer tea because ...\")."
       : "- soru: sıradaki basamağın sorusu. Taban soru ve uyum notu aşağıda; anlamını koru, kullanıcının söylediklerine bağlayarak kişiselleştir, zorluğunu uyum notuna göre ayarla. Tek soru, seviyenin soru diline uysun, en fazla 20 kelime. basit: aynı soru çok daha basit İngilizceyle (en sık kelimeler, kısa). tr: sorunun doğal Türkçesi. ipucu: kullanıcının bu soruya cevap verirken başlayabileceği kısa bir İngilizce kalıp, en fazla 8 kelime; boşlukları \"...\" ile bırak (ör. \"I prefer ... because ...\").",
     "",
     "Yanıtın YALNIZCA tek bir JSON nesnesi olsun; öncesinde ya da sonrasında hiçbir şey yazma, kod bloğu kullanma:",
@@ -190,7 +201,7 @@ function konusmaSistemi(k, sv, basamak, yardim, son) {
   ].join("\n");
 }
 
-function konusmaIcerigi(k, sv, basamak, gecmis, soru, cumle, durum) {
+function konusmaIcerigi(k, sv, basamak, gecmis, soru, cumle, durum, takip = false) {
   const basamaklar = k.seviyeler[sv.kod];
   const merdiven = basamaklar.map((b, i) => `${i + 1}. (${TURLER[b.tur] || b.tur}) ${b.en}`).join("\n");
   const onceki = gecmis.map((t) => `Ajan GM: ${t.soru}\nKullanıcı: ${t.cevap}`).join("\n");
@@ -203,7 +214,9 @@ function konusmaIcerigi(k, sv, basamak, gecmis, soru, cumle, durum) {
     `Ajan GM (${basamak + 1}. basamak): ${soru}`,
     `Kullanıcının son mesajı: ${cumle}`,
     "",
-    sonraki
+    takip
+      ? "Mesaj bir cevapsa kısa kaldı: bu soruda takip sorusu soracaksın; sıradaki basamağa geçme."
+      : sonraki
       ? `Sıradaki basamak (${basamak + 2}. basamak, ${TURLER[sonraki.tur] || sonraki.tur}). Taban soru: ${sonraki.en}\nUyum (mesaj bir cevapsa): ${UYUM_METNI[durum]}`
       : "Bu son basamaktı.",
   ].join("\n");
@@ -281,7 +294,7 @@ function jsonCikar(m) {
 }
 
 /* Kurallara uymayan yanıt null döner; arayüz cevabı kutuya geri koyar, yeniden gönderilebilir */
-function konusmaYaniti(y, son) {
+function konusmaYaniti(y, son, takip = false) {
   if (!y || y.stop_reason !== "end_turn") return null;
   const j = nesne(jsonCikar(metinBloklari(y)));
   if (j.yardim === true) return { yardim: true };
@@ -291,7 +304,7 @@ function konusmaYaniti(y, son) {
   /* ipucu (cevaba başlama kalıbı) isteğe bağlı: gelmezse arayüz yalnızca Türkçesini gösterir */
   const soru = { en: metin(j.soru, EN_UZUN_SORU), basit: metin(j.basit, EN_UZUN_SORU), tr: sapkasiz(metin(j.tr, EN_UZUN_SORU)), ipucu: metin(j.ipucu, 120) };
   if (!soru.en || !soru.basit || !soru.tr) return null;
-  return { yardim: false, tepki, soru, son: false };
+  return takip ? { yardim: false, tepki, soru, son: false, takip: true } : { yardim: false, tepki, soru, son: false };
 }
 
 function karneYaniti(y, veri, cevaplar, yardimli = [], konuId = "") {
@@ -460,21 +473,25 @@ async function handler(req, res) {
       if (!cumle) return yanit(res, { durum: "hata" }, 400);
       const yardim = Number.isInteger(g.yardim) ? Math.max(0, Math.min(2, g.yardim)) : 0;
       const soru = metin(g.soru, EN_UZUN_SORU) || k.seviyeler[sv.kod][basamak].en;
-      const gecmis = liste(g.gecmis, BASAMAK - 1).map(nesne)
+      const gecmis = liste(g.gecmis, BASAMAK - 1 + TAKIP_EN_COK).map(nesne)
         .map((t) => ({ soru: metin(t.soru, EN_UZUN_SORU), cevap: metin(t.cevap, EN_UZUN_CEVAP) }))
         .filter((t) => t.soru && t.cevap);
-      const son = basamak === BASAMAK - 1;
-      const durum = uyum(sv, yardim, kelimeSay(cumle));
-      const y = await claudeSor(konusmaSistemi(k, sv, basamak, yardim, son), konusmaIcerigi(k, sv, basamak, gecmis, soru, cumle, durum), anahtar,
+      /* Takip: istemci sorulan takip sayısını göndermezse (eski arayüz) takip sorulmaz; takip cevabına bir daha takip yok */
+      const sorulan = Number.isInteger(g.takip) ? Math.max(0, Math.min(TAKIP_EN_COK, g.takip)) : TAKIP_EN_COK;
+      const kelime = kelimeSay(cumle);
+      const takip = g.takipte !== true && takipGerekir(sv, yardim, kelime, sorulan);
+      const son = basamak === BASAMAK - 1 && !takip;
+      const durum = uyum(sv, yardim, kelime);
+      const y = await claudeSor(konusmaSistemi(k, sv, basamak, yardim, son, takip), konusmaIcerigi(k, sv, basamak, gecmis, soru, cumle, durum, takip), anahtar,
         { enFazla: 1024, effort: "low", zamanAsimi: 12000 });
-      const sonuc = konusmaYaniti(y, son);
+      const sonuc = konusmaYaniti(y, son, takip);
       return yanit(res, sonuc ? { durum: "tamam", ...sonuc } : { durum: "hata" });
     }
-    const cevaplar = liste(g.cevaplar, BASAMAK).map(nesne)
+    const cevaplar = liste(g.cevaplar, BASAMAK + TAKIP_EN_COK).map(nesne)
       .map((c) => ({ soru: metin(c.soru, EN_UZUN_SORU), cevap: metin(c.cevap, EN_UZUN_CEVAP) }))
       .filter((c) => c.soru && c.cevap);
     if (!cevaplar.length) return yanit(res, { durum: "hata" }, 400);
-    const yardimli = liste(g.yardimli, BASAMAK).map((x) => metin(x, EN_UZUN_SORU)).filter(Boolean);
+    const yardimli = liste(g.yardimli, BASAMAK + TAKIP_EN_COK).map((x) => metin(x, EN_UZUN_SORU)).filter(Boolean);
     /* Karne ve kelimeler ayrı isteklerdir; arayüz ikisini aynı anda ister. Zaman aşımları işlevin 60 sn sınırının altında
        (vercel.json maxDuration). Karnenin yanıt bütçesi düşünmeyle birlikte mini derslere yeter; kelimeler düşük effort. */
     const y = g.tur === "karne"
@@ -499,5 +516,6 @@ module.exports.konusmaYaniti = konusmaYaniti;
 module.exports.karneYaniti = karneYaniti;
 module.exports.normal = normal;
 module.exports.uyum = uyum;
+module.exports.takipGerekir = takipGerekir;
 module.exports.ifadeBul = ifadeBul;
 module.exports.adayKelimeler = adayKelimeler;
