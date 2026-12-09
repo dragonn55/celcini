@@ -21,7 +21,7 @@
    API: POST {api} { tur: "konus" | "karne", seviye, ... } (api/yolculuk.js; kod yok, sunucu frenler).
    Konuşma yalnızca bu sekmenin belleğinde durur; sunucu da saklamaz. Satır içi style yazılmaz (CSP). */
 import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
-import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, canliMetin, kisalmasin, dinlemeMetni, karneOzeti, farkliKelime, baglaclar,
+import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, canliMetin, kisalmasin, dinlemeMetni, baglamKokleri, secenekSec, karneOzeti, farkliKelime, baglaclar,
   seviyeOnerisi, sonrakiKonuSec, sesliMetin, yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari, kelimeAgzi, metinAgzi,
   konumdakiKelime } from "./motor.js";
 
@@ -578,14 +578,17 @@ function kur(kok) {
     r.lang = "en-US";
     r.interimResults = true;
     r.continuous = true;
-    r.maxAlternatives = 1;
+    /* Kesin sonuçta birkaç seçenek istenir, soruya ve önceki cevaplara en uyan alınır (motor.js secenekSec: "mode" değil
+       sorudaki "mood"). Seçenek vermeyen tarayıcıda yalnızca ilki gelir, davranış değişmez. */
+    r.maxAlternatives = 5;
+    const baglam = baglamKokleri([o.soru.en, o.soru.basit, o.soru.ipucu, o.konu.ad, ...o.gecmis.map((g) => g.cevap)]);
     r.onresult = (ev) => {
       if (dinleyici !== r) return; /* dinleme bittikten (ya da kesildikten) sonra geç gelen sonuç taslağı değiştirmez */
       const parcalar = [];
       let yeniAra = "";
       for (let i = 0; i < ev.results.length; i++) {
         const s = ev.results[i];
-        if (s.isFinal) parcalar.push(s[0].transcript);
+        if (s.isFinal) parcalar.push(secenekSec(Array.from({ length: s.length }, (_, j) => s[j] && s[j].transcript), baglam));
         else yeniAra += s[0].transcript;
       }
       kesin = parcalar;

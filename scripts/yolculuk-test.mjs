@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, dinlemeMetni, cumleKur, canliMetin, kisalmasin, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi, sonrakiKonuSec, sesliMetin,
+import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, dinlemeMetni, cumleKur, canliMetin, kisalmasin, baglamKokleri, secenekSec, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi, sonrakiKonuSec, sesliMetin,
   yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari, kelimeAgzi, metinAgzi, konumdakiKelime } from "../assets/js/yolculuk/motor.js";
 import { belgeTanimi, pdfMetin } from "../assets/js/yolculuk/karne-pdf.js";
 
@@ -497,6 +497,22 @@ dogrula(kisalmasin("Comedy movies", "Comedy") === "Comedy movies" && kisalmasin(
   && dinlemeMetni("", ["comedy"], "", "Comedy movies") === "Comedy movies." && dinlemeMetni("", ["comedy moves"], "", "Comedy movies") === "Comedy moves."
   && dinlemeMetni("I like tea because it is warm.", [], "and sweet") === "I like tea because it is warm and sweet.",
   "kısalmasın: geri alınan son kelimeler kalır, düzeltme kabul edilir; önceki taslağa devam noktasız birleşir");
+/* Ses tanımanın seçenekleri: soruya, ipucuna, konuya ve önceki cevaplara en uyan seçilir ("mode" değil sorudaki "mood";
+   "encouraging" değil "increase" sorusunda "increasing"); kökler fiil ve çoğul ekleriyle eşleşir; bağlam yoksa ilki */
+const kokler = (s) => [...baglamKokleri([s])].join(",");
+dogrula(kokler("increasing increased increase increases") === "increas" && kokler("prices price priced") === "pric" && kokler("mood moods") === "mood"
+  && kokler("mode modes") === "mod" && kokler("coffee coffees") === "coffe" && kokler("classes class") === "class" && kokler("the your what with") === ""
+  && kokler("tea teas") === "tea" && kokler("gym gyms") === "gym" && kokler("don't I'm you're it's that's she's let's you are the not") === "",
+  "bağlam kökleri: fiil ve çoğul ekleri tek köke iner, mood ile mode ayrı kalır, üç harfli konu kelimesi sayılır, işlev kelimeleri ve kısaltmalar sayılmaz");
+dogrula(secenekSec(["my mode is better in summer", "my mood is better in summer"], baglamKokleri(["How does the weather affect your mood?"])) === "my mood is better in summer"
+  && secenekSec(["prices are encouraging every year", "prices are increasing every year"], baglamKokleri(["Is the cost of living going to increase?"])) === "prices are increasing every year"
+  && secenekSec(["I like tea", "I like T"], baglamKokleri(["Are you a coffee person or a tea person?"])) === "I like tea"
+  && secenekSec(["a b c", "d e f"], baglamKokleri(["mood"])) === "a b c" && secenekSec(["only"], new Set()) === "only" && secenekSec([], new Set(["x"])) === ""
+  && secenekSec([null, "", "ok"], new Set()) === "ok"
+  && secenekSec(["I like T", "I like tea"], baglamKokleri(["Are you a coffee person or a tea person?"])) === "I like tea"
+  && secenekSec(["I go to the Jim", "I go to the gym"], baglamKokleri(["Do you go to the gym?"])) === "I go to the gym"
+  && secenekSec(["I like it", "I like you"], baglamKokleri(["Do you like it?"])) === "I like it",
+  "seçenek seçimi: bağlam kelimesini içeren seçenek; eşitlikte ve bağlamsızken tanıyıcının ilk seçeneği");
 dogrula(kelimeSay("I don't like it, really!") === 5 && kelimeSay("") === 0, "kelimeSay");
 const oz = karneOzeti(cevaplar, 125400);
 dogrula(oz.basamak === 3 && oz.kelime === kelimeSay(cevaplar.map((c) => c.cevap).join(" ")) && oz.sureSn === 125, `karne özeti: ${JSON.stringify(oz)}`);
@@ -679,6 +695,9 @@ dogrula(ykJs.includes("const BITIS_PAYI = 700;") && /if \(o\.bitirIstendi\) \{ w
   && /bitisZamani = window\.setTimeout\(\(\) => \{ if \(dinleyici === r\) \{ try \{ r\.stop\(\); \}/.test(ykJs)
   && (ykJs.match(/window\.clearTimeout\(bitisZamani\);/g) || []).length === 3,
   "mikrofon: Bitirdim'den sonra 700 ms daha dinler (son kelime yazıya geçsin), ikinci dokunuş hemen bitirir; zamanlayıcı bitişte ve kesişte temizlenir");
+dogrula(ykJs.includes("r.maxAlternatives = 5;") && ykJs.includes("const baglam = baglamKokleri([o.soru.en, o.soru.basit, o.soru.ipucu, o.konu.ad, ...o.gecmis.map((g) => g.cevap)]);")
+  && ykJs.includes("if (s.isFinal) parcalar.push(secenekSec(Array.from({ length: s.length }, (_, j) => s[j] && s[j].transcript), baglam));"),
+  "mikrofon: kesin sonuçta 5 seçenek istenir, soruya ve önceki cevaplara en uyan alınır");
 dogrula(/\.yk-sekmeler \{\s*position: sticky; top: 0;/.test(ykCss) && /\.yk-sekme-sayi \{\s*position: absolute;/.test(ykCss) && ykCss.includes(".yk-karne-panel[hidden] { display: none; }")
   && /@media print \{[\s\S]*?\.yk-seviye-oneri button, \.yk-sekmeler \{ display: none !important; \}\s*\.yk-karne-panel\[hidden\] \{ display: grid !important; \}/.test(ykCss),
   "karne sekmeleri: çubuk yapışık, sayı rozeti yer kaplamaz, yazdırmada çubuk gizli ve bütün paneller görünür");

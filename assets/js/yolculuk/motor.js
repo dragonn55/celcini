@@ -75,6 +75,41 @@ export function cumleKur(parcalar, bitti = true) {
   return bitti ? sonIsaret(m) : m;
 }
 
+/* Ses tanımanın seçenekleri arasından bağlama uyanı: tarayıcı her kesin sonuç için birkaç seçenek verebilir (maxAlternatives;
+   iPhone'da ve Chrome'da). Sorunun, basit hâlinin, ipucunun, konunun ve kullanıcının önceki cevaplarının anlamlı kelimelerini
+   (kökleriyle: increase/increasing, mood/moods) en çok içeren seçenek alınır: soru "mood" diyorsa "mode" değil "mood".
+   Eşitlikte tanıyıcının ilk seçeneği kalır; bağlam kelimesi yoksa hiçbir şey değişmez. Üç harfli konu kelimeleri de sayılır
+   (tea/T, sea/see, gym/Jim); işlev kelimeleri (the, you, that) ve kısaltmalar (don't, I'm, it's) sayılmaz. */
+const BAGLAM_DISI = new Set(("the and you are for not but can was has had his her she him its our who why how all any one did get got let " +
+  "say see too now out way may off yes use these those other every many " +
+  "your what that this with have does from they there their them then when where which would could should " +
+  "about think like really very much some more most been were will just also only into than").split(" "));
+const KISALTMA = /['’](?:t|m|re|ve|ll|d)$/i;
+function kelimeKoku(w) {
+  let k = w.toLowerCase().replace(/['’]s$/, "");
+  if (k.length > 5 && k.endsWith("ing")) return k.slice(0, -3).replace(/e$/, "");      /* increasing → increas */
+  if (k.length > 4 && k.endsWith("ed")) return k.slice(0, -2).replace(/e$/, "");        /* increased → increas */
+  if (k.length > 3 && k.endsWith("s") && !k.endsWith("ss")) k = k.slice(0, -1);         /* moods → mood, prices → price */
+  return k.length > 3 ? k.replace(/e$/, "") : k;                                         /* price → pric, increase → increas, mode → mod */
+}
+const anlamliKokler = (metin) => (String(metin ?? "").match(KELIME) || [])
+  .filter((w) => !KISALTMA.test(w) && !BAGLAM_DISI.has(w.toLowerCase().replace(/['’]s$/, ""))).map(kelimeKoku).filter((k) => k.length >= 3);
+export function baglamKokleri(metinler) {
+  return new Set((metinler || []).flatMap(anlamliKokler));
+}
+export function secenekSec(secenekler, baglam) {
+  const liste = (secenekler || []).filter((x) => typeof x === "string" && x.trim());
+  if (!liste.length) return "";
+  if (!baglam || !baglam.size) return liste[0];
+  let en = liste[0];
+  let enPuan = -1;
+  for (const s of liste) {
+    const puan = anlamliKokler(s).filter((k) => baglam.has(k)).length;
+    if (puan > enPuan) { en = s; enPuan = puan; }
+  }
+  return en;
+}
+
 /* Dinlerken ekranda görünen metin: önceki taslak, kesinleşen parçalar ve kesinleşmemiş son parça (ara), noktalı ama sonu
    açık (kullanıcı hâlâ konuşuyor). Birikimli ya da yinelenen parça bir kez yazılır. */
 export function canliMetin(onceki, kesin, ara) {

@@ -374,6 +374,12 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   ("comedy movies" sonra yalnızca "comedy") ekranda görünmüş uzun hâli kalır (`kisalmasin`); kelime düzeltildiyse yenisi.
   "Bitirdim"e dokununca dinleme 700 ms daha sürer (son kelime yazıya geçsin; ekranda "Son sözlerini alıyorum…"), ikinci
   dokunuş hemen bitirir. Dinleme bittikten sonra geç gelen sonuç taslağı değiştirmez.
+- **Bağlama uyan seçenek (`motor.js` secenekSec):** tanıyıcıdan her kesin sonuç için 5 seçenek istenir (maxAlternatives;
+  iPhone ve Chrome verir). Sorunun, basit hâlinin, ipucunun, konunun ve önceki cevapların anlamlı kelimelerini (kökleriyle:
+  increase/increasing, mood/moods; tea, gym gibi üç harfli konu kelimeleri de) en çok içeren seçenek alınır: soru "mood"
+  diyorsa "mode" değil "mood". the, you, don't gibi işlev kelimeleri ve kısaltmalar sayılmaz. Eşitlikte ya
+  da bağlam kelimesi yoksa tanıyıcının ilk seçeneği kalır. Chrome'un ifade listesiyle yönlendirme özelliği (phrases)
+  yalnızca masaüstünde ve cihaz içi tanımada çalıştığı için kullanılmadı (telefonda yok).
 - **Noktalama (`motor.js` cumleKur):** ses tanıma nokta koymaz. Tanıyıcının duraksamada böldüğü parçalar arasına nokta
   konur ve yeni cümle büyük harfle başlar; önceki parça yarım kalmış görünüyorsa (the, to, like… ile bitiyorsa: "I like …
   comedy movies") ya da sonraki bir devam sözüyle başlıyorsa (and, because, in…) nokta konmaz. Cevabın ilk harfi büyük,
