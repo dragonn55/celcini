@@ -853,9 +853,12 @@ function kur(kok) {
     const s = k && k.sonraki;
     const konu = KONULAR.get(sonrakiKonuSec([...KONULAR.keys()], o.konu.id, s && s.konu));
     const seviyeNotu = seviyeOnerisiMetni();
+    /* PDF'teki bağlantı ve QR: sayfanın asıl adresi (canonical, derle.py SITE); önizleme ya da yerel adres PDF'e girmez */
+    const kanonik = document.querySelector('link[rel="canonical"]');
     return {
       konu: { ad: o.konu.ad, tr: o.konu.tr }, seviye: { kod: o.seviye.kod, ad: o.seviye.ad }, tarih: o.tarih || "",
-      adres: `${location.origin}${location.pathname}`,
+      adres: (kanonik && kanonik.href) || `${location.origin}${location.pathname}`,
+      konusma: o.gecmis.map((g) => ({ soru: g.soru, cevap: g.cevap, yardim: o.yardimli.includes(g.soru) })),
       kutular: [["Basamak", `${oz.basamak}/${BASAMAK}`], ["Konuştuğun kelime", String(oz.kelime)], ["Süre", sureYazi(oz.sureSn)],
         ["Farklı kelime", String(farkliKelime(o.gecmis))], ["Cevap başına", `${oz.basamak ? Math.round(oz.kelime / oz.basamak) : 0} kelime`],
         ["Bağlaçlar", bag.length ? bag.join(", ") : "Henüz yok"]],

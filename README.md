@@ -384,7 +384,8 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   (farklı kelime, cevap başına kelime, kullanılan bağlaçlar; `motor.js`) ve dil bilgisi, cümle kurma, kelime çeşitliliği için
   "Seviyenin üstünde / Seviyende / Gelişiyor" değerlendirmesi. A1 kullanıcısı C1 ölçüsüyle yargılanmaz; öneriler kullanıcının
   seviyesinde ya da en fazla bir üstünde. Sonra "Daha doğal söyle": en fazla 5 öneri, her biri kısa bir ders (Türkçe neden,
-  aynı kalıpla iki örnek cümle, bir alıştırma: Türkçe görev, "Cevabı göster" ile açılan İngilizce cevap; uyuyorsa Alaylı kart
+  aynı kalıpla iki örnek cümle, bir alıştırma: Türkçe görev, "Cevabı göster" ile açılan İngilizce cevap; yapay zeka yalnızca
+  Türkçe cümleyi verir, "Şunu İngilizce söyle: “…”" yönergesini ve tırnakları sunucu kurar; uyuyorsa Alaylı kart
   numarası). "Öğrenmen gereken kelimeler" (en fazla 12, her birinin örnek cümlesiyle), Ajan GM'in yorumu ("Yarın için
   talimatım:") ve "Sonraki adım": çalışılacak kalıp, nedeni ve aynı seviyede hemen başlayan "Sonraki ders" (yapay zeka
   listeden bir konu önerir; gelmezse listedeki sıradaki konu). Doğru cümleler, örnekler, alıştırma cevabı, kelimeler, sorular
@@ -396,7 +397,11 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   trip/trips, commute/commuting); kullanıcı onu daha önce kendi cevabında kullandıysa (zaten biliyor) atılır, ama "Anlamadım"
   denen sorunun kelimesini yardımı gördükten sonra o sorunun ya da sonrakilerin cevabında kullanmışsa kalır.
 - **PDF (`karne-pdf.js`):** "PDF'i aç" yazdırma penceresi açmaz; PDF tarayıcıda pdfmake ile üretilir (A4, beyaz zemin,
-  karnenin bütün bölümleri, alıştırma cevapları açık, sayfa numaralı; dosya hiçbir yere gönderilmez). Resimler
+  karnenin bütün bölümleri, sayfa numaralı; dosya hiçbir yere gönderilmez). Çalışma kitapçığı gibi: alıştırmalar numaralı,
+  altında "Cevabın:" yazma çizgisi; cevaplar en sondaki "Cevap anahtarı"nda Türkçe cümleleriyle (anahtar bir alıştırmayla
+  aynı sayfaya düşerse yeni sayfaya geçer). "Sonraki adım"da uygulamanın asıl adresi (sayfanın canonical adresi, `derle.py`
+  SITE; önizleme ya da yerel adres PDF'e girmez) bağlantı ve QR kod olarak. Sonda "Konuşmanın tamamı": Ajan GM'in soruları
+  ve kullanıcının cevapları ("Anlamadım" denenler işaretli; veri yalnızca tarayıcıda, sunucuda saklanmaz). Resimler
   `assets/img/pdf/` altında: başlıkta yuvarlak Ajan GM portresi (`ajan-gm-karne.jpg`, `ajan-gm-jr.png`'den; beyaz zemin,
   deniz yeşili halka) ve koyu Celcini logosu (`celcini-logo-koyu.png`, `logo-tam-beyaz.png`'nin şekli koyu renkle);
   portre "Ajan GM'in yorumu"nun yanında da durur. Sayfa yolları sürüm koduyla `data-pdf-portre` ve `data-pdf-logo`

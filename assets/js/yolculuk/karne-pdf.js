@@ -4,11 +4,15 @@
    tipleri yalnızca bu sitenin adresinden yüklenir (CSP: script-src ve connect-src 'self'). Belge tarayıcıda üretilir,
    hiçbir yere gönderilmez.
    karnePdf(veri) → Promise<Blob>. belgeTanimi(veri) saf işlevdir (tarayıcıya bağlı değil; scripts/yolculuk-test.mjs).
-   veri: { konu: { ad, tr }, seviye: { kod, ad }, tarih, adres, kutular: [[etiket, değer]] (6 tane), analiz (yapay zeka
-   analizi geldi mi), kelimeAnaliz (kelimeler geldi mi), degerlendirme: [{ ad, durum, durumAd, not }], seviyeOnerisi, oneriler: [{ sen, daha_iyi, neden,
-   ornekler, alistirma: { soru, cevap } | null, kart }], kelimeGruplari (motor.js kelimeGruplari), yorum,
-   sonraki: { kalip, neden, konuAd } | null, resimler: { ajanGm, logo } }. karnePdf'e resimlerin site içi yolu verilir
+   veri: { konu: { ad, tr }, seviye: { kod, ad }, tarih, adres (uygulamanın asıl adresi: bağlantı ve QR kod), kutular:
+   [[etiket, değer]] (6 tane), analiz (yapay zeka analizi geldi mi), kelimeAnaliz (kelimeler geldi mi), degerlendirme:
+   [{ ad, durum, durumAd, not }], seviyeOnerisi, oneriler: [{ sen, daha_iyi, neden, ornekler, alistirma: { soru, cevap } | null,
+   kart }], kelimeGruplari (motor.js kelimeGruplari), yorum, sonraki: { kalip, neden, konuAd } | null, konusma: [{ soru, cevap,
+   yardim }] (konuşmanın tamamı), resimler: { ajanGm, logo } }. karnePdf'e resimlerin site içi yolu verilir
    (/assets/img/pdf/: yuvarlak Ajan GM portresi ve koyu Celcini logosu), belgeTanimi'ne data: adresleri.
+   Çalışma kitapçığı gibi: alıştırmalar numaralı, altında yazma çizgisi; cevapları en sondaki cevap anahtarında. Konuşmanın
+   tamamı ve cevap anahtarı akışta devam eder; cevap anahtarı bir alıştırmayla aynı sayfaya düşerse yeni sayfaya geçer
+   (pageBreakBefore: alıştırma kartlarının ve anahtarın önündeki görünmez işaretlere bakar).
    Renkler karnenin baskı renkleridir (assets/css/yolculuk.css @media print); beyaz kâğıtta en az 4,5:1 kontrast. */
 import { vurguParcalari } from "./motor.js";
 
@@ -19,6 +23,7 @@ const RENK = {
 };
 const DURUM_RENK = { ust: RENK.yesil, seviye: RENK.vurgu, gelisiyor: RENK.turuncu };
 const GENISLIK = 499; /* A4 (595 pt) eksi 48'er pt kenar boşluğu */
+const YAZI_CIZGISI = 420; /* alıştırmadaki yazma çizgisi: kart içi (499 - 3 şerit - 24 iç boşluk) eksi "Cevabın:" */
 
 /* Yazı tipinin alt kümesinde olmayan karakterler (emoji, başka alfabeler) çıkarılır; ok işareti "->" olur. kirp: false,
    satır içi parçalar için (aradaki boşluklar korunur). */
@@ -32,6 +37,10 @@ export function belgeTanimi(v) {
   const t = (s) => pdfMetin(s);
   const etiket = (metin, renk = RENK.ikincil, ek = {}) => ({ text: metin, fontSize: 7.5, bold: true, characterSpacing: 0.8, color: renk, ...ek });
   const bos = (metin) => ({ text: metin, color: RENK.ikincil, margin: [0, 0, 0, 4] });
+  /* Sayfa kırma işareti: görünmez, yer kaplamayan çizim (metin katmanına bir şey eklemez). pdfmake yalnızca sayfada yeri
+     olan düğümleri pageBreakBefore'a sorar; bölünmez blokların içindeki düğümle sayfa kırmak içerik kaybettirebilir, bu
+     yüzden işaretler blokların dışında durur. */
+  const isaret = (id) => ({ id, canvas: [{ type: "line", x1: 0, y1: 0, x2: 0.01, y2: 0, lineWidth: 0.01, lineColor: "#FFFFFF" }] });
   /* Kart: tek hücreli tablo, solda renkli şerit; sayfa arasında bölünmez (sayfadan uzunsa bölünür) */
   const kart = (icerik, { serit = RENK.vurgu, zemin = RENK.panel } = {}) => ({
     table: { widths: ["*"], body: [[{ stack: icerik, fillColor: zemin }]] },
@@ -59,6 +68,8 @@ export function belgeTanimi(v) {
   if (!deg.length) deg.push(bos(v.analiz ? "Bu kez seviye değerlendirmesi gelmedi; yukarıdaki sayılar cevaplarından." : "Analiz alınamadı; yukarıdaki sayılar cevaplarından."));
   if (v.seviyeOnerisi) deg.push(kart([{ text: t(v.seviyeOnerisi) }], { serit: RENK.turuncu, zemin: RENK.turuncuZemin }));
 
+  /* Alıştırmalar numaralanır, cevapları en sondaki cevap anahtarına gider (önce kendin söyle, sonra bak) */
+  const anahtar = [];
   const oneriler = (v.oneriler || []).map((x) => {
     const ic = [
       etiket("SEN DEDİN"), { text: t(x.sen), color: RENK.ikincil, margin: [0, 1, 0, 6] },
@@ -68,13 +79,26 @@ export function belgeTanimi(v) {
     const ornekler = (x.ornekler || []).filter(Boolean);
     if (ornekler.length) ic.push(etiket("ÖRNEKLER", RENK.vurgu, { margin: [0, 6, 0, 2] }), { ul: ornekler.map(t), markerColor: RENK.vurgu });
     if (x.alistirma && x.alistirma.soru && x.alistirma.cevap) {
-      ic.push(etiket("ALIŞTIRMA", RENK.vurgu, { margin: [0, 6, 0, 2] }), { text: t(x.alistirma.soru) },
-        { text: [{ text: "Cevap: ", color: RENK.ikincil }, { text: t(x.alistirma.cevap), bold: true, color: RENK.yesil }], margin: [0, 2, 0, 0] });
+      /* Anahtarda Türkçe cümle de durur (sunucu "Şunu İngilizce söyle: “…”" biçiminde kurar): sağı kapatıp kendini sınarsın */
+      const tirnakli = /[“"]([^“”"]+)[”"]\s*$/.exec(x.alistirma.soru);
+      anahtar.push({ tr: tirnakli ? tirnakli[1] : x.alistirma.soru, cevap: x.alistirma.cevap });
+      ic.push(etiket(`ALIŞTIRMA ${anahtar.length}`, RENK.vurgu, { margin: [0, 6, 0, 2] }), { text: t(x.alistirma.soru) },
+        { columns: [{ text: "Cevabın:", width: "auto", fontSize: 9, color: RENK.ikincil },
+          { width: "*", canvas: [{ type: "line", x1: 0, y1: 11, x2: YAZI_CIZGISI, y2: 11, lineWidth: 0.7, lineColor: RENK.cizgi }] }],
+          columnGap: 6, margin: [0, 10, 0, 2] });
     }
     if (x.kart) ic.push(etiket(`ALAYLI KART ${x.kart}`, RENK.turuncu, { margin: [0, 6, 0, 0] }));
     return kart(ic);
   });
-  if (!oneriler.length) oneriler.push(bos(v.analiz ? "Cevaplarında düzeltilecek bir şey çıkmadı. Böyle devam." : "Analiz alınamadı."));
+  /* Alıştırmalı kartın hemen arkasına işaret (kart bölünmez, işaret kartın bittiği sayfada durur); ilk kart bölüm başlığıyla
+     aynı bölünmez blokta olduğundan işaretler ikinci sıradan itibaren dizide ayrı öğe */
+  const oneriBloklari = [];
+  let alistirmaNo = 0;
+  (v.oneriler || []).forEach((x, i) => {
+    oneriBloklari.push(oneriler[i]);
+    if (x.alistirma && x.alistirma.soru && x.alistirma.cevap) oneriBloklari.push(isaret(`alistirma-${++alistirmaNo}`));
+  });
+  if (!oneriBloklari.length) oneriBloklari.push(bos(v.analiz ? "Cevaplarında düzeltilecek bir şey çıkmadı. Böyle devam." : "Analiz alınamadı."));
 
   /* Kelimeler: soru (kelimeleri altı çizili), altında kelime · Türkçesi · örnek tablosu */
   const kelimeDuzeni = { hLineWidth: () => 0, vLineWidth: () => 0, fillColor: (i) => (i % 2 === 0 ? RENK.panel : null),
@@ -103,7 +127,35 @@ export function belgeTanimi(v) {
   if (s.kalip) sonraki.push(etiket("ÇALIŞACAĞIN KALIP"), { text: t(s.kalip), fontSize: 13, bold: true, color: RENK.vurgu, margin: [0, 2, 0, 4] });
   if (s.neden) sonraki.push({ text: t(s.neden), margin: [0, 0, 0, 6] });
   if (s.konuAd) sonraki.push({ text: [{ text: "Sonraki ders: ", color: RENK.ikincil }, { text: t(s.konuAd), bold: true }], margin: [0, 0, 0, 2] });
-  if (v.adres) sonraki.push({ text: t(v.adres.replace(/^https?:\/\//, "")), link: v.adres, fontSize: 9, color: RENK.vurgu, decoration: "underline" });
+  /* Uygulamanın asıl adresi: QR kod (kâğıttan telefonla okutulur) ve bağlantı */
+  if (v.adres) {
+    sonraki.push({ columns: [
+      { width: 66, qr: v.adres, fit: 66, eccLevel: "M", foreground: RENK.metin },
+      { width: "*", margin: [12, 6, 0, 0], stack: [
+        etiket("SONRAKİ DERSE GEÇ", RENK.vurgu),
+        { text: t(v.adres.replace(/^https?:\/\//, "").replace(/\/$/, "")), link: v.adres, fontSize: 9.5, color: RENK.vurgu, decoration: "underline", margin: [0, 3, 0, 3] },
+        { text: "Telefonunun kamerasıyla okut ya da bağlantıya dokun.", fontSize: 8.5, color: RENK.ikincil },
+      ] },
+    ], margin: [0, 6, 0, 0] });
+  }
+
+  /* Ek: konuşmanın tamamı (soru, cevap; Anlamadım denenler işaretli) ve cevap anahtarı (önünde işaret: bir alıştırmayla
+     aynı sayfaya düşerse yeni sayfaya geçer) */
+  const konusma = (Array.isArray(v.konusma) ? v.konusma : []).filter((k) => k && (k.soru || k.cevap)).map((k, i) => ({
+    stack: [
+      etiket(k.yardim ? `SORU ${i + 1} · ANLAMADIM DEDİN` : `SORU ${i + 1}`, k.yardim ? RENK.turuncu : RENK.ikincil),
+      { text: t(k.soru), color: RENK.ikincil, margin: [0, 1, 0, 1] },
+      { text: [{ text: "Sen: ", bold: true, color: RENK.vurgu }, { text: t(k.cevap) }] },
+    ],
+    fontSize: 9.5, margin: [0, 0, 0, 7], unbreakable: true,
+  }));
+  const anahtarTablosu = { table: { widths: [14, "*", "*"], dontBreakRows: true,
+    body: anahtar.map((a, i) => [{ text: `${i + 1}.`, color: RENK.ikincil }, { text: t(a.tr), color: RENK.ikincil }, { text: t(a.cevap), bold: true, color: RENK.yesil }]) },
+    layout: kelimeDuzeni };
+  const ek = [
+    ...(konusma.length ? bolum("Konuşmanın tamamı", "Ajan GM'in soruları ve senin cevapların.", konusma) : []),
+    ...(anahtar.length ? [isaret("cevap-anahtari"), ...bolum("Cevap anahtarı", "Alıştırmaları önce kendin söyle, sonra buradan bak.", [anahtarTablosu])] : []),
+  ];
 
   /* Resimler (data: adresi; karnePdf yükler): Ajan GM portresi başlıkta ve yorumun yanında, Celcini logosu sağ üstte.
      Yüklenemeyen resim yoksa yeri de olmaz; PDF yine çıkar. */
@@ -135,6 +187,9 @@ export function belgeTanimi(v) {
     info: { title: t(`Ajan GM karnesi · ${v.seviye.kod} · ${v.konu.ad}`), author: "Ajan GM · Celcini", subject: "İngilizce konuşma karnesi", creator: "Celcini", producer: "Celcini" },
     defaultStyle: { font: "Roboto", fontSize: 10, lineHeight: 1.3, color: RENK.metin },
     images: resimler,
+    /* Cevap anahtarı alıştırmalarla aynı sayfada durmaz (pdfmake 0.3: düğüm bilgisi ve sayfadaki düğümleri veren işlevler) */
+    pageBreakBefore: (dugum, sayfa) => dugum.id === "cevap-anahtari"
+      && sayfa.getPreviousNodesOnPage().some((n) => typeof n.id === "string" && n.id.startsWith("alistirma-")),
     footer: (sayfa, toplam) => ({ margin: [48, 22, 48, 0], columns: [
       { text: "Ajan GM · Celcini · İngilizce konuşma pratiği", fontSize: 8, color: RENK.ikincil },
       { text: `Sayfa ${sayfa}/${toplam}`, fontSize: 8, color: RENK.ikincil, alignment: "right", width: "auto" },
@@ -146,10 +201,13 @@ export function belgeTanimi(v) {
         layout: { hLineWidth: (i, n) => (i === 0 || i === n.table.body.length ? 0 : 5), vLineWidth: (i) => (i === 0 || i === 3 ? 0 : 5),
           hLineColor: () => "#FFFFFF", vLineColor: () => "#FFFFFF", paddingLeft: () => 10, paddingRight: () => 10, paddingTop: () => 7, paddingBottom: () => 7 } } : null,
       ...bolum(`Seviyene göre · ${t(v.seviye.kod)} ${t(v.seviye.ad)}`, "Cevapların yalnızca seçtiğin seviyeye göre değerlendirilir.", deg),
-      ...bolum("Daha doğal söyle", "Her öneri kısa bir ders: nedeni, aynı kalıpla iki örnek ve bir alıştırma.", oneriler),
+      ...bolum("Daha doğal söyle", anahtar.length
+        ? "Her öneri kısa bir ders: nedeni, aynı kalıpla iki örnek ve bir alıştırma. Alıştırmaların cevabı en sondaki cevap anahtarında."
+        : "Her öneri kısa bir ders: nedeni ve aynı kalıpla iki örnek.", oneriBloklari),
       ...bolum("Öğrenmen gereken kelimeler", "Ajan GM'in sorularındaki, seviyene göre zor kelimeler ve terimler. \"Anlamadım\" dediğin sorulardakiler en üstte.", gruplar),
       ...bolum("Ajan GM'in yorumu", "", [yorum]),
       ...(sonraki.length ? bolum("Sonraki adım", "", [kart(sonraki)]) : []),
+      ...ek,
     ].filter(Boolean),
   };
 }
