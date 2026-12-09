@@ -360,6 +360,13 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
 - **Uyum:** kullanıcı bir soruda "Anlamadım" dediyse ya da cevabı seviyesine göre çok kısaysa (seviyenin `kisa` eşiğinin
   altı) sıradaki soru kolaylaşır; cevap uzun ve akıcıysa (`rahat` eşiği ve üstü) biraz derinleşir ama seviyenin üstüne çıkmaz.
   Eşikler kelime sayısıdır ve `api/yolculuk.js` hesaplar (model değil).
+- **Takip sorusu:** A2 ve üstünde cevap seviyenin `takip` eşiğinin altındaysa (`kisa`'dan ayrı, daha yüksek bir eşik: A2 6,
+  B1 9, B2 12, C1 15 kelime; A1'de 0: hiç sorulmaz) ve o soruda "Anlamadım" denmediyse Ajan GM aynı soruda bir kez cevabı açmasını ister ("Why do you prefer
+  tea?", "Can you give me an example?" gibi); oturumda en fazla 2. Basamak ilerlemez, üst çubukta "Soru 2/6 · takip"
+  yazar; sevinç yok. Takip cevabından sonra merdiven sürer ve uyum bu cevaba göre hesaplanır (hâlâ kısaysa sıradaki soru
+  kolaylaşır). Son basamakta da sorulur. Takip cevabı karnede ayrı cevap olarak analiz edilir ama basamak sayılmaz
+  (kelimeleri o basamağa eklenir); PDF dökümünde "SORU 2 · TAKİP" diye görünür. Arayüz sorulan takip sayısını
+  (`takip`) ve takip cevabı olduğunu (`takipte`) gönderir; göndermeyen eski arayüze takip sorulmaz.
 - **Sözünü kesmez:** konuşma sırasında düzeltme yok; analiz karnede gelir. Mikrofon, kullanıcı yeniden dokunana kadar
   dinler; tarayıcı dinlemeyi kendiliğinden keserse cevap gönderilmez, taslak kalır (devam edilir ya da Gönder'e basılır).
 - **Anlamadım:** ilk dokunuş soruyu daha basit İngilizceyle yavaşça yeniden sorar, ikincisi Türkçesini ve cevaba başlama
@@ -390,6 +397,12 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   talimatım:") ve "Sonraki adım": çalışılacak kalıp, nedeni ve aynı seviyede hemen başlayan "Sonraki ders" (yapay zeka
   listeden bir konu önerir; gelmezse listedeki sıradaki konu). Doğru cümleler, örnekler, alıştırma cevabı, kelimeler, sorular
   ve kalıp dinle düğmesiyle Ajan GM'in sesinden dinlenir (görüşmede ses kapatılmış olsa da).
+- **Karne sekmeleri:** telefonda uzun kaydırma yerine üç sekme: Özet (sayılar, seviyene göre, Ajan GM'in yorumu, sonraki adım,
+  seviye önerisi), Düzeltmeler ("Daha doğal söyle") ve Kelimeler. Analiz gelince sekmenin köşesinde öneri ve kelime sayısı
+  (rozet yer kaplamaz; 320 px'lik ekranda da çubuk tek satır); ekran okuyucu sayıyı düğmenin adından okur ("Düzeltmeler,
+  3 öneri"). Sekme çubuğu kayarken kartın üstünde kalır; başka sekmeye geçince sayfa yeni panelin başına döner. Klavye: oklar,
+  Home, End (WAI-ARIA sekme düzeni: tablist, tab, tabpanel). PDF, paylaş ve yeni konu düğmeleri her sekmenin altında.
+  Tarayıcının Yazdır menüsünde sekme çubuğu gizlenir, bütün bölümler basılır.
 - **Kelimeler:** kullanıcının bilmediği kelime ve terimler, geçtikleri soruya göre gruplu; soruda altı çizili. Önce "Anlamadım"
   denen sorulardakiler (cevaplanmamış olsa da; etiketli): `api/yolculuk.js` bu soruların aday kelimelerini (zamir, yardımcı
   fiil, edat gibi işlev kelimeleri dışındakiler) isteme kendisi ekler ve yapay zekadan çok temel olanlar dışında hepsini

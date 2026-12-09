@@ -1,6 +1,6 @@
 /* Ajan GM · Soru Yolculuğu (gizli test uygulaması /ajan-gm/uygulama/) testi: veri ve sayfa (5 seviye × 20 konu × 6 soru;
    noindex, sitemap'te yok, her seviyenin ilk sorusundan sonraki basamaklar herkese açık dosyalara sızmıyor), api/yolculuk.js (kod
-   yok: kaynak ve IP freni; seviye zorunlu; seviyeye göre soru dili ve merdiven; uyum: zorlandı/rahat; ipucu; yardım isteği, son
+   yok: kaynak ve IP freni; seviye zorunlu; seviyeye göre soru dili ve merdiven; uyum: zorlandı/rahat; takip sorusu; ipucu; yardım isteği, son
    basamak; karne denetimi: seviyeye göre beklenti ve değerlendirme, uydurma öneri atılır; kelimeler sorulardan gelir (çekimiyle
    de), kullanıcının önceden söylediği kelime atılır, "Anlamadım" denen sorudakiler önce ve aday kelimeleri istemde, en fazla 12),
    assets/js/yolculuk/motor.js (seviye önerisi, kelime grupları, vurgu ve ağız adımları dahil), assets/js/yolculuk/karne-pdf.js
@@ -192,6 +192,39 @@ dogrula(cagrilar.at(-1).govde.messages[0].content.includes("Kullanıcı rahat") 
   "B1'de 22+ kelimelik cevap rahat sayılmalı, seviye aşılmamalı");
 dogrula(api.uyum({ kisa: 5, rahat: 22 }, 0, 4) === "zorlandi" && api.uyum({ kisa: 5, rahat: 22 }, 0, 5) === "normal" && api.uyum({ kisa: 5, rahat: 22 }, 0, 22) === "rahat"
   && api.uyum({ kisa: 5, rahat: 22 }, 2, 40) === "zorlandi", "uyum eşikleri: kisa altı zorlandı, rahat ve üstü rahat, yardım her zaman zorlandı");
+/* Takip: A2 ve üstünde kısa cevaba aynı soruda bir kez takip sorusu (oturumda en fazla 2); A1'de yok; istemci takip sayısını
+   göndermezse (eski arayüz) sorulmaz; takip cevabına bir daha takip yok; son basamakta da sorulur, cevabından sonra yolculuk biter */
+dogrula(veri.seviyeler[0].takip === 0 && veri.seviyeler.slice(1).every((s, i) => s.kisa < s.takip && s.takip < s.rahat && s.takip > veri.seviyeler[i].takip),
+  "takip eşiği: A1'de 0, diğerlerinde kisa ile rahat arasında ve seviyeyle artan");
+const B1veri = veri.seviyeler[2];
+dogrula(api.takipGerekir(B1veri, 0, 7, 0) && !api.takipGerekir(B1veri, 0, 9, 0) && !api.takipGerekir(B1veri, 1, 3, 0) && !api.takipGerekir(B1veri, 0, 3, 2)
+  && !api.takipGerekir(veri.seviyeler[0], 0, 1, 0), "takip: B1'de 9 kelimenin altı; Anlamadım denince, hak bitince ve A1'de yok");
+const KISA = "I like solo travel a lot";
+siradaki = mesaj(cevapYaniti);
+r = await cagir("POST", konus({ metin: KISA, takip: 0 }));
+istek = cagrilar.at(-1).govde;
+dogrula(r.govde.durum === "tamam" && r.govde.takip === true && r.govde.son === false && r.govde.soru && r.govde.soru.en
+  && istek.system.includes("soru: takip sorusu") && istek.messages[0].content.includes("takip sorusu soracaksın") && !istek.messages[0].content.includes("Sıradaki basamak"),
+  `kısa B1 cevabına takip sorusu: ${JSON.stringify(r.govde)}`);
+siradaki = mesaj(cevapYaniti);
+r = await cagir("POST", konus({ metin: KISA, takip: 1, takipte: true }));
+dogrula(r.govde.durum === "tamam" && !("takip" in r.govde) && !cagrilar.at(-1).govde.system.includes("soru: takip sorusu")
+  && cagrilar.at(-1).govde.messages[0].content.includes("Sıradaki basamak"), "takip cevabına bir daha takip sorulmamalı, merdiven sürmeli");
+siradaki = mesaj(cevapYaniti);
+r = await cagir("POST", konus({ metin: KISA }));
+dogrula(!("takip" in r.govde) && !cagrilar.at(-1).govde.system.includes("soru: takip sorusu"), "istemci takip sayısını göndermezse takip sorulmamalı");
+siradaki = mesaj(cevapYaniti);
+r = await cagir("POST", konus({ metin: KISA, takip: 2 }));
+dogrula(!("takip" in r.govde), "oturumda 2 takip sorulduysa bir daha sorulmamalı");
+siradaki = mesaj(cevapYaniti);
+r = await cagir("POST", konus({ seviye: "A1", soru: "Do you travel with friends or family?", metin: "Friends.", takip: 0 }));
+dogrula(!("takip" in r.govde), "A1'de takip sorulmamalı");
+siradaki = mesaj(cevapYaniti);
+r = await cagir("POST", konus({ basamak: BASAMAK - 1, metin: KISA, takip: 1 }));
+dogrula(r.govde.takip === true && r.govde.son === false && r.govde.soru, "son basamakta kısa cevaba da takip sorulmalı (yolculuk bitmez)");
+siradaki = mesaj(JSON.stringify({ yardim: false, tepki: "Thank you, your report is ready." }));
+r = await cagir("POST", konus({ basamak: BASAMAK - 1, metin: KISA, takip: 2, takipte: true }));
+dogrula(r.govde.son === true && !("takip" in r.govde) && r.govde.soru === null, "son basamağın takip cevabından sonra yolculuk bitmeli");
 
 siradaki = mesaj(JSON.stringify({ yardim: true }));
 r = await cagir("POST", konus({ metin: "Sorry, can you repeat that?" }));
@@ -244,7 +277,7 @@ await cagir("POST", konus({ metin: "x".repeat(2000), gecmis: Array.from({ length
 const uzun = cagrilar.at(-1).govde.messages[0].content;
 dogrula(uzun.includes("x".repeat(EN_UZUN_CEVAP)) && !uzun.includes("x".repeat(EN_UZUN_CEVAP + 1)), "cevap 600 karakterde kesilmeli");
 dogrula(!uzun.includes("y".repeat(EN_UZUN_CEVAP)) && !uzun.includes("q".repeat(300)), "geçmiş satırları kesilmeli");
-dogrula((uzun.match(/^Kullanıcı: /gm) || []).length <= BASAMAK - 1, "yapay zekaya en fazla 5 geçmiş cevabı gitmeli");
+dogrula((uzun.match(/^Kullanıcı: /gm) || []).length === BASAMAK - 1 + 2, "yapay zekaya en fazla 7 geçmiş cevabı gitmeli (5 basamak + 2 takip)");
 
 /* ---------- karne ---------- */
 const cevaplar = [
@@ -337,6 +370,10 @@ r = await cagir("POST", karne());
 const ictekiTirnak = (r.govde.oneriler || []).map((x) => x.alistirma && x.alistirma.soru);
 dogrula(ictekiTirnak.join("|") === "Şunu İngilizce söyle: “En sevdiğim kelime “huzur””|Şunu İngilizce söyle: “Kitabın adı \"Sefiller.\"”",
   `alıştırma: cümlenin içindeki tırnak dengeli kalmalı: ${JSON.stringify(ictekiTirnak)}`);
+siradaki = mesaj(karneYaniti);
+await cagir("POST", karne({ cevaplar: Array.from({ length: 10 }, (_, i) => ({ soru: `Question number ${i}?`, cevap: `Answer number ${i} here.` })) }));
+const sekiz = cagrilar.at(-1).govde.messages[0].content;
+dogrula(sekiz.includes("Answer number 7 here.") && !sekiz.includes("Answer number 8 here."), "karneye en fazla 8 cevap gitmeli (6 basamak + 2 takip)");
 dogrula(kelimeIstegi.max_tokens === 3072 && kelimeIstegi.output_config?.effort === "low" && kelimeIstegi.system.includes("- kelimeler:")
   && kelimeIstegi.system.includes("ornek:") && kelimeIstegi.system.includes('{"kelimeler":[') && kelimeIstegi.system.includes("seviyesi: B1 (Intermediate)".replace("seviyesi", "Seviyesi")),
   "kelime istemi: düşük effort, kelime kuralları, örnek cümle, seviye ve yalnızca kelime JSON'u");
@@ -439,6 +476,8 @@ dogrula(kelimeSay("I don't like it, really!") === 5 && kelimeSay("") === 0, "kel
 const oz = karneOzeti(cevaplar, 125400);
 dogrula(oz.basamak === 3 && oz.kelime === kelimeSay(cevaplar.map((c) => c.cevap).join(" ")) && oz.sureSn === 125, `karne özeti: ${JSON.stringify(oz)}`);
 dogrula(yedekYorum(oz).includes(TALIMAT) && yedekYorum(karneOzeti([], 0)).includes(TALIMAT) && yedekYorum({ basamak: 6, kelime: 90, sureSn: 300 }).includes("6 basamağını"), "yedek yorum talimat içermeli");
+const ozTakip = karneOzeti([{ soru: "a", cevap: "one two" }, { soru: "b", cevap: "three four five", takip: true }, { soru: "c", cevap: "six" }], 1000);
+dogrula(ozTakip.basamak === 2 && ozTakip.kelime === 6, "takip cevabı basamak sayılmaz, kelimeleri o basamağın konuşmasına eklenir");
 const paylasim = paylasimMetni(oz, { degerlendirme: { cumle: { durum: "seviye", not: "x" }, kelime: { durum: "bilinmeyen", not: "y" } },
   oneriler: [{ sen: "I am prefer", daha_iyi: "I prefer" }], kelimeler: [{ en: "freedom", tr: "özgürlük" }], yorum: "Y." }, "Solo or group travel?", "B1");
 dogrula(paylasim.includes("I am prefer → I prefer") && paylasim.startsWith("Ajan GM karnem · B1 · Solo or group travel?") && paylasim.includes("Cümle kurma: Seviyende")
@@ -508,13 +547,17 @@ dogrula(btMetin.includes('"qr":"https://celcini.vercel.app/ajan-gm/uygulama/"') 
 dogrula(btMetin.includes("Konuşmanın tamamı") && btMetin.includes("SORU 1 · ANLAMADIM DEDİN") && btMetin.includes('"text":"SORU 2"')
   && btMetin.includes("Yes I need it every morning.") && btMetin.includes("I wake up early."),
   "PDF: konuşmanın tamamı (Anlamadım denen soru işaretli)");
+const btTakip = JSON.stringify(belgeTanimi({ ...pdfVeri, konusma: [{ soru: "Q1?", cevap: "A1." }, { soru: "Why?", cevap: "Because.", takip: true, yardim: true },
+  { soru: "Q2?", cevap: "A2." }] }));
+dogrula(btTakip.includes('"text":"SORU 1"') && btTakip.includes("SORU 1 · TAKİP · ANLAMADIM DEDİN") && btTakip.includes('"text":"SORU 2"') && !btTakip.includes("SORU 3"),
+  "PDF dökümünde takip sorusu önceki sorunun numarasıyla");
 const btAlistirmasiz = JSON.stringify(belgeTanimi({ ...pdfVeri, oneriler: [{ ...pdfVeri.oneriler[0], alistirma: null }], konusma: [], adres: "" }));
 dogrula(!btAlistirmasiz.includes("Cevap anahtarı") && !btAlistirmasiz.includes("ALIŞTIRMA") && !btAlistirmasiz.includes("Konuşmanın tamamı")
   && !btAlistirmasiz.includes('"qr"') && btAlistirmasiz.includes("aynı kalıpla iki örnek.\""),
   "PDF: alıştırma, konuşma ve adres yoksa anahtar, döküm ve QR da yok");
 const ykJsPdf = oku("assets/js/yolculuk/yolculuk.js");
 dogrula(/document\.querySelector\('link\[rel="canonical"\]'\)/.test(ykJsPdf) && ykJsPdf.includes("adres: (kanonik && kanonik.href) ||")
-  && ykJsPdf.includes("konusma: o.gecmis.map((g) => ({ soru: g.soru, cevap: g.cevap, yardim: o.yardimli.includes(g.soru) }))"),
+  && ykJsPdf.includes("konusma: o.gecmis.map((g) => ({ soru: g.soru, cevap: g.cevap, yardim: o.yardimli.includes(g.soru), takip: !!g.takip }))"),
   "PDF adresi sayfanın asıl adresinden (önizleme adresi girmez), konuşma dökümü oturumdan");
 dogrula(JSON.stringify(bt.footer(2, 3)).includes("Sayfa 2/3"), "PDF alt bilgisinde sayfa numarası");
 const btBos = JSON.stringify(belgeTanimi({ ...pdfVeri, analiz: false, degerlendirme: [], seviyeOnerisi: "", oneriler: [], kelimeGruplari: [], yorum: "Yedek yorum." }));
@@ -592,9 +635,23 @@ dogrula(ykJs.includes("u.onboundary = (ev) => { if (soz === u) agizKelime(ev, me
   && ykJs.includes("const bekle = sevincAni + SEVINC_BEKLE - Date.now();") && ykJs.includes("u.onend = () => { if (soz !== u) return;")
   && ykJs.includes("if (hareketAz) agizDur(); else agizOyna(metinAgzi(metin, agizHece));") && ykJs.includes('"data-agiz": "kapali" }, konusanPortre()'),
   "ağız konuşmaya bağlı: kelime sınırı, bitince kapanma, sevinçte gülme ve bekleme, eski olay koruması, hareket azaltma");
+dogrula(ykJs.includes("takip: o.takip, takipte: o.takipte })") && /if \(c\.takip === true && !c\.son && yeni\) \{\s*o\.takip \+= 1;\s*o\.takipte = true;\s*soruGoster\(yeni, c\.tepki\);\s*return;/.test(ykJs)
+  && ykJs.includes('o.takipte && !o.son ? " · takip" : ""') && ykJs.includes("o.takipte ? { soru: o.soru.en, cevap: metin, takip: true }")
+  && /o\.takipte = false;\s*o\.basamak \+= 1;\s*sevindi\(\);/.test(ykJs),
+  "arayüz: takip sayısını gönderir; takipte basamak ilerlemez, sevinç yok, ilerlemede 'takip' yazar; takip cevabı işaretli kaydedilir");
+/* Karne sekmeleri: Özet | Düzeltmeler | Kelimeler; erişilebilir sekme düzeni, sayı rozeti yer kaplamaz, yazdırmada hepsi görünür */
+dogrula(ykJs.includes('role: "tablist", "aria-label": "Karne bölümleri", on: { keydown: sekmeTusu }') && ykJs.includes('role: "tab", id: `yk-sekme-${ad}`, "aria-controls": `yk-panel-${ad}`')
+  && ykJs.includes('role: "tabpanel", id: `yk-panel-${ad}`, "aria-labelledby": `yk-sekme-${ad}`') && ykJs.includes('{ ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }')
+  && ykJs.includes('[["ozet", "Özet"], ["duzeltmeler", "Düzeltmeler"], ["kelimeler", "Kelimeler"]]') && ykJs.includes('s.setAttribute("aria-label", `${s.dataset.yazi}, ${n} ${birim}`)'),
+  "karne sekmeleri: tablist/tab/tabpanel, oklar-Home-End, sayılar düğmenin adında");
+dogrula(ykJs.includes('h("p", { sinif: "yk-bos" }, "Değerlendirme, analiz gelince burada görünür."), tekrarDugme())'),
+  "analiz düşerse Özet sekmesinde de Tekrar dene olmalı (öneriler başka sekmede)");
+dogrula(/\.yk-sekmeler \{\s*position: sticky; top: 0;/.test(ykCss) && /\.yk-sekme-sayi \{\s*position: absolute;/.test(ykCss) && ykCss.includes(".yk-karne-panel[hidden] { display: none; }")
+  && /@media print \{[\s\S]*?\.yk-seviye-oneri button, \.yk-sekmeler \{ display: none !important; \}\s*\.yk-karne-panel\[hidden\] \{ display: grid !important; \}/.test(ykCss),
+  "karne sekmeleri: çubuk yapışık, sayı rozeti yer kaplamaz, yazdırmada çubuk gizli ve bütün paneller görünür");
 
 if (hatalar) {
   console.error(`\n✗ yolculuk-test: ${hatalar} hata`);
   process.exit(1);
 }
-console.log(`✓ yolculuk-test: ${denetim} denetim geçti (5 seviyeli veri, gizli sayfa, sızıntı, kaynak ve IP freni, seviye ve uyum, ipucu, yardım, son basamak, sınırlar, seviyeli karne, kelimeler, motor, PDF tanımı, ağız).`);
+console.log(`✓ yolculuk-test: ${denetim} denetim geçti (5 seviyeli veri, gizli sayfa, sızıntı, kaynak ve IP freni, seviye ve uyum, ipucu, yardım, son basamak, sınırlar, seviyeli karne, kelimeler, motor, PDF tanımı, ağız, takip sorusu).`);
