@@ -144,7 +144,15 @@ body { background: #061A1F; }
 .yk-ilerleme li.yk-simdi { background: linear-gradient(90deg, var(--yk-neon) 0%, var(--yk-cizgi) 100%); box-shadow: 0 0 10px var(--yk-neon-soluk); }
 
 .yk-kare { position: relative; width: min(62vw, 30vh, 300px); margin: 0 auto; }
-.yk-kare-portre { border-radius: 22px; transition: box-shadow var(--gecis), transform var(--gecis); }
+.yk-kare-portre { position: relative; border-radius: 22px; transition: box-shadow var(--gecis), transform var(--gecis); }
+.yk-kare-portre picture { display: block; height: 100%; }
+/* Ağız (yolculuk.js agiz): kapalı, yarım ve açık katmanları portrenin ağız bölgesine oturur (512 px'lik resimde x 172, y 235,
+   179 × 169 px); .yk-kare[data-agiz] hangisinin görüneceğini seçer. Değer boşsa (sevindi) ya da katmanlar yüklenmediyse
+   asıl gülen resim görünür. */
+.yk-agiz { position: absolute; left: 33.5938%; top: 45.8984%; width: 34.9609%; height: 33.0078%; display: none; pointer-events: none; }
+.yk-agiz.yk-agiz-hazir { display: block; }
+.yk-agiz img { position: absolute; inset: 0; visibility: hidden; }
+.yk-kare[data-agiz="kapali"] .yk-agiz-kapali, .yk-kare[data-agiz="yarim"] .yk-agiz-yarim, .yk-kare[data-agiz="acik"] .yk-agiz-acik { visibility: visible; }
 /* Ajan GM'in durumları: konuşurken yeşil halka ve konuşma ritminde hafif baş hareketi; dinlerken turuncu halka (senin rengin)
    ve öne eğilme; düşünürken nabız ve üç noktalı düşünce balonu; iyi cevaptan sonra kısa bir sevinç sıçraması */
 .yk-konusuyor .yk-kare-portre { box-shadow: 0 0 0 2px var(--yk-yesil), 0 0 36px rgba(74, 222, 128, 0.35); animation: yk-konus 0.42s ease-in-out infinite alternate; }

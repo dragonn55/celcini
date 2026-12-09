@@ -110,6 +110,32 @@ export function vurguParcalari(soru, bicimler) {
   return parcalar;
 }
 
+/* Ajan GM'in ağzı (yolculuk.js): konuşulan kelimenin ağız adımları [[biçim, süre ms], …]; biçim "kapali", "yarim" ya da
+   "acik". Her hecede (ünlü grubu; sondaki sessiz e sayılmaz, en fazla 4) ağız açılıp kapanır: a ya da o geçen hecede tam,
+   diğerlerinde yarım açılır. hece: bir hecenin süresi (ms). */
+export function kelimeAgzi(kelime, hece) {
+  const k = String(kelime ?? "").toLowerCase();
+  if (!k) return [];
+  const heceler = k.match(/[aeiouy]+/g) || ["e"];
+  if (heceler.length > 1 && /[^aeiouyl]e$/.test(k)) heceler.pop();
+  return heceler.slice(0, 4).flatMap((u) => (/[ao]/.test(u)
+    ? [["acik", hece * 0.5], ["yarim", hece * 0.25], ["kapali", hece * 0.25]]
+    : [["yarim", hece * 0.6], ["kapali", hece * 0.4]]));
+}
+
+/* Bütün metnin ağız adımları: kelimeler sırayla; virgülde kısa, cümle sonunda uzun duraksama (ağız kapalı). Kelime sınırı
+   bildirmeyen seslerde konuşmanın başından yürür. */
+export function metinAgzi(metin, hece) {
+  return (String(metin ?? "").match(/[a-z0-9]+(?:['’][a-z0-9]+)*|[.!?]+|[,;:]/gi) || []).flatMap((p) => (
+    /^[.!?]/.test(p) ? [["kapali", hece * 1.6]] : /^[,;:]$/.test(p) ? [["kapali", hece * 0.8]] : kelimeAgzi(p, hece)));
+}
+
+/* Kelime sınırı olayının (SpeechSynthesisEvent.charIndex) gösterdiği kelime; boşluk ya da noktalamaysa boş */
+export function konumdakiKelime(metin, i) {
+  const x = String(metin ?? "").slice(Math.max(0, Number(i) || 0)).match(/^[a-z0-9]+(?:['’][a-z0-9]+)*/i);
+  return x ? x[0] : "";
+}
+
 /* Dinle düğmesi için: kalıptaki "..." boşlukları sesli okumada kısa bir duraksama olur */
 export function sesliMetin(m) {
   return String(m ?? "").replace(/\s*(\.\.\.|…)\s*/g, ", ").replace(/^[,\s]+|[,\s]+$/g, "").replace(/\s+/g, " ");

@@ -3,7 +3,8 @@
    yok: kaynak ve IP freni; seviye zorunlu; seviyeye göre soru dili ve merdiven; uyum: zorlandı/rahat; ipucu; yardım isteği, son
    basamak; karne denetimi: seviyeye göre beklenti ve değerlendirme, uydurma öneri atılır; kelimeler sorulardan gelir (çekimiyle
    de), kullanıcının önceden söylediği kelime atılır, "Anlamadım" denen sorudakiler önce ve aday kelimeleri istemde, en fazla 12),
-   assets/js/yolculuk/motor.js (seviye önerisi, kelime grupları ve vurgu dahil) ve assets/js/yolculuk/karne-pdf.js (PDF tanımı).
+   assets/js/yolculuk/motor.js (seviye önerisi, kelime grupları, vurgu ve ağız adımları dahil), assets/js/yolculuk/karne-pdf.js
+   (PDF tanımı) ve Ajan GM'in ağız katmanları (dosyalar, yer, konuşmaya bağlanış).
    Ağa çıkmaz: Claude API çağrısı sahte fetch ile taklit edilir; anahtar test değeridir.
    Çalıştırma: node scripts/yolculuk-test.mjs (npm run check içinde de çalışır; önce python3 scripts/derle.py) */
 import { createRequire } from "node:module";
@@ -11,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi, sonrakiKonuSec, sesliMetin,
-  yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari } from "../assets/js/yolculuk/motor.js";
+  yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari, kelimeAgzi, metinAgzi, konumdakiKelime } from "../assets/js/yolculuk/motor.js";
 import { belgeTanimi, pdfMetin } from "../assets/js/yolculuk/karne-pdf.js";
 
 const require = createRequire(import.meta.url);
@@ -502,8 +503,46 @@ dogrula(/\.yk-ust-cubuk \{\s*position: sticky; top: 0;/.test(ykCss) && ykCss.inc
 dogrula(!ykJs.includes("window.print") && ykJs.includes('import("./karne-pdf.js")') && oku("assets/js/yolculuk/karne-pdf.js").includes('"/assets/js/vendor/pdfmake/"'),
   "PDF yazdırma penceresiyle değil, karne-pdf.js ile sitenin kendi dosyalarından üretilmeli");
 
+/* ---------- ağız ---------- */
+/* Kelimenin hecesine göre açılıp kapanma adımları, metindeki duraksamalar, kelime sınırındaki kelime */
+const yakin = (a, b) => Math.abs(a - b) < 1e-6;
+const toplamMs = (adimlar) => adimlar.reduce((t, [, ms]) => t + ms, 0);
+const hello = kelimeAgzi("hello", 200);
+dogrula(hello.map(([b]) => b).join() === "yarim,kapali,acik,yarim,kapali" && yakin(toplamMs(hello), 400), "hello: iki hece (önce yarım, sonra tam açılır), 400 ms");
+dogrula(yakin(toplamMs(kelimeAgzi("make", 200)), 200) && yakin(toplamMs(kelimeAgzi("internationalization", 100)), 400)
+  && kelimeAgzi("hmm", 100).map(([b]) => b).join() === "yarim,kapali" && kelimeAgzi("", 100).length === 0 && kelimeAgzi(null, 100).length === 0,
+  "ağız: sondaki sessiz e sayılmaz, en fazla 4 hece, ünlüsüz kelime tek kısa hece, boş kelime adımsız");
+const metinAdim = metinAgzi("Hi, how are you?", 200);
+dogrula(yakin(toplamMs(metinAdim), 4 * 200 + 160 + 320) && metinAdim[metinAdim.length - 1][0] === "kapali"
+  && metinAdim.some(([b, ms]) => b === "kapali" && yakin(ms, 160)) && metinAgzi("", 200).length === 0,
+  "metnin ağzı: kelimeler sırayla, virgülde kısa, soru sonunda uzun duraksama");
+dogrula(konumdakiKelime("What is your name?", 8) === "your" && konumdakiKelime("What is your name?", 7) === ""
+  && konumdakiKelime("I don’t know.", 2) === "don’t" && konumdakiKelime("Hi", 99) === "" && konumdakiKelime(null, 0) === "",
+  "kelime sınırındaki kelime (kesme işaretiyle); boşlukta ve metin dışında boş");
+/* Katmanlar: depoda WebP (179×169, saydam), sayfada sürüm koduyla; CSS'teki yer 512'lik resimde x 172, y 235 kutusu */
+const webpBoyut = (d) => (d.toString("ascii", 0, 4) === "RIFF" && d.toString("ascii", 8, 12) === "WEBP" && d.toString("ascii", 12, 16) === "VP8X"
+  ? { w: 1 + d.readUIntLE(24, 3), h: 1 + d.readUIntLE(27, 3), alfa: (d[20] & 0x10) !== 0 } : null);
+dogrula(["kapali", "yarim", "acik"].every((b) => {
+  const yol = `assets/img/ajan-gm-agiz/${b}.webp`;
+  const d = fs.readFileSync(path.join(KOK, yol));
+  const bo = webpBoyut(d);
+  return d.length < 20000 && bo && bo.w === 179 && bo.h === 169 && bo.alfa && sayfa.includes(`data-agiz-${b}="/${yol}?v=`)
+    && new RegExp(`data-agiz-${b}="/assets/img/ajan-gm-agiz/${b}\\.webp\\?v=[0-9a-f]{8}"`).test(sayfa);
+}), "ağız katmanları depoda (WebP, 179×169, saydam, 20 KB altı) ve sayfada sürüm koduyla");
+const yuzde = (n) => (n / 512 * 100).toFixed(4);
+dogrula(ykCss.includes(`.yk-agiz { position: absolute; left: ${yuzde(172)}%; top: ${yuzde(235)}%; width: ${yuzde(179)}%; height: ${yuzde(169)}%;`)
+  && ykCss.includes('.yk-kare[data-agiz="kapali"] .yk-agiz-kapali, .yk-kare[data-agiz="yarim"] .yk-agiz-yarim, .yk-kare[data-agiz="acik"] .yk-agiz-acik { visibility: visible; }'),
+  "ağız kutusu portrenin ağız bölgesinde, data-agiz hangi katmanın görüneceğini seçer");
+/* Ağız kelime sınırına bağlı; konuşma bitince ve ses kesilince kapanır; iyi cevaptan sonra güler ve konuşma bekler; eski
+   konuşmanın geç gelen olayı yenisini kesmez; hareket azaltmada oynamaz */
+dogrula(ykJs.includes("u.onboundary = (ev) => { if (soz === u) agizKelime(ev, metin, hiz); };") && ykJs.includes("if (!evet) agizDur();")
+  && ykJs.includes('agizDur(""); /* gülen asıl resim') && /function sesiKes\(\) \{\s*window\.clearTimeout\(sesZamani\);/.test(ykJs)
+  && ykJs.includes("const bekle = sevincAni + SEVINC_BEKLE - Date.now();") && ykJs.includes("u.onend = () => { if (soz !== u) return;")
+  && ykJs.includes("if (hareketAz) agizDur(); else agizOyna(metinAgzi(metin, agizHece));") && ykJs.includes('"data-agiz": "kapali" }, konusanPortre()'),
+  "ağız konuşmaya bağlı: kelime sınırı, bitince kapanma, sevinçte gülme ve bekleme, eski olay koruması, hareket azaltma");
+
 if (hatalar) {
   console.error(`\n✗ yolculuk-test: ${hatalar} hata`);
   process.exit(1);
 }
-console.log(`✓ yolculuk-test: ${denetim} denetim geçti (5 seviyeli veri, gizli sayfa, sızıntı, kaynak ve IP freni, seviye ve uyum, ipucu, yardım, son basamak, sınırlar, seviyeli karne, kelimeler, motor, PDF tanımı).`);
+console.log(`✓ yolculuk-test: ${denetim} denetim geçti (5 seviyeli veri, gizli sayfa, sızıntı, kaynak ve IP freni, seviye ve uyum, ipucu, yardım, son basamak, sınırlar, seviyeli karne, kelimeler, motor, PDF tanımı, ağız).`);
