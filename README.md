@@ -369,6 +369,9 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   (`takip`) ve takip cevabı olduğunu (`takipte`) gönderir; göndermeyen eski arayüze takip sorulmaz.
 - **Sözünü kesmez:** konuşma sırasında düzeltme yok; analiz karnede gelir. Mikrofon, kullanıcı yeniden dokunana kadar
   dinler; tarayıcı dinlemeyi kendiliğinden keserse cevap gönderilmez, taslak kalır (devam edilir ya da Gönder'e basılır).
+  Ekranda ne yazdıysa o gider: tarayıcı (özellikle telefonda) durdurulunca son cümleyi kesinleştirmezse o kesinleşmemiş
+  parça da cevaba girer (`motor.js` dinlemeMetni); önceden yazılıp siliniyordu. Dinleme bittikten sonra geç gelen sonuç
+  taslağı değiştirmez.
 - **Anlamadım:** ilk dokunuş soruyu daha basit İngilizceyle yavaşça yeniden sorar, ikincisi Türkçesini ve cevaba başlama
   kalıbını ("Şöyle başlayabilirsin: I prefer ... because ...") yazıyla gösterir (tarayıcının Türkçe sesi Ajan GM'in sesi
   olmadığı için). Sesle "Can you repeat that?" demek de aynı yardımı açar; basamak ilerlemez. Kapat her an karneye geçer

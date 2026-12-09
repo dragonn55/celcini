@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi, sonrakiKonuSec, sesliMetin,
+import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, dinlemeMetni, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi, sonrakiKonuSec, sesliMetin,
   yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari, kelimeAgzi, metinAgzi, konumdakiKelime } from "../assets/js/yolculuk/motor.js";
 import { belgeTanimi, pdfMetin } from "../assets/js/yolculuk/karne-pdf.js";
 
@@ -472,6 +472,12 @@ dogrula(parcalariBirlestir(["I like", "I like tea", "I like tea a lot"]) === "I 
 dogrula(parcalariBirlestir(["I like tea.", "It makes me calm."]) === "I like tea. It makes me calm.", "ardışık ses sonuçları birleşmeli");
 dogrula(parcalariBirlestir(["I like tea", "I like tea"]) === "I like tea" && parcalariBirlestir([]) === "", "aynı parça bir kez yazılmalı");
 dogrula(parcalariBirlestir(["x".repeat(700)]).length === EN_UZUN_CEVAP, "birleşik cevap 600 karakterde kesilmeli");
+/* Dinleme bitince ekranda görünen ama kesinleşmeden kalan son parça da cevaba girer (telefonda tarayıcı durdurulunca son
+   cümleyi kesinleştirmeyebiliyor: metin yazılıp siliniyordu) */
+dogrula(dinlemeMetni("", ["I like tea"], "because it is warm") === "I like tea because it is warm" && dinlemeMetni("", ["I like tea"], "") === "I like tea"
+  && dinlemeMetni("", ["I like tea"], "I like tea because") === "I like tea because" && dinlemeMetni("I think", ["coffee is strong"], "and bitter") === "I think coffee is strong and bitter"
+  && dinlemeMetni("", [], "only interim") === "only interim" && dinlemeMetni("", ["I like tea", "I like tea"], "I like tea") === "I like tea" && dinlemeMetni("", [], "") === "",
+  "dinleme metni: kesinleşmemiş son parça eklenir; birikimli ya da yinelenen parça bir kez yazılır");
 dogrula(kelimeSay("I don't like it, really!") === 5 && kelimeSay("") === 0, "kelimeSay");
 const oz = karneOzeti(cevaplar, 125400);
 dogrula(oz.basamak === 3 && oz.kelime === kelimeSay(cevaplar.map((c) => c.cevap).join(" ")) && oz.sureSn === 125, `karne özeti: ${JSON.stringify(oz)}`);
@@ -646,6 +652,8 @@ dogrula(ykJs.includes('role: "tablist", "aria-label": "Karne bölümleri", on: {
   "karne sekmeleri: tablist/tab/tabpanel, oklar-Home-End, sayılar düğmenin adında");
 dogrula(ykJs.includes('h("p", { sinif: "yk-bos" }, "Değerlendirme, analiz gelince burada görünür."), tekrarDugme())'),
   "analiz düşerse Özet sekmesinde de Tekrar dene olmalı (öneriler başka sekmede)");
+dogrula(ykJs.includes("const metin = dinlemeMetni(onceki, kesin, ara);") && /r\.onresult = \(ev\) => \{\s*if \(dinleyici !== r\) return;/.test(ykJs) && ykJs.includes("ara = yeniAra.trim();"),
+  "mikrofon: son kesinleşmemiş parça cevaba girer; dinleme bittikten sonra geç gelen sonuç taslağı değiştirmez");
 dogrula(/\.yk-sekmeler \{\s*position: sticky; top: 0;/.test(ykCss) && /\.yk-sekme-sayi \{\s*position: absolute;/.test(ykCss) && ykCss.includes(".yk-karne-panel[hidden] { display: none; }")
   && /@media print \{[\s\S]*?\.yk-seviye-oneri button, \.yk-sekmeler \{ display: none !important; \}\s*\.yk-karne-panel\[hidden\] \{ display: grid !important; \}/.test(ykCss),
   "karne sekmeleri: çubuk yapışık, sayı rozeti yer kaplamaz, yazdırmada çubuk gizli ve bütün paneller görünür");

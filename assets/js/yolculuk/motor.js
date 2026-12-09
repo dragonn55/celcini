@@ -36,6 +36,15 @@ export function parcalariBirlestir(parcalar) {
   return metinTemiz(m, EN_UZUN_CEVAP);
 }
 
+/* Dinleme bitince cevabın metni: önceki taslak, kesinleşen parçalar ve ekranda görünüp kesinleşmeden kalan son parça.
+   Bazı tarayıcılar (özellikle telefonda) mikrofon durdurulunca ya da dinlemeyi kendiliğinden kesince son cümleyi
+   kesinleştirmez; o parça atılırsa ekranda yazılıp silinir. Kullanıcı ne gördüyse o gider. Birikimli ya da yinelenen son
+   parça parcalariBirlestir ile bir kez yazılır. */
+export function dinlemeMetni(onceki, kesin, ara) {
+  const parcalar = [...(kesin || []), ...(ara ? [ara] : [])];
+  return metinTemiz([onceki, parcalariBirlestir(parcalar)].filter(Boolean).join(" "), EN_UZUN_CEVAP);
+}
+
 export function kelimeSay(s) {
   return (String(s ?? "").match(KELIME) || []).length;
 }

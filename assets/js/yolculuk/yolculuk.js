@@ -21,7 +21,7 @@
    API: POST {api} { tur: "konus" | "karne", seviye, ... } (api/yolculuk.js; kod yok, sunucu frenler).
    Konuşma yalnızca bu sekmenin belleğinde durur; sunucu da saklamaz. Satır içi style yazılmaz (CSP). */
 import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
-import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, parcalariBirlestir, karneOzeti, farkliKelime, baglaclar,
+import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, parcalariBirlestir, dinlemeMetni, karneOzeti, farkliKelime, baglaclar,
   seviyeOnerisi, sonrakiKonuSec, sesliMetin, yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari, kelimeAgzi, metinAgzi,
   konumdakiKelime } from "./motor.js";
 
@@ -560,6 +560,7 @@ function kur(kok) {
     try { r = new Tanima(); } catch { durumYaz("Mikrofon başlatılamadı. Yazarak cevap verebilirsin."); return; }
     const onceki = o.taslak; /* tarayıcı daha önce kestiyse kalan taslak: üstüne devam edilir */
     let kesin = [];
+    let ara = ""; /* son olaydaki kesinleşmemiş parça: dinleme onu kesinleştirmeden biterse o da cevaba girer (motor.js dinlemeMetni) */
     let hataKodu = "";
     o.bitirIstendi = false;
     o.canli = onceki;
@@ -568,15 +569,17 @@ function kur(kok) {
     r.continuous = true;
     r.maxAlternatives = 1;
     r.onresult = (ev) => {
+      if (dinleyici !== r) return; /* dinleme bittikten (ya da kesildikten) sonra geç gelen sonuç taslağı değiştirmez */
       const parcalar = [];
-      let ara = "";
+      let yeniAra = "";
       for (let i = 0; i < ev.results.length; i++) {
         const s = ev.results[i];
         if (s.isFinal) parcalar.push(s[0].transcript);
-        else ara += s[0].transcript;
+        else yeniAra += s[0].transcript;
       }
       kesin = parcalar;
-      o.canli = [onceki, parcalariBirlestir(kesin), ara.trim()].filter(Boolean).join(" ");
+      ara = yeniAra.trim();
+      o.canli = [onceki, parcalariBirlestir(kesin), ara].filter(Boolean).join(" ");
       taslakYaz(o.canli);
     };
     r.onerror = (ev) => { hataKodu = (ev && ev.error) || ""; };
@@ -586,7 +589,7 @@ function kur(kok) {
       if (o) o.canli = "";
       mikDurumu(false);
       if (!o || o.bitti) return;
-      const metin = metinTemiz([onceki, parcalariBirlestir(kesin)].filter(Boolean).join(" "), EN_UZUN_CEVAP);
+      const metin = dinlemeMetni(onceki, kesin, ara);
       o.taslak = metin;
       taslakYaz(metin);
       if (hataKodu in MIK_HATA) { durumYaz(MIK_HATA[hataKodu]); return; }
