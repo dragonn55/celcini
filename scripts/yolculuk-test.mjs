@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, dinlemeMetni, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi, sonrakiKonuSec, sesliMetin,
+import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, dinlemeMetni, cumleKur, canliMetin, kisalmasin, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi, sonrakiKonuSec, sesliMetin,
   yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari, kelimeAgzi, metinAgzi, konumdakiKelime } from "../assets/js/yolculuk/motor.js";
 import { belgeTanimi, pdfMetin } from "../assets/js/yolculuk/karne-pdf.js";
 
@@ -474,10 +474,29 @@ dogrula(parcalariBirlestir(["I like tea", "I like tea"]) === "I like tea" && par
 dogrula(parcalariBirlestir(["x".repeat(700)]).length === EN_UZUN_CEVAP, "birleşik cevap 600 karakterde kesilmeli");
 /* Dinleme bitince ekranda görünen ama kesinleşmeden kalan son parça da cevaba girer (telefonda tarayıcı durdurulunca son
    cümleyi kesinleştirmeyebiliyor: metin yazılıp siliniyordu) */
-dogrula(dinlemeMetni("", ["I like tea"], "because it is warm") === "I like tea because it is warm" && dinlemeMetni("", ["I like tea"], "") === "I like tea"
-  && dinlemeMetni("", ["I like tea"], "I like tea because") === "I like tea because" && dinlemeMetni("I think", ["coffee is strong"], "and bitter") === "I think coffee is strong and bitter"
-  && dinlemeMetni("", [], "only interim") === "only interim" && dinlemeMetni("", ["I like tea", "I like tea"], "I like tea") === "I like tea" && dinlemeMetni("", [], "") === "",
-  "dinleme metni: kesinleşmemiş son parça eklenir; birikimli ya da yinelenen parça bir kez yazılır");
+dogrula(dinlemeMetni("", ["I like tea"], "because it is warm") === "I like tea because it is warm." && dinlemeMetni("", ["I like tea"], "") === "I like tea."
+  && dinlemeMetni("", ["I like tea"], "I like tea because") === "I like tea because." && dinlemeMetni("I think", ["coffee is strong"], "and bitter") === "I think coffee is strong and bitter."
+  && dinlemeMetni("", [], "only interim") === "Only interim." && dinlemeMetni("", ["I like tea", "I like tea"], "I like tea") === "I like tea." && dinlemeMetni("", [], "") === "",
+  "dinleme metni: kesinleşmemiş son parça eklenir; birikimli ya da yinelenen parça bir kez yazılır; büyük harf ve sonda nokta");
+/* Noktalama: ses tanıma nokta koymaz. Duraksamadaki parça sınırında nokta; ama yarım kalan parçadan (I like ... comedy movies)
+   ya da devam sözünden (because, and, in…) önce yok. Soru kalıbına soru işareti; tek başına i büyük. */
+const ck = (...p) => cumleKur(p);
+dogrula(ck("I like tea", "it is healthy") === "I like tea. It is healthy." && ck("I like", "comedy movies") === "I like comedy movies."
+  && ck("I went to the", "cinema yesterday") === "I went to the cinema yesterday." && ck("I like tea", "Because it is warm") === "I like tea because it is warm."
+  && ck("yes I do", "I love it") === "Yes I do. I love it." && ck("I visited Italy", "it was amazing") === "I visited Italy. It was amazing."
+  && ck("when i was young i played football") === "When I was young I played football." && ck("I like tea.") === "I like tea."
+  && ck("can you repeat that") === "Can you repeat that?" && ck("what do you mean") === "What do you mean?" && ck("I like tea.", "and sweet") === "I like tea and sweet."
+  && ck("I usually wake up at seven", "then I have breakfast") === "I usually wake up at seven. Then I have breakfast." && ck("I like it", "very much") === "I like it very much."
+  && cumleKur(["comedy movies"], false) === "Comedy movies" && cumleKur([]) === "",
+  "noktalama: parça sınırında nokta (yarım parça ve devam sözünde yok), soru işareti, büyük harf");
+dogrula(canliMetin("", ["I like tea", "it is healthy"], "and cheap") === "I like tea. It is healthy and cheap" && canliMetin("", [], "") === "",
+  "dinlerken metin noktalı, sonu açık (kullanıcı konuşuyor)");
+/* Tanıyıcı son kelimeleri geri alırsa ekranda görünen uzun hâl kalır ("comedy movies" → "comedy"); kelime düzeltildiyse yenisi */
+dogrula(kisalmasin("Comedy movies", "Comedy") === "Comedy movies" && kisalmasin("Comedy movies", "Comedy moves") === "Comedy moves"
+  && kisalmasin("Comedy", "Comedy movies") === "Comedy movies" && kisalmasin("", "Tea") === "Tea"
+  && dinlemeMetni("", ["comedy"], "", "Comedy movies") === "Comedy movies." && dinlemeMetni("", ["comedy moves"], "", "Comedy movies") === "Comedy moves."
+  && dinlemeMetni("I like tea because it is warm.", [], "and sweet") === "I like tea because it is warm and sweet.",
+  "kısalmasın: geri alınan son kelimeler kalır, düzeltme kabul edilir; önceki taslağa devam noktasız birleşir");
 dogrula(kelimeSay("I don't like it, really!") === 5 && kelimeSay("") === 0, "kelimeSay");
 const oz = karneOzeti(cevaplar, 125400);
 dogrula(oz.basamak === 3 && oz.kelime === kelimeSay(cevaplar.map((c) => c.cevap).join(" ")) && oz.sureSn === 125, `karne özeti: ${JSON.stringify(oz)}`);
@@ -652,8 +671,14 @@ dogrula(ykJs.includes('role: "tablist", "aria-label": "Karne bölümleri", on: {
   "karne sekmeleri: tablist/tab/tabpanel, oklar-Home-End, sayılar düğmenin adında");
 dogrula(ykJs.includes('h("p", { sinif: "yk-bos" }, "Değerlendirme, analiz gelince burada görünür."), tekrarDugme())'),
   "analiz düşerse Özet sekmesinde de Tekrar dene olmalı (öneriler başka sekmede)");
-dogrula(ykJs.includes("const metin = dinlemeMetni(onceki, kesin, ara);") && /r\.onresult = \(ev\) => \{\s*if \(dinleyici !== r\) return;/.test(ykJs) && ykJs.includes("ara = yeniAra.trim();"),
-  "mikrofon: son kesinleşmemiş parça cevaba girer; dinleme bittikten sonra geç gelen sonuç taslağı değiştirmez");
+dogrula(ykJs.includes("const metin = dinlemeMetni(onceki, kesin, ara, gorunen);") && /r\.onresult = \(ev\) => \{\s*if \(dinleyici !== r\) return;/.test(ykJs)
+  && ykJs.includes("ara = yeniAra.trim();") && ykJs.includes("o.canli = kisalmasin(o.canli, canliMetin(onceki, kesin, ara));")
+  && /const gorunen = o \? o\.canli : "";\s*if \(o\) o\.canli = "";/.test(ykJs),
+  "mikrofon: son kesinleşmemiş parça ve geri alınan son kelimeler cevaba girer; geç gelen sonuç taslağı değiştirmez");
+dogrula(ykJs.includes("const BITIS_PAYI = 700;") && /if \(o\.bitirIstendi\) \{ window\.clearTimeout\(bitisZamani\); try \{ r\.stop\(\); \}/.test(ykJs)
+  && /bitisZamani = window\.setTimeout\(\(\) => \{ if \(dinleyici === r\) \{ try \{ r\.stop\(\); \}/.test(ykJs)
+  && (ykJs.match(/window\.clearTimeout\(bitisZamani\);/g) || []).length === 3,
+  "mikrofon: Bitirdim'den sonra 700 ms daha dinler (son kelime yazıya geçsin), ikinci dokunuş hemen bitirir; zamanlayıcı bitişte ve kesişte temizlenir");
 dogrula(/\.yk-sekmeler \{\s*position: sticky; top: 0;/.test(ykCss) && /\.yk-sekme-sayi \{\s*position: absolute;/.test(ykCss) && ykCss.includes(".yk-karne-panel[hidden] { display: none; }")
   && /@media print \{[\s\S]*?\.yk-seviye-oneri button, \.yk-sekmeler \{ display: none !important; \}\s*\.yk-karne-panel\[hidden\] \{ display: grid !important; \}/.test(ykCss),
   "karne sekmeleri: çubuk yapışık, sayı rozeti yer kaplamaz, yazdırmada çubuk gizli ve bütün paneller görünür");
