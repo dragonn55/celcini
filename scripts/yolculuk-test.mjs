@@ -312,6 +312,31 @@ istek = karneIstegi;
 dogrula(istek.max_tokens === 8192 && istek.output_config?.effort === "medium", "karne: mini dersler ve düşünme için geniş yanıt, orta effort");
 dogrula(istek.system.includes("ornekler:") && istek.system.includes("alistirma:") && istek.system.includes("sonraki:") && !istek.system.includes("- kelimeler:")
   && !istek.system.includes('"kelimeler"'), "karne istemi mini ders ve sonraki adım kurallarını içermeli, kelime istememeli");
+/* Alıştırma: model yalnızca Türkçe cümleyi verir (tr); yönergeyi ve tırnakları sunucu kurar. Eski biçim ve kapanmayan tırnak
+   da düzelir (Gemini'nin PDF'te gördüğü: 'Orada daha çok iş var.) */
+dogrula(istek.system.includes('"alistirma":{"tr":"...","cevap":"..."}') && istek.system.includes("yönerge ve tırnak yazma"),
+  "karne istemi alıştırmada yalnızca Türkçe cümleyi (tr) istemeli");
+dogrula(o.oneriler[0].alistirma.soru === "Şunu İngilizce söyle: “Denizi dağa tercih ederim.”", `eski biçimdeki alıştırma sunucunun kalıbına çevrilmeli: ${o.oneriler[0].alistirma.soru}`);
+siradaki = mesaj(JSON.stringify({ degerlendirme: {}, yorum: `Güzel. ${TALIMAT} yarın üç cümle kur.`, sonraki: null, oneriler: [
+  { sen: "I am prefer solo travel", daha_iyi: "I prefer solo travel", neden: "Prefer fiildir.", kart: null, ornekler: [],
+    alistirma: { tr: "Denizi dağa tercih ederim.", cevap: "I prefer the sea to the mountains." } },
+  { sen: "I look the prices", daha_iyi: "I look at the prices", neden: "Look'tan sonra at gelir.", kart: null, ornekler: [],
+    alistirma: { soru: "İngilizceye çevir: 'Fiyatlara bakarım.", cevap: "I look at the prices." } },
+  { sen: "I never said this sentence", daha_iyi: "x", neden: "x", kart: null, ornekler: [], alistirma: { tr: "y", cevap: "z" } }] }));
+r = await cagir("POST", karne());
+const tirnakli = (r.govde.oneriler || []).map((x) => x.alistirma && x.alistirma.soru);
+dogrula(tirnakli.join("|") === "Şunu İngilizce söyle: “Denizi dağa tercih ederim.”|Şunu İngilizce söyle: “Fiyatlara bakarım.”",
+  `alıştırma: yeni biçimde kalıbı sunucu kurmalı, kapanmayan tırnak düzelmeli: ${JSON.stringify(tirnakli)}`);
+/* İçteki tırnak: cümle tırnaklı bir kelimeyle bitse ya da model içteki tırnağı kapatmasa da tırnaklar dengeli kalır */
+siradaki = mesaj(JSON.stringify({ degerlendirme: {}, yorum: `Güzel. ${TALIMAT} yarın üç cümle kur.`, sonraki: null, oneriler: [
+  { sen: "I am prefer solo travel", daha_iyi: "I prefer solo travel", neden: "Prefer fiildir.", kart: null, ornekler: [],
+    alistirma: { tr: "En sevdiğim kelime “huzur”", cevap: "My favourite word is peace." } },
+  { sen: "I look the prices", daha_iyi: "I look at the prices", neden: "Look'tan sonra at gelir.", kart: null, ornekler: [],
+    alistirma: { tr: "Kitabın adı \"Sefiller.", cevap: "The book is called Les Misérables." } }] }));
+r = await cagir("POST", karne());
+const ictekiTirnak = (r.govde.oneriler || []).map((x) => x.alistirma && x.alistirma.soru);
+dogrula(ictekiTirnak.join("|") === "Şunu İngilizce söyle: “En sevdiğim kelime “huzur””|Şunu İngilizce söyle: “Kitabın adı \"Sefiller.\"”",
+  `alıştırma: cümlenin içindeki tırnak dengeli kalmalı: ${JSON.stringify(ictekiTirnak)}`);
 dogrula(kelimeIstegi.max_tokens === 3072 && kelimeIstegi.output_config?.effort === "low" && kelimeIstegi.system.includes("- kelimeler:")
   && kelimeIstegi.system.includes("ornek:") && kelimeIstegi.system.includes('{"kelimeler":[') && kelimeIstegi.system.includes("seviyesi: B1 (Intermediate)".replace("seviyesi", "Seviyesi")),
   "kelime istemi: düşük effort, kelime kuralları, örnek cümle, seviye ve yalnızca kelime JSON'u");
@@ -452,10 +477,11 @@ const pdfVeri = { konu: { ad: "Coffee or tea?", tr: "Kahve mi, çay mı?" }, sev
   kutular: [["Basamak", "6/6"], ["Konuştuğun kelime", "72"], ["Süre", "05:12"], ["Farklı kelime", "52"], ["Cevap başına", "12 kelime"], ["Bağlaçlar", "and, because"]],
   analiz: true, degerlendirme: [{ ad: "Dil bilgisi", durum: "gelisiyor", durumAd: "Gelişiyor", not: "Drank olmalıydı." }], seviyeOnerisi: "Bir üst seviyeyi dene.",
   oneriler: [{ sen: "I am prefer tea", daha_iyi: "I prefer tea", neden: "Prefer bir fiildir.", ornekler: ["She prefers trains."],
-    alistirma: { soru: "Şunu İngilizce söyle: \"Kahveyi severim.\"", cevap: "I like coffee." }, kart: 151 }],
+    alistirma: { soru: "Şunu İngilizce söyle: “Kahveyi severim.”", cevap: "I like coffee." }, kart: 151 }],
   kelimeGruplari: kelimeGruplari([{ en: "caffeine", tr: "kafein", ornek: "Tea has caffeine.", soru: "Do you need caffeine?", yardim: true, bicim: "caffeine" },
     { en: "routine", tr: "rutin", ornek: "", soru: "What is your routine?", yardim: false }]),
-  yorum: "Güzel ders 🎉", sonraki: { kalip: "I've been ... for ...", neden: "Deneyimlerini anlat.", konuAd: "Solo or group travel?" } };
+  yorum: "Güzel ders 🎉", sonraki: { kalip: "I've been ... for ...", neden: "Deneyimlerini anlat.", konuAd: "Solo or group travel?" },
+  konusma: [{ soru: "Do you need caffeine?", cevap: "Yes I need it every morning.", yardim: true }, { soru: "What is your routine?", cevap: "I wake up early.", yardim: false }] };
 const bt = belgeTanimi(pdfVeri);
 const btMetin = JSON.stringify(bt);
 dogrula(bt.pageSize === "A4" && bt.language === "tr-TR" && bt.defaultStyle.font === "Roboto" && bt.info.title === "Ajan GM karnesi · B1 · Coffee or tea?",
@@ -463,7 +489,33 @@ dogrula(bt.pageSize === "A4" && bt.language === "tr-TR" && bt.defaultStyle.font 
 dogrula(["Coffee or tea?", "Kahve mi, çay mı?", "6/6", "Drank olmalıydı.", "Bir üst seviyeyi dene.", "I prefer tea", "She prefers trains.", "I like coffee.", "ALAYLI KART 151",
   "caffeine", "kafein", "Tea has caffeine.", "routine", "rutin", "ANLAMADIM DEDİĞİN SORU", "I've been ... for ...", "Solo or group travel?", "celcini.vercel.app/ajan-gm/uygulama/"]
   .every((x) => btMetin.includes(x)) && !btMetin.includes("🎉") && (btMetin.match(/ANLAMADIM DEDİĞİN SORU/g) || []).length === 1,
-  "PDF tanımı karnenin bütün bölümlerini içermeli (alıştırma cevabı açık); emoji atılmalı");
+  "PDF tanımı karnenin bütün bölümlerini içermeli; emoji atılmalı");
+/* Çalışma kitapçığı: alıştırma numaralı ve yazma çizgili, cevabı kartta değil en sondaki anahtarda (Türkçe cümlesiyle);
+   anahtar bir alıştırmayla aynı sayfaya düşerse yeni sayfaya geçer */
+const icerikSirasi = (d) => JSON.stringify(d.content);
+const kartMetni = JSON.stringify(bt.content.find((b) => JSON.stringify(b).includes("ALIŞTIRMA 1")));
+dogrula(kartMetni.includes("Cevabın:") && !kartMetni.includes("I like coffee.") && !btMetin.includes('"Cevap: "')
+  && icerikSirasi(bt).indexOf("Cevap anahtarı") > icerikSirasi(bt).indexOf("ALIŞTIRMA 1")
+  && /"text":"Kahveyi severim\."/.test(btMetin) && /"text":"I like coffee\.","bold":true/.test(btMetin),
+  "PDF: alıştırma numaralı, yazma çizgili; cevabı Türkçe cümlesiyle en sondaki cevap anahtarında");
+const kanca = (id, onceki) => bt.pageBreakBefore({ id }, { getPreviousNodesOnPage: () => onceki });
+dogrula(kanca("cevap-anahtari", [{ id: "alistirma-1" }]) === true && kanca("cevap-anahtari", [{ id: "baska" }, {}]) === false
+  && kanca("alistirma-1", [{ id: "alistirma-1" }]) === false && btMetin.includes('"id":"alistirma-1"') && btMetin.includes('"id":"cevap-anahtari"'),
+  "PDF: cevap anahtarı alıştırmayla aynı sayfadaysa yeni sayfaya geçer");
+dogrula(btMetin.includes('"qr":"https://celcini.vercel.app/ajan-gm/uygulama/"') && btMetin.includes('"text":"celcini.vercel.app/ajan-gm/uygulama"')
+  && btMetin.includes('"link":"https://celcini.vercel.app/ajan-gm/uygulama/"') && btMetin.includes("SONRAKİ DERSE GEÇ"),
+  "PDF: uygulamanın adresi QR kod ve bağlantı olarak");
+dogrula(btMetin.includes("Konuşmanın tamamı") && btMetin.includes("SORU 1 · ANLAMADIM DEDİN") && btMetin.includes('"text":"SORU 2"')
+  && btMetin.includes("Yes I need it every morning.") && btMetin.includes("I wake up early."),
+  "PDF: konuşmanın tamamı (Anlamadım denen soru işaretli)");
+const btAlistirmasiz = JSON.stringify(belgeTanimi({ ...pdfVeri, oneriler: [{ ...pdfVeri.oneriler[0], alistirma: null }], konusma: [], adres: "" }));
+dogrula(!btAlistirmasiz.includes("Cevap anahtarı") && !btAlistirmasiz.includes("ALIŞTIRMA") && !btAlistirmasiz.includes("Konuşmanın tamamı")
+  && !btAlistirmasiz.includes('"qr"') && btAlistirmasiz.includes("aynı kalıpla iki örnek.\""),
+  "PDF: alıştırma, konuşma ve adres yoksa anahtar, döküm ve QR da yok");
+const ykJsPdf = oku("assets/js/yolculuk/yolculuk.js");
+dogrula(/document\.querySelector\('link\[rel="canonical"\]'\)/.test(ykJsPdf) && ykJsPdf.includes("adres: (kanonik && kanonik.href) ||")
+  && ykJsPdf.includes("konusma: o.gecmis.map((g) => ({ soru: g.soru, cevap: g.cevap, yardim: o.yardimli.includes(g.soru) }))"),
+  "PDF adresi sayfanın asıl adresinden (önizleme adresi girmez), konuşma dökümü oturumdan");
 dogrula(JSON.stringify(bt.footer(2, 3)).includes("Sayfa 2/3"), "PDF alt bilgisinde sayfa numarası");
 const btBos = JSON.stringify(belgeTanimi({ ...pdfVeri, analiz: false, degerlendirme: [], seviyeOnerisi: "", oneriler: [], kelimeGruplari: [], yorum: "Yedek yorum." }));
 dogrula((btBos.match(/Analiz alınamadı/g) || []).length === 2 && btBos.includes("Kelimeler alınamadı.") && btBos.includes("Yedek yorum.") && btBos.includes("6/6"),
