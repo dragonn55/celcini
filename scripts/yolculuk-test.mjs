@@ -1,4 +1,4 @@
-/* Ajan GM · Soru Yolculuğu (gizli test uygulaması /ajan-gm/uygulama/) testi: veri ve sayfa (5 seviye × 20 konu × 6 soru;
+/* Ajan GM · Soru Yolculuğu (gizli test uygulaması /ajan-gm/uygulama/) testi: veri ve sayfa (5 seviye × en az 20 konu × 6 soru;
    noindex, sitemap'te yok, her seviyenin ilk sorusundan sonraki basamaklar herkese açık dosyalara sızmıyor), api/yolculuk.js (kod
    yok: kaynak ve IP freni; seviye zorunlu; seviyeye göre soru dili ve merdiven; uyum: zorlandı/rahat; ipucu; yardım isteği, son
    basamak; karne denetimi: seviyeye göre beklenti ve değerlendirme, uydurma öneri atılır; kelimeler sorulardan gelir,
@@ -162,7 +162,7 @@ let istek = cagrilar.at(-1).govde;
 dogrula(istek.model === "claude-haiku-5-5" && istek.output_config?.effort === "low" && istek.max_tokens === 1024, "konuşma: varsayılan model, düşük effort");
 dogrula(istek.system.includes("asla düzeltme yapma") && istek.system.includes('{"yardim":true}'), "sistem metni düzeltme yasağı ve yardım isteğini içermeli");
 dogrula(istek.system.includes("seviye: B1 (Intermediate)") && istek.system.includes(veri.seviyeler[2].soru), "sistem metni seçilen seviyeyi ve soru dilini içermeli");
-dogrula(istek.messages[0].content.includes("What is the best trip you have ever taken?") && istek.messages[0].content.includes("I am prefer solo travel"),
+dogrula(istek.messages[0].content.includes("Who was with you on the best trip you have ever taken?") && istek.messages[0].content.includes("I am prefer solo travel"),
   "kullanıcı içeriğinde sıradaki basamağın taban sorusu ve cevap olmalı");
 dogrula(istek.messages[0].content.includes("taban sorunun zorluğunda"), "9 kelimelik B1 cevabında uyum normal olmalı");
 
@@ -176,7 +176,7 @@ siradaki = mesaj(cevapYaniti);
 r = await cagir("POST", konus({ seviye: "A1", soru: "Do you travel with friends or family?", metin: "Friends." }));
 istek = cagrilar.at(-1).govde;
 dogrula(istek.system.includes("seviye: A1 (Beginner)") && istek.system.includes("en fazla 8 kelime"), "A1: sistem metni A1 soru dilini içermeli");
-dogrula(istek.messages[0].content.includes("Where did you go last summer?") && !istek.messages[0].content.includes("What is the best trip you have ever taken?"),
+dogrula(istek.messages[0].content.includes("Did you go on a trip last year?") && !istek.messages[0].content.includes("the best trip you have ever taken?"),
   "A1: merdiven A1'in soruları olmalı");
 dogrula(istek.messages[0].content.includes("Kullanıcı bu soruda zorlandı"), "tek kelimelik A1 cevabı zorlandı sayılmalı (kisa 2)");
 /* Uyum: Anlamadım dendiyse zorlandı; uzun cevap rahat */
@@ -273,6 +273,7 @@ r = await cagir("POST", karne());
 dogrula(r.govde.durum === "tamam", `karne alınamadı: ${JSON.stringify(r.govde)}`);
 const o = r.govde;
 dogrula(o.oneriler.length === 2 && o.oneriler[0].kart === 151 && o.oneriler[1].kart === null, `öneriler denetlenmeli (uydurma ve aynısı atılır, bilinmeyen kart null): ${JSON.stringify(o.oneriler)}`);
+dogrula(o.oneriler[0].kartNot.includes("I am agree") && o.oneriler[1].kartNot === "", "önerideki Alaylı kartının notu sunucuda eklenmeli (numara tek başına bir şey anlatmaz)");
 dogrula(o.kelimeler.map((w) => w.en).join() === "taken,urge,group trips",
   `kelimeler: sorularda geçmeyen, kullanıcının söylediği ve tekrarlanan atılmalı; Anlamadım denenler önce: ${JSON.stringify(o.kelimeler)}`);
 dogrula(o.kelimeler[0].yardim === true && o.kelimeler[0].soru === "What is the best solo trip you have ever taken?" && o.kelimeler[2].yardim === false,
@@ -315,7 +316,7 @@ dogrula(parcalariBirlestir(["x".repeat(700)]).length === EN_UZUN_CEVAP, "birleş
 dogrula(kelimeSay("I don't like it, really!") === 5 && kelimeSay("") === 0, "kelimeSay");
 const oz = karneOzeti(cevaplar, 125400);
 dogrula(oz.basamak === 3 && oz.kelime === kelimeSay(cevaplar.map((c) => c.cevap).join(" ")) && oz.sureSn === 125, `karne özeti: ${JSON.stringify(oz)}`);
-dogrula(yedekYorum(oz).includes(TALIMAT) && yedekYorum(karneOzeti([], 0)).includes(TALIMAT) && yedekYorum({ basamak: 6, kelime: 90, sureSn: 300 }).includes("6 basamağını"), "yedek yorum talimat içermeli");
+dogrula(yedekYorum(oz).includes(TALIMAT) && yedekYorum(karneOzeti([], 0)).includes(TALIMAT) && yedekYorum({ basamak: 6, kelime: 90, sureSn: 300 }).includes("6 sorunun hepsini"), "yedek yorum talimat içermeli");
 const paylasim = paylasimMetni(oz, { degerlendirme: { cumle: { durum: "seviye", not: "x" }, kelime: { durum: "bilinmeyen", not: "y" } },
   oneriler: [{ sen: "I am prefer", daha_iyi: "I prefer" }], kelimeler: [{ en: "freedom", tr: "özgürlük" }], yorum: "Y." }, "Solo or group travel?", "B1");
 dogrula(paylasim.includes("I am prefer → I prefer") && paylasim.startsWith("Ajan GM karnem · B1 · Solo or group travel?") && paylasim.includes("Cümle kurma: Seviyende")

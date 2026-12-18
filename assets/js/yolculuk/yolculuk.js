@@ -240,14 +240,15 @@ function kur(kok) {
     const karneDugme = h("button", { sinif: "yk-dugme yk-karne-dugme", type: "button", hidden: true, on: { click: karneAc } }, "Karneni al", ikon("ok"));
     const kontrol = h("div", { sinif: "yk-kontrol" }, yardim, mik, kapat);
     const klavye = h("div", { sinif: "yk-klavye" }, klavyeDugme, yaz);
+    const alt = h("div", { sinif: "yk-alt" }, durum, kontrol, karneDugme, klavye);
     const gorusme = h("div", { sinif: "yk-gorusme" },
       h("header", { sinif: "yk-ust" },
         h("p", { sinif: "yk-canli" }, h("span", { sinif: "yk-nokta", "aria-hidden": "true" }), h("span", {}, "Canlı"), saat),
         h("p", { sinif: "yk-adim" }, h("span", { sinif: "yk-seviye-cip", title: o.seviye.ad }, o.seviye.kod), adim)),
       noktalar, kare, kart, sen,
-      h("div", { sinif: "yk-alt" }, durum, kontrol, karneDugme, klavye));
+      alt);
     kok.append(gorusme);
-    el = { gorusme, saat, adim, noktalar, kare, tepki, soru, basit, basitMetin, tr, trMetin, ipucu, ipucuMetin, sen, senMetin, gonderTaslak, durum,
+    el = { gorusme, alt, saat, adim, noktalar, kare, tepki, soru, basit, basitMetin, tr, trMetin, ipucu, ipucuMetin, sen, senMetin, gonderTaslak, durum,
            yardim, yardimEtiket, mik, kapat, girdi, gonderDugme, yaz, klavyeDugme, klavye, karneDugme, kontrol, sesDugme, kafa };
     if (!Tanima) {
       klavyeAc();
@@ -279,8 +280,11 @@ function kur(kok) {
     el.basit.hidden = true;
     el.tr.hidden = true;
     el.ipucu.hidden = true;
+    el.gorusme.classList.remove("yk-yardimli");
     yardimDugmesi();
     ilerlemeYaz();
+    /* Yeni soruda sayfa başa döner: üstteki ilerleme, Ajan GM ve soru birlikte görünür (önceki sorunun yardımı aşağı kaydırmış olabilir) */
+    if (tepki) window.scrollTo({ top: 0, behavior: "auto" });
     seslendir(tepki ? `${tepki} ${soru.en}` : soru.en);
   }
 
@@ -298,6 +302,8 @@ function kur(kok) {
       o.yardim = 1;
       /* Bu soruda bilinmeyen kelime var: karnedeki "Öğrenmen gereken kelimeler" önce bu sorudan seçilir */
       if (!o.yardimli.includes(o.soru.en)) o.yardimli.push(o.soru.en);
+      /* Yardım açıkken kafa küçülür; daha basit soru, Türkçesi ve kalıp telefonda alttaki çubuğun üstüne sığar */
+      el.gorusme.classList.add("yk-yardimli");
       el.basit.hidden = false;
       gorunurYap(el.basit);
       seslendir(o.soru.basit || o.soru.en, 0.8);
@@ -326,8 +332,16 @@ function kur(kok) {
     el.gonderTaslak.hidden = !metin || !!dinleyici || o.bekliyor;
     gorunurYap(el.sen);
   }
-  /* Telefonda yeni açılan parça (taslak, daha basit soru, Türkçesi) alttaki yapışkan çubuğun altında kalmasın */
-  function gorunurYap(x) { if (x && !x.hidden) x.scrollIntoView({ block: "nearest", behavior: "auto" }); }
+  /* Telefonda yeni açılan parça (taslak, daha basit soru, Türkçesi) alttaki yapışkan çubuğun altında kalmasın: scrollIntoView
+     yapışkan çubuğu hesaba katmadığı için parçanın alt kenarı çubuğun üst kenarının üstüne elle getirilir; üst kenarı ekrandan
+     taşmaz (uzun parçada başı görünür kalır) */
+  function gorunurYap(x) {
+    if (!x || x.hidden) return;
+    const kutu = x.getBoundingClientRect();
+    const altSinir = el.alt ? el.alt.getBoundingClientRect().top - 12 : window.innerHeight - 12;
+    const kaydir = Math.min(kutu.bottom - altSinir, kutu.top - 12);
+    if (kaydir > 0) window.scrollBy({ top: kaydir, behavior: "auto" });
+  }
   function taslakGonder() {
     if (!o) return;
     const m = o.taslak;
@@ -512,7 +526,7 @@ function kur(kok) {
     kok.append(h("article", { sinif: "yk-karne", "aria-labelledby": "yk-karne-baslik" },
       h("header", { sinif: "yk-karne-bas" }, portre("yk-karne-avatar"),
         h("div", {}, h("p", { sinif: "yk-ust-yazi" }, h("span", { sinif: "yk-seviye-cip" }, o.seviye.kod), h("span", { lang: "en" }, o.konu.ad)), baslik)),
-      h("div", { sinif: "yk-kutular" }, kutu("Basamak", `${oz.basamak}/${BASAMAK}`), kutu("Konuştuğun kelime", String(oz.kelime)), kutu("Süre", sureYazi(oz.sureSn))),
+      h("div", { sinif: "yk-kutular" }, kutu("Cevaplanan soru", `${oz.basamak}/${BASAMAK}`), kutu("Kullandığın kelime", String(oz.kelime)), kutu("Süre", sureYazi(oz.sureSn))),
       h("section", { sinif: "yk-karne-bolum" }, h("h3", {}, `Seviyene göre · ${o.seviye.kod} ${o.seviye.ad}`),
         h("p", { sinif: "yk-karne-not" }, "Cevapların yalnızca seçtiğin seviyeye göre değerlendirilir."),
         h("ul", { sinif: "yk-olculer" },
@@ -587,7 +601,8 @@ function kur(kok) {
           h("p", { sinif: "yk-oneri-sen" }, h("span", {}, "Sen dedin"), h("span", { lang: "en" }, x.sen)),
           h("p", { sinif: "yk-oneri-iyi" }, h("span", {}, "Daha doğal"), h("span", { lang: "en" }, x.daha_iyi)),
           x.neden ? h("p", { sinif: "yk-oneri-neden" }, x.neden) : null,
-          x.kart ? h("p", { sinif: "yk-kart-no" }, `Alaylı kart ${x.kart}`) : null)))
+          /* Alaylı kartının kendi notu (ör. "✗ I am agree → ✓ I agree"); not yoksa yalnızca numara yazmak bir şey anlatmaz */
+          x.kart && x.kartNot ? h("p", { sinif: "yk-kart-no" }, h("span", {}, "Alaylı notu"), h("span", { lang: "en" }, x.kartNot)) : null)))
       : h("p", { sinif: "yk-bos" }, "Cevaplarında düzeltilecek bir şey çıkmadı. Böyle devam."));
     temizle(el.kelimeler).append(k.kelimeler.length
       ? h("ul", { sinif: "yk-kelimeler" }, k.kelimeler.map((w) => h("li", {},

@@ -8,7 +8,7 @@ export { metinTemiz, sureYazi, sesSec } from "../ingilizce/motor.js";
 
 export const BASAMAK = 6;           /* her konunun soru sayısı (api/yolculuk.js ile aynı) */
 export const EN_UZUN_CEVAP = 600;   /* tek cevabın en fazla karakteri (api/yolculuk.js ile aynı) */
-export const TALIMAT = "Yarın için talimatım:";
+export const TALIMAT = "Yarın için önerim:";
 export const SEVIYE_KODLARI = ["A1", "A2", "B1", "B2", "C1"]; /* kolaydan zora (data/yolculuk/konular.json ile aynı) */
 /* Karnedeki seviyeye göre değerlendirme: başlıklar ve durumlar (api/yolculuk.js ile aynı anahtarlar) */
 export const DEGERLENDIRME_AD = { dilbilgisi: "Dil bilgisi", cumle: "Cümle kurma", kelime: "Kelime çeşitliliği" };
@@ -84,17 +84,17 @@ export function karneOzeti(cevaplar, sureMs) {
 export function yedekYorum(o) {
   if (!o.basamak) return `Bu yolculukta henüz cevap vermedin. ${TALIMAT} ilk soruya tek cümleyle bile olsa İngilizce cevap ver.`;
   const ilk = o.basamak >= BASAMAK
-    ? `Merdivenin ${BASAMAK} basamağını da çıktın ve ${o.kelime} İngilizce kelime konuştun.`
-    : `${BASAMAK} basamağın ${o.basamak} tanesini çıktın ve ${o.kelime} İngilizce kelime konuştun.`;
+    ? `${BASAMAK} sorunun hepsini cevapladın ve ${o.kelime} İngilizce kelime kullandın.`
+    : `${BASAMAK} sorudan ${o.basamak} tanesini cevapladın ve ${o.kelime} İngilizce kelime kullandın.`;
   const talimat = o.basamak >= BASAMAK
     ? "yeni bir konu seç ve her cevabına \"because\" ile bir neden ekle."
-    : "aynı konuya dön ve bir basamak daha yukarı çık.";
+    : "aynı konuya dön ve bu kez bir soru daha fazla cevapla.";
   return `${ilk} ${TALIMAT} ${talimat}`;
 }
 
 export function paylasimMetni(o, karne, konuAd, seviyeKod = "") {
   const satirlar = [`Ajan GM karnem · ${seviyeKod ? `${seviyeKod} · ` : ""}${konuAd}`,
-    `Basamak: ${o.basamak}/${BASAMAK} · Kelime: ${o.kelime} · Süre: ${sureYazi(o.sureSn)}`];
+    `Soru: ${o.basamak}/${BASAMAK} · Kelime: ${o.kelime} · Süre: ${sureYazi(o.sureSn)}`];
   const d = (karne && karne.degerlendirme) || {};
   const deg = Object.keys(DEGERLENDIRME_AD).filter((ad) => d[ad] && DURUM_AD[d[ad].durum]).map((ad) => `${DEGERLENDIRME_AD[ad]}: ${DURUM_AD[d[ad].durum]}`);
   if (deg.length) satirlar.push(deg.join(" · "));

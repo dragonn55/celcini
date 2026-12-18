@@ -1825,6 +1825,8 @@ YOLCULUK_YOLU = "/ajan-gm/uygulama/"
 # alışkanlık, neden, fikir, genel
 YOLCULUK_SEVIYELER = ("A1", "A2", "B1", "B2", "C1")
 YOLCULUK_TURLER = ("tercih", "deneyim", "aliskanlik", "neden", "fikir", "genel")
+# Konu düğmesindeki ikon kutusunun rengi (yk-renk-<ad>; tanımları assets/css/yolculuk.css)
+YOLCULUK_RENKLER = ("turkuaz", "turuncu", "sari", "pembe", "mor", "mavi", "yesil", "mercan")
 
 
 def yolculuk_kaynagi():
@@ -1843,6 +1845,10 @@ def yolculuk_kaynagi():
         kisa, rahat = s.get("kisa"), s.get("rahat")
         if not (type(kisa) is int and type(rahat) is int and 0 < kisa < rahat):
             sys.exit(f"HATA: {yer}: seviye {s['kod']}: kisa ve rahat tam sayı olmalı (0 < kisa < rahat)")
+    gruplar = v.get("gruplar") or []
+    grup_kimlikleri = [g.get("id") for g in gruplar]
+    if not gruplar or len(set(grup_kimlikleri)) != len(grup_kimlikleri) or not all(str(g.get("ad") or "").strip() for g in gruplar):
+        sys.exit(f"HATA: {yer}: gruplar boş olamaz; her grubun tekil bir id'si ve adı olmalı")
     kimlikler = set()
     for k in v.get("konular") or []:
         kid = k.get("id")
@@ -1854,6 +1860,10 @@ def yolculuk_kaynagi():
                 sys.exit(f"HATA: {yer}: {kid}: '{alan}' boş")
         if k.get("ikon") not in IKONLAR:
             sys.exit(f"HATA: {yer}: {kid}: ikon '{k.get('ikon')}' scripts/ikonlar.py'de yok")
+        if k.get("grup") not in grup_kimlikleri:
+            sys.exit(f"HATA: {yer}: {kid}: grup '{k.get('grup')}' gruplar listesinde yok")
+        if k.get("renk") not in YOLCULUK_RENKLER:
+            sys.exit(f"HATA: {yer}: {kid}: renk '{k.get('renk')}' şunlardan biri olmalı: {', '.join(YOLCULUK_RENKLER)}")
         merdivenler = k.get("seviyeler")
         if not isinstance(merdivenler, dict) or list(merdivenler) != list(YOLCULUK_SEVIYELER):
             sys.exit(f"HATA: {yer}: {kid}: seviyeler bu sırayla olmalı: {', '.join(YOLCULUK_SEVIYELER)}")
@@ -1868,6 +1878,9 @@ def yolculuk_kaynagi():
                     sys.exit(f"HATA: {yer}: {kid} {kod}: ilk basamağın '{alan}' alanı boş")
     if not kimlikler:
         sys.exit(f"HATA: {yer}: konu yok")
+    bos = [g["ad"] for g in gruplar if not any(k["grup"] == g["id"] for k in v["konular"])]
+    if bos:
+        sys.exit(f"HATA: {yer}: konusu olmayan grup: {', '.join(bos)}")
     return v
 
 
@@ -1908,11 +1921,17 @@ def yolculuk_sayfasi(kaynak):
     def ilk_sorular(k):
         return json.dumps({kod: {a: basamaklar[0][a] for a in ("en", "basit", "tr", "ipucu")} for kod, basamaklar in k["seviyeler"].items()},
                           ensure_ascii=False, separators=(",", ":"))
+    def konu_dugmesi(k):
+        return (f'<li><button class="yk-konu yk-renk-{k["renk"]}" type="button" data-yk-konu="{e(k["id"])}" data-ad="{e(k["ad"])}" '
+                f'data-tr="{e(k["tr"])}" data-ilk="{e(ilk_sorular(k))}">'
+                f'<span class="yk-konu-ikon">{ikon(k["ikon"])}</span><span class="yk-konu-metin"><strong lang="en">{e(k["ad"])}</strong>'
+                f'<span>{e(k["tr"])}</span></span>{ikon("ok", "ikon yk-konu-ok")}</button></li>')
+    # Konular gruplar listesindeki sırayla, her grup kendi başlığının altında
     konu_html = "".join(
-        f'<li><button class="yk-konu" type="button" data-yk-konu="{e(k["id"])}" data-ad="{e(k["ad"])}" data-tr="{e(k["tr"])}" '
-        f'data-ilk="{e(ilk_sorular(k))}">'
-        f'<span class="yk-konu-ikon">{ikon(k["ikon"])}</span><span class="yk-konu-metin"><strong lang="en">{e(k["ad"])}</strong>'
-        f'<span>{e(k["tr"])}</span></span>{ikon("ok", "ikon yk-konu-ok")}</button></li>' for k in kaynak["konular"])
+        f'<section class="yk-grup" aria-labelledby="yk-grup-{g["id"]}"><h3 class="yk-grup-baslik" id="yk-grup-{g["id"]}">{e(g["ad"])}'
+        f'<span>{sum(1 for k in kaynak["konular"] if k["grup"] == g["id"])} konu</span></h3>'
+        f'<ul class="yk-konu-liste">{"".join(konu_dugmesi(k) for k in kaynak["konular"] if k["grup"] == g["id"])}</ul></section>'
+        for g in kaynak["gruplar"])
     govde = f"""<section class="yk" aria-labelledby="yk-baslik">
   <div class="yk-kap">
     <div class="yk-giris" data-yk-ekran="giris">
@@ -1934,8 +1953,8 @@ def yolculuk_sayfasi(kaynak):
         <h2 tabindex="-1">Bir konu seç</h2>
         <button class="yk-seviye-degistir" type="button" data-yk-seviye-degistir aria-label="Seviyeyi değiştir"><span data-yk-secili-seviye></span>Değiştir</button>
       </div>
-      <p class="yk-konular-alt">Her konu 6 soru, seviyene göre basitten derine. Anlamazsan <strong>Anlamadım</strong>'a dokun: önce daha basit sorar, sonra Türkçesini ve cevaba nasıl başlayacağını gösterir.</p>
-      <ul class="yk-konu-liste">{konu_html}</ul>
+      <p class="yk-konular-alt">{len(kaynak["konular"])} konu, her birinde 6 soru, seviyene göre basitten derine. Anlamazsan <strong>Anlamadım</strong>'a dokun: önce daha basit sorar, sonra Türkçesini ve cevaba nasıl başlayacağını gösterir.</p>
+      {konu_html}
     </div>
     <div class="yk-uygulama" data-yk-uygulama data-api="/api/yolculuk/" data-portre-webp="{webp}?v={surum(webp)}" data-portre-png="{png}?v={surum(png)}" data-kafa="{e(json.dumps(kafa, separators=(",", ":")))}" hidden></div>
   </div>

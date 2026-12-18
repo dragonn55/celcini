@@ -13,11 +13,11 @@ const KAPALI = 0, HAFIF = 1, A = 2, I = 3, O = 4, U = 5, F = 6;
 const KALIPLAR = [
   ["tion", [[HAFIF, 130]]], ["ough", [[O, 120]]], ["igh", [[A, 90], [I, 60]]],
   ["ee", [[I, 130]]], ["ea", [[I, 130]]], ["ie", [[I, 120]]], ["ey", [[I, 120]]],
-  ["oo", [[U, 130]]], ["ou", [[O, 70], [U, 70]]], ["ow", [[O, 70], [U, 70]]], ["oa", [[O, 130]]],
+  ["oo", [[U, 110]]], ["ou", [[O, 80], [HAFIF, 60]]], ["ow", [[O, 80], [HAFIF, 60]]], ["oa", [[O, 130]]],
   ["oi", [[O, 80], [I, 60]]], ["oy", [[O, 80], [I, 60]]], ["ai", [[A, 70], [I, 60]]], ["ay", [[A, 70], [I, 60]]],
-  ["au", [[O, 120]]], ["aw", [[O, 120]]], ["ue", [[U, 120]]], ["ew", [[U, 120]]],
-  ["th", [[HAFIF, 80]]], ["sh", [[U, 50], [HAFIF, 50]]], ["ch", [[U, 50], [HAFIF, 50]]], ["ph", [[F, 90]]],
-  ["wh", [[U, 80]]], ["qu", [[HAFIF, 50], [U, 70]]], ["ck", [[HAFIF, 60]]], ["ng", [[HAFIF, 70]]],
+  ["au", [[O, 120]]], ["aw", [[O, 120]]], ["ue", [[U, 100]]], ["ew", [[U, 100]]],
+  ["th", [[HAFIF, 80]]], ["sh", [[HAFIF, 100]]], ["ch", [[HAFIF, 100]]], ["ph", [[F, 90]]],
+  ["wh", [[O, 70]]], ["qu", [[HAFIF, 50], [O, 70]]], ["ck", [[HAFIF, 60]]], ["ng", [[HAFIF, 70]]],
 ];
 /* Kısaltmalar harf harf okunur (AI, GM, U) */
 const HARF_ADI = {
@@ -30,7 +30,7 @@ const HARF_ADI = {
 };
 const SESLI = /[aeiouy]/;
 /* Sözcük sınırı hiç gelmezse ve tahmin bittiyse ses bitene kadar dönen ağız şekilleri */
-const GEVELE = [HAFIF, A, HAFIF, I, O, HAFIF, A, I];
+const GEVELE = [HAFIF, A, HAFIF, O, HAFIF, A, HAFIF, O];
 
 function kelimeSekilleri(ham) {
   if (/^[A-Z]{2,5}$/.test(ham) || (/^[A-Z]$/.test(ham) && ham !== "I" && ham !== "A")) {
@@ -50,16 +50,21 @@ function kelimeSekilleri(ham) {
     if (c === n && !SESLI.test(c)) { i += 1; continue; }
     switch (c) {
       case "a": out.push(w.length === 1 ? [HAFIF, 80] : [A, 110]); break;
-      case "e": if (!(i === w.length - 1 && w.length > 2 && !SESLI.test(w[i - 1]))) out.push([I, 95]); break;
-      case "i": out.push([I, 90]); break;
+      /* Geniş gülüş (I) ve öne büzülmüş dudak (U) görselleri abartılı: yalnızca uzun i (ee, ea, he, me) ve uzun u (oo, ue)
+         seslerinde açılır; kısa e (get, yes) açık, kısa i (it, this) hafif açık ağızla gösterilir */
+      case "e":
+        if (i === w.length - 1 && w.length > 2 && !SESLI.test(w[i - 1])) break;
+        out.push(i === w.length - 1 && w.length <= 3 ? [I, 95] : [A, 80]);
+        break;
+      case "i": out.push(n && !SESLI.test(n) && n2 === "e" && i + 2 === w.length - 1 ? [A, 90] : [HAFIF, 85]); break;
       case "o": out.push([O, 110]); break;
       case "u": out.push(n && !SESLI.test(n) && !SESLI.test(n2) ? [A, 90] : [U, 100]); break;
       case "y": {
         const tek = i > 0 && w.length <= 3 && !/[aeiou]/.test(w.slice(0, i));
-        if (i === 0) out.push([I, 60]); else if (tek) out.push([A, 90], [I, 60]); else out.push([I, 90]);
+        if (i === 0) out.push([HAFIF, 60]); else if (tek) out.push([A, 90], [I, 60]); else out.push([HAFIF, 90]);
         break;
       }
-      case "w": out.push([U, 75]); break;
+      case "w": out.push([O, 70]); break;
       case "m": case "b": case "p": out.push([KAPALI, 80]); break;
       case "f": case "v": out.push([F, 85]); break;
       case "h": out.push([HAFIF, 40]); break;
