@@ -26,7 +26,7 @@ import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
 import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, canliMetin, kisalmasin, dinlemeMetni, baglamKokleri, secenekSec, karneOzeti, farkliKelime, baglaclar,
   seviyeOnerisi, sonrakiKonuSec, sesliMetin, yedekYorum, saatYazi, kelimeGruplari, vurguParcalari } from "./motor.js";
 import { konusanKafa } from "./kafa.js";
-import { DeepgramTanima, deepgramDestekli } from "./deepgram.js";
+import { DeepgramTanima, deepgramDestekli, deepgramEksik } from "./deepgram.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 /* Lucide çizgi ikonları (ISC lisansı); kapat: Feather phone-off (MIT) */
@@ -92,6 +92,10 @@ function kur(kok) {
   let dgKapali = !deepgramDestekli();
   const mikVar = () => !dgKapali || !!Tanima;
   const dokunusSurer = () => !!(navigator.userActivation && navigator.userActivation.isActive);
+  /* Adreste ?tani varsa (cihazda deneme) durum satırının altında hangi ses tanımanın çalıştığı ve Deepgram'ın adımları ya da
+     hata nedeni yazar; yoksa hiçbir şey görünmez */
+  const TANI = new URLSearchParams(window.location.search).has("tani");
+  let dgSon = ""; /* Deepgram'ın son hata nedeni (yalnızca ?tani satırı için) */
   const sentez = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window ? window.speechSynthesis : null;
 
   let sesAcik = true;
@@ -324,16 +328,19 @@ function kur(kok) {
         h("p", { sinif: "yk-canli" }, h("span", { sinif: "yk-nokta", "aria-hidden": "true" }), h("span", {}, "Canlı"), saat),
         h("p", { sinif: "yk-adim" }, h("span", { sinif: "yk-seviye-cip", title: o.seviye.ad }, o.seviye.kod), adim)),
       noktalar);
-    const alt = h("div", { sinif: "yk-alt" }, durum, kontrol, karneDugme, klavye);
+    const tani = TANI ? h("p", { sinif: "yk-durum-satir" }) : null;
+    const alt = h("div", { sinif: "yk-alt" }, durum, tani, kontrol, karneDugme, klavye);
     const gorusme = h("div", { sinif: "yk-gorusme" }, ustCubuk,
       h("div", { sinif: "yk-konu-serit" }, konuIkonu("yk-serit-ikon"),
         h("p", {}, h("strong", {}, o.konu.tr || o.konu.ad), o.konu.tr ? h("span", { lang: "en" }, o.konu.ad) : null)),
       kare, kart, sen, alt);
     kok.append(gorusme);
     el = { gorusme, ustCubuk, alt, saat, adim, noktalar, kare, tepki, soru, basit, basitMetin, tr, trMetin, ipucu, ipucuMetin, ipucuDugme, sen, senMetin, gonderTaslak, durum,
-           yardim, yardimEtiket, mik, kapat, girdi, gonderDugme, yaz, klavyeDugme, klavye, karneDugme, kontrol, sesDugme, kafa };
+           yardim, yardimEtiket, mik, kapat, girdi, gonderDugme, yaz, klavyeDugme, klavye, karneDugme, kontrol, sesDugme, kafa, tani };
     if (!mikVar()) sesliCevapYok();
+    taniYaz(dgKapali ? `tarayıcının tanıyıcısı (Deepgram için eksik: ${deepgramEksik() || "-"})` : "Deepgram hazır");
   }
+  function taniYaz(m) { if (el.tani) el.tani.textContent = `Ses tanıma: ${m}`; }
   /* Bu tarayıcıda ses tanıma yok (ne Deepgram ne tarayıcının tanıyıcısı): mikrofon kapanır, yazarak cevap verilir */
   function sesliCevapYok() {
     el.mik.disabled = true;
@@ -574,6 +581,10 @@ function kur(kok) {
     sesiKes();
     let r;
     try { r = dgKapali ? new Tanima() : new DeepgramTanima(sesAnahtari); } catch { durumYaz("Mikrofon başlatılamadı. Yazarak cevap verebilirsin."); return; }
+    if (TANI) {
+      if (dgKapali) taniYaz(`tarayıcının tanıyıcısı dinliyor${dgSon ? ` · Deepgram: ${dgSon}` : ""}`);
+      else r.onbilgi = (m) => taniYaz(`Deepgram · ${m}`);
+    }
     const onceki = o.taslak; /* tarayıcı daha önce kestiyse kalan taslak: üstüne devam edilir */
     let kesin = [];
     let ara = ""; /* son olaydaki kesinleşmemiş parça: dinleme onu kesinleştirmeden biterse o da cevaba girer (motor.js dinlemeMetni) */
@@ -619,6 +630,7 @@ function kur(kok) {
          dokunuş hâlâ geçerliyse (tarayıcı tanıyıcıyı dokunuşsuz başlatmayabilir) kullanıcı yeniden dokunmadan onunla
          dinlenir. Yazı geldikten sonra koptuysa (kısa ağ kesintisi) taslak kalır, sonraki dokunuş Deepgram'ı yeniden dener. */
       if (hataKodu === "dg-yok" || hataKodu === "dg-hata") {
+        dgSon = r.neden || hataKodu;
         if (hataKodu === "dg-yok" || (Tanima && !r.yaziGeldi)) dgKapali = true;
         if (!mikVar()) { sesliCevapYok(); return; }
         if (Tanima && !r.yaziGeldi && !o.bitirIstendi && dokunusSurer()) { mikrofon(); return; }

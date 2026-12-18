@@ -377,7 +377,9 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   geçince biter. Anahtar yoksa ya da hiç yazı gelmeden bağlanılamazsa tarayıcının kendi tanıyıcısına geçilir (dokunuş
   sürüyorsa kullanıcı yeniden dokunmadan); yazı geldikten sonra koparsa taslak kalır, sonraki dokunuş Deepgram'ı yeniden
   dener. Deepgram'ın kesinleşen parçaları duraksamaya (speech_final, UtteranceEnd) kadar birleşir;
-  noktalamayı Deepgram koyar, duraksama sınırlarında `motor.js` kuralları sürer.
+  noktalamayı Deepgram koyar, duraksama sınırlarında `motor.js` kuralları sürer. Cihazda deneme için adrese `?tani`
+  eklenirse (`/ajan-gm/uygulama/?tani`) durum satırının altında hangi ses tanımanın çalıştığı ve Deepgram'ın adımları ya
+  da hata nedeni yazar (ör. "anahtar alınamadı (hata, Deepgram 403 FORBIDDEN)", "bağlantı açılamadı (kod 1006)").
 - **Sözünü kesmez:** konuşma sırasında düzeltme yok; analiz karnede gelir. Mikrofon, kullanıcı yeniden dokunana kadar
   dinler; tarayıcı dinlemeyi kendiliğinden keserse cevap gönderilmez, taslak kalır (devam edilir ya da Gönder'e basılır).
   Ekranda ne yazdıysa o gider: tarayıcı (özellikle telefonda) durdurulunca son cümleyi kesinleştirmezse o kesinleşmemiş

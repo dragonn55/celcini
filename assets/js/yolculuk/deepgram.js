@@ -11,7 +11,8 @@
    - stop(): mikrofon kapanır, Deepgram kalan sesi yazıya geçirip bağlantıyı kapatır (CloseStream), sonra onend. abort(): hemen.
    - Hata kodları: not-allowed, audio-capture (tarayıcınınkilerle aynı); dg-yok (sunucuda Deepgram anahtarı yok), dg-hata
      (bağlanılamadı ya da bağlantı koptu). yaziGeldi: bu dinlemede yazı geldi mi (gelmediyse yolculuk.js tarayıcının
-     tanıyıcısıyla yeniden dinler).
+     tanıyıcısıyla yeniden dinler). neden: hatanın okunur nedeni (adım ve kod); onbilgi: isteğe bağlı adım adım durum yazısı
+     (yolculuk.js'te adres ?tani ile açılır; cihazda deneme için).
    - Bir dinleme en fazla EN_UZUN_SN sürer; sayfa arka plana geçince biter (Deepgram dinlenen her dakikayı ücretlendirir). */
 const ADRES = "wss://api.deepgram.com/v1/listen";
 const HEDEF_HZ = 16000;
@@ -28,11 +29,17 @@ export function dinlemeAdresi(hz = HEDEF_HZ) {
   return `${ADRES}?${p}`;
 }
 
-export function deepgramDestekli() {
-  return typeof window !== "undefined" && window.isSecureContext === true && typeof window.WebSocket === "function"
-    && typeof window.AudioContext === "function" && typeof window.AudioWorkletNode === "function"
-    && !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function");
+/* Deepgram için tarayıcıda eksik olan (hepsi varsa boş) */
+export function deepgramEksik() {
+  if (typeof window === "undefined") return "tarayıcı";
+  if (!window.isSecureContext) return "güvenli bağlantı (https)";
+  if (!window.WebSocket) return "WebSocket";
+  if (!window.AudioContext) return "AudioContext";
+  if (!window.AudioWorkletNode) return "AudioWorklet";
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return "mikrofon erişimi (getUserMedia)";
+  return "";
 }
+export const deepgramDestekli = () => !deepgramEksik();
 
 /* Aynı duraksamanın içinde Deepgram yeni parçayı büyük harfle başlatabilir; önceki parça cümleyi bitirmediyse küçültülür
    ("I like watching" + "Comedy movies" → "comedy movies"). I, I'm ve TV gibi büyük harfle süren kelimeler kalır. */
@@ -72,6 +79,7 @@ function mikHatasi(e) {
   const ad = (e && e.name) || "";
   return ad === "NotAllowedError" || ad === "SecurityError" || ad === "PermissionDeniedError" ? "not-allowed" : "audio-capture";
 }
+const hataAdi = (e) => [(e && e.name) || "hata", e && e.message].filter(Boolean).join(": ").slice(0, 120);
 
 export class DeepgramTanima {
   /* anahtarAl: () => Promise<{ durum: "tamam", anahtar } | { durum: "ses-yok" } | { durum: "hata" }> */
@@ -84,7 +92,9 @@ export class DeepgramTanima {
     this.onresult = null;
     this.onerror = null;
     this.onend = null;
+    this.onbilgi = null; /* isteğe bağlı: adım adım durum yazısı (yolculuk.js ?tani) */
     this.yaziGeldi = false;
+    this.neden = "";     /* hata olduysa nedeni, okunur yazıyla (hangi adımda, hangi kod) */
     this._d = { kesin: [], parca: "", ara: "" };
     this._basladi = false;
     this._durdur = false;
@@ -106,7 +116,7 @@ export class DeepgramTanima {
     try {
       this._bag = new window.AudioContext();
       if (this._bag.state === "suspended") this._bag.resume().catch(() => {});
-    } catch { this._bitir("dg-hata"); return; }
+    } catch (e) { this._bitir("dg-hata", `ses bağlamı açılamadı (${hataAdi(e)})`); return; }
     document.addEventListener("visibilitychange", this._gizlenince);
     let mikSoz;
     try {
@@ -133,7 +143,7 @@ export class DeepgramTanima {
 
   async _kur(mikSoz, anahtarSoz) {
     let akim;
-    try { akim = await mikSoz; } catch (e) { this._bitir(mikHatasi(e)); return; }
+    try { akim = await mikSoz; } catch (e) { this._bitir(mikHatasi(e), `mikrofon açılamadı (${hataAdi(e)})`); return; }
     if (this._bitti || this._durdur) {
       for (const t of akim.getTracks()) t.stop();
       this._bitir("");
@@ -151,33 +161,43 @@ export class DeepgramTanima {
       this._kaynak.connect(this._isci);
       this._isci.connect(this._bag.destination); /* işçi sessizdir; bağlı olmazsa bazı tarayıcılar onu çalıştırmaz */
       if (this._bag.state === "suspended") this._bag.resume().catch(() => {});
-    } catch { this._bitir("dg-hata"); return; }
+    } catch (e) { this._bitir("dg-hata", `ses hattı kurulamadı (${hataAdi(e)})`); return; }
+    this._bilgi(`mikrofon açık (${Math.round(this._bag.sampleRate)} Hz), anahtar isteniyor`);
     this._zamanla(() => this.stop(), EN_UZUN_SN * 1000);
-    const baglanti = this._zamanla(() => this._bitir("dg-hata"), BAGLANTI_MS);
+    const baglanti = this._zamanla(() => this._bitir("dg-hata", this._ws ? "bağlantı zaman aşımı" : "anahtar zaman aşımı"), BAGLANTI_MS);
     let c = null;
     try { c = await anahtarSoz; } catch { c = null; }
     if (this._bitti) return;
     if (!c || c.durum !== "tamam" || typeof c.anahtar !== "string" || !c.anahtar) {
-      this._bitir(c && c.durum === "ses-yok" ? "dg-yok" : "dg-hata");
+      if (c && c.durum === "ses-yok") this._bitir("dg-yok", "sunucuda Deepgram anahtarı yok");
+      else this._bitir("dg-hata", `anahtar alınamadı (${c ? [c.durum, c.neden].filter(Boolean).join(", ") : "yanıt yok"})`);
       return;
     }
     if (this._durdur && !this._bekleyen.length) { this._bitir(""); return; }
+    this._bilgi("anahtar alındı, bağlanıyor");
     let ws;
-    try { ws = new window.WebSocket(dinlemeAdresi(hz), ["bearer", c.anahtar]); } catch { this._bitir("dg-hata"); return; }
+    try { ws = new window.WebSocket(dinlemeAdresi(hz), ["bearer", c.anahtar]); } catch (e) { this._bitir("dg-hata", `bağlantı kurulamadı (${hataAdi(e)})`); return; }
     this._ws = ws;
     ws.binaryType = "arraybuffer";
     let acildi = false;
     ws.onopen = () => {
       acildi = true;
       window.clearTimeout(baglanti);
+      this._bilgi("bağlandı, dinliyor");
       for (const p of this._bekleyen) ws.send(p);
       this._bekleyen = [];
       if (this._durdur) this._kapat();
     };
     ws.onmessage = (e) => this._mesaj(e.data);
     ws.onerror = () => { /* ardından onclose gelir */ };
-    /* Bitirdim'den (CloseStream) sonra kapanış olağandır; öncesinde ya da hiç açılmadan kapanırsa bağlantı kurulamadı/koptu */
-    ws.onclose = () => this._bitir(acildi && this._durdur ? "" : "dg-hata");
+    /* Bitirdim'den (CloseStream) sonra kapanış olağandır; öncesinde ya da hiç açılmadan kapanırsa bağlantı kurulamadı/koptu.
+       Tarayıcı el sıkışmadaki HTTP hatasını göstermez: açılmadan kapanınca kod çoğunlukla 1006'dır. */
+    ws.onclose = (e) => this._bitir(acildi && this._durdur ? "" : "dg-hata",
+      `bağlantı ${acildi ? "koptu" : "açılamadı"} (kod ${e && e.code}${e && e.reason ? `, ${e.reason}` : ""})`);
+  }
+
+  _bilgi(m) {
+    if (this.onbilgi) { try { this.onbilgi(m); } catch { /* yalnızca bilgi */ } }
   }
 
   _ses(parca) {
@@ -199,7 +219,7 @@ export class DeepgramTanima {
     const yeni = sonucIsle(this._d, v);
     if (yeni === this._d) return;
     this._d = yeni;
-    if (yeni.kesin.length || yeni.parca || yeni.ara) this.yaziGeldi = true;
+    if (!this.yaziGeldi && (yeni.kesin.length || yeni.parca || yeni.ara)) { this.yaziGeldi = true; this._bilgi("yazı geliyor"); }
     this._bildir();
   }
 
@@ -224,9 +244,11 @@ export class DeepgramTanima {
   }
 
   /* Tek çıkış: zamanlayıcılar, mikrofon ve bağlantı kapanır; süren parça kesinleşir; onerror (varsa) ve onend sonra gelir */
-  _bitir(kod) {
+  _bitir(kod, neden = "") {
     if (this._bitti) return;
     this._bitti = true;
+    if (kod) this.neden = neden || kod;
+    this._bilgi(kod ? this.neden : "dinleme bitti");
     for (const z of this._zaman) window.clearTimeout(z);
     this._zaman = [];
     if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this._gizlenince);

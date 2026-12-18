@@ -4,6 +4,7 @@
    GET  /api/yolculuk/                                  → { acik, ses }  (Claude ve Deepgram anahtarları tanımlı mı)
    POST /api/yolculuk/ { tur: "ses" }  → { durum: "tamam", anahtar, sure }  mikrofon için Deepgram geçici anahtarı (sure sn)
         → { durum: "ses-yok" }  DEEPGRAM_API_KEY yok; arayüz tarayıcının kendi ses tanımasını kullanır
+        → { durum: "hata", neden }  Deepgram anahtar vermedi; neden yalnızca durum ve hata kodu ("Deepgram 403 FORBIDDEN")
         Tarayıcı sesi doğrudan Deepgram'a (wss://api.deepgram.com) gönderir; ses ve yazısı bu işlevden geçmez. Asıl anahtar
         sunucuda kalır; tarayıcı yalnızca SES_ANAHTAR_SN geçerli geçici anahtar alır (Deepgram /v1/auth/grant; yalnızca
         bağlantı kurulurken gerekir, açık bağlantı sürer). Yanıtta yalnızca geçici anahtar olur; hiçbir anahtar günlüğe yazılmaz.
@@ -473,15 +474,20 @@ async function sesAnahtari() {
       body: JSON.stringify({ ttl_seconds: SES_ANAHTAR_SN }),
       signal: AbortSignal.timeout(8000),
     });
-    const v = y.ok ? await y.json() : null;
-    if (v && typeof v.access_token === "string" && v.access_token) {
+    const v = await y.json().catch(() => null);
+    if (y.ok && v && typeof v.access_token === "string" && v.access_token) {
       return { durum: "tamam", anahtar: v.access_token, sure: Number(v.expires_in) || SES_ANAHTAR_SN };
     }
-    console.warn(`Ajan GM Soru Yolculuğu: ses anahtarı alınamadı (Deepgram ${y.status}).`);
+    /* Neden: Deepgram'ın durum kodu ve hata kodu (FORBIDDEN gibi); anahtar ve gövdenin geri kalanı yazılmaz */
+    const kod = v && typeof v.err_code === "string" ? ` ${v.err_code.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40)}` : "";
+    const neden = y.ok ? "Deepgram yanıtında anahtar yok" : `Deepgram ${y.status}${kod}`;
+    console.warn(`Ajan GM Soru Yolculuğu: ses anahtarı alınamadı (${neden}).`);
+    return { durum: "hata", neden };
   } catch (e) {
-    console.warn(`Ajan GM Soru Yolculuğu: ses anahtarı alınamadı (${(e && e.name) || "Hata"}).`);
+    const neden = (e && e.name) || "Hata";
+    console.warn(`Ajan GM Soru Yolculuğu: ses anahtarı alınamadı (${neden}).`);
+    return { durum: "hata", neden };
   }
-  return { durum: "hata" };
 }
 
 /* ---------- işlev ---------- */

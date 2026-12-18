@@ -181,13 +181,14 @@ dogrula(sesIstegi.url === "https://api.deepgram.com/v1/auth/grant" && sesIstegi.
 const sesUyarisi = uyarilar.length;
 siradaki = () => new Response(JSON.stringify({ err_code: "FORBIDDEN" }), { status: 403 });
 r = await cagir("POST", { tur: "ses" });
-dogrula(r.govde.durum === "hata" && uyarilar.length === sesUyarisi + 1 && uyarilar.at(-1).includes("403"),
-  `ses anahtarı: Deepgram reddederse 'hata', günlüğe durum kodu yazılmalı: ${uyarilar.at(-1)}`);
+dogrula(r.govde.durum === "hata" && r.govde.neden === "Deepgram 403 FORBIDDEN" && uyarilar.length === sesUyarisi + 1 && uyarilar.at(-1).includes("Deepgram 403 FORBIDDEN"),
+  `ses anahtarı: Deepgram reddederse 'hata' ve nedeni (durum ve hata kodu) yanıta ve günlüğe yazılmalı: ${JSON.stringify(r.govde)} ${uyarilar.at(-1)}`);
 siradaki = () => { throw new TypeError("fetch failed"); };
 const sesAgHatasi = await cagir("POST", { tur: "ses" });
 siradaki = () => new Response("{}", { status: 200 });
 r = await cagir("POST", { tur: "ses" });
-dogrula(sesAgHatasi.govde.durum === "hata" && r.govde.durum === "hata" && !uyarilar.join(" ").includes("dg-test-asil"),
+dogrula(sesAgHatasi.govde.durum === "hata" && sesAgHatasi.govde.neden === "TypeError" && r.govde.durum === "hata" && r.govde.neden === "Deepgram yanıtında anahtar yok"
+  && !uyarilar.join(" ").includes("dg-test-asil") && !JSON.stringify([sesAgHatasi.govde, r.govde]).includes("dg-test-asil"),
   "ses anahtarı: ağ hatasında ve geçici anahtarsız yanıtta 'hata'; asıl anahtar hiçbir günlükte yok");
 env("DEEPGRAM_API_KEY", undefined);
 
@@ -744,10 +745,12 @@ dogrula(ykJs.includes("r.maxAlternatives = 5;") && ykJs.includes("const baglam =
   "mikrofon: kesin sonuçta 5 seçenek istenir, soruya ve önceki cevaplara en uyan alınır");
 /* Deepgram (deepgram.js, ses-isci.js): önce Deepgram, ulaşılamazsa tarayıcının tanıyıcısı; adres, sonuçların duraksamaya göre
    birleşmesi ve sesin 16 kHz PCM'e inişi */
-dogrula(ykJs.includes('import { DeepgramTanima, deepgramDestekli } from "./deepgram.js";') && ykJs.includes("r = dgKapali ? new Tanima() : new DeepgramTanima(sesAnahtari);")
+dogrula(ykJs.includes('import { DeepgramTanima, deepgramDestekli, deepgramEksik } from "./deepgram.js";') && ykJs.includes("r = dgKapali ? new Tanima() : new DeepgramTanima(sesAnahtari);")
   && ykJs.includes('const sesAnahtari = () => istek({ tur: "ses" }, 8000);') && ykJs.includes('if (hataKodu === "dg-yok" || (Tanima && !r.yaziGeldi)) dgKapali = true;')
   && ykJs.includes("if (Tanima && !r.yaziGeldi && !o.bitirIstendi && dokunusSurer()) { mikrofon(); return; }")
-  && ykJs.includes("disabled: !mikVar(), on: { click: mikrofon }") && ykJs.includes("(x === el.mik && !mikVar())") && ykJs.includes("if (!mikVar()) sesliCevapYok();"),
+  && ykJs.includes("disabled: !mikVar(), on: { click: mikrofon }") && ykJs.includes("(x === el.mik && !mikVar())") && ykJs.includes("if (!mikVar()) sesliCevapYok();")
+  && ykJs.includes('const TANI = new URLSearchParams(window.location.search).has("tani");') && ykJs.includes("const tani = TANI ? h(\"p\", { sinif: \"yk-durum-satir\" }) : null;")
+  && ykJs.includes("dgSon = r.neden || hataKodu;") && ykJs.includes("else r.onbilgi = (m) => taniYaz(`Deepgram · ${m}`);"),
   "mikrofon: önce Deepgram; anahtar yoksa ya da yazı gelmeden bağlanılamazsa tarayıcının tanıyıcısı (dokunuş sürüyorsa kendiliğinden); yazıdan sonra kopunca Deepgram yeniden denenir; düğme ikisinden biri varsa açık");
 const dgJs = oku("assets/js/yolculuk/deepgram.js");
 const isciJs = oku("assets/js/yolculuk/ses-isci.js");
