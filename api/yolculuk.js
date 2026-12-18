@@ -342,7 +342,6 @@ function karneYaniti(y, veri, cevaplar, yardimli = [], konuId = "") {
     /* Arayüz çıplak kart numarası yerine kartın kendi notunu gösterir (ör. "✗ I am agree → ✓ I agree") */
     const k = o.kart ? veri.kartlar.find((x) => x.no === o.kart) : null;
     return { ...o, kartNot: k && typeof k.b === "string" ? k.b : "" };
-
   }).filter((o) => {
     const n = normal(o.sen);
     if (!n || !o.daha_iyi || n === normal(o.daha_iyi) || gorulen.has(n) || !gecer(benim, n)) return false;

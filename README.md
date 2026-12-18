@@ -414,8 +414,8 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   seviye önerisi), Düzeltmeler ("Daha doğal söyle") ve Kelimeler. Analiz gelince sekmenin köşesinde öneri ve kelime sayısı
   (rozet yer kaplamaz; 320 px'lik ekranda da çubuk tek satır); ekran okuyucu sayıyı düğmenin adından okur ("Düzeltmeler,
   3 öneri"). Sekme çubuğu kayarken kartın üstünde kalır; başka sekmeye geçince sayfa yeni panelin başına döner. Klavye: oklar,
-  Home, End (WAI-ARIA sekme düzeni: tablist, tab, tabpanel). PDF, paylaş ve yeni konu düğmeleri her sekmenin altında.
-  Tarayıcının Yazdır menüsünde sekme çubuğu gizlenir, bütün bölümler basılır.
+  Home, End (WAI-ARIA sekme düzeni: tablist, tab, tabpanel). "PDF olarak indir" ve "Yeni konu" düğmeleri her sekmenin
+  altında; PDF bütün bölümleri içerir.
 - **Kelimeler:** kullanıcının bilmediği kelime ve terimler, geçtikleri soruya göre gruplu; soruda altı çizili. Önce "Anlamadım"
   denen sorulardakiler (cevaplanmamış olsa da; etiketli): `api/yolculuk.js` bu soruların aday kelimelerini (zamir, yardımcı
   fiil, edat gibi işlev kelimeleri dışındakiler) isteme kendisi ekler ve yapay zekadan çok temel olanlar dışında hepsini
