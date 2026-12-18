@@ -14,6 +14,8 @@ import { fileURLToPath } from "node:url";
 import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, dinlemeMetni, cumleKur, canliMetin, kisalmasin, baglamKokleri, secenekSec, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi, sonrakiKonuSec, sesliMetin,
   yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari, kelimeAgzi, metinAgzi, konumdakiKelime } from "../assets/js/yolculuk/motor.js";
 import { belgeTanimi, pdfMetin, vurguRengi, beyazKontrast } from "../assets/js/yolculuk/karne-pdf.js";
+import { dinlemeAdresi, sonucIsle, sonucListesi } from "../assets/js/yolculuk/deepgram.js";
+import vm from "node:vm";
 
 const require = createRequire(import.meta.url);
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -93,6 +95,10 @@ dogrula(vercel.rewrites.some((r) => r.source === "/api/yolculuk/" && r.destinati
 const baslik = vercel.headers.find((x) => x.source === "/ajan-gm/(.*)")?.headers || [];
 dogrula(new RegExp("^/ajan-gm/(.*)$".replace("(.*)", ".*")).test("/ajan-gm/uygulama/"), "/ajan-gm/(.*) başlık kuralı uygulamayı kapsamalı");
 dogrula(baslik.some((x) => x.key === "Permissions-Policy" && x.value.includes("microphone=(self)")), "uygulamada mikrofon açık olmalı");
+const uygulamaCsp = baslik.find((x) => x.key === "Content-Security-Policy")?.value || "";
+const genelCsp = vercel.headers.find((x) => x.source === "/((?!ajan-gm/).*)")?.headers.find((x) => x.key === "Content-Security-Policy")?.value || "";
+dogrula(uygulamaCsp.includes("connect-src 'self' wss://api.deepgram.com;") && genelCsp.includes("connect-src 'self';") && !genelCsp.includes("deepgram"),
+  "CSP: Deepgram bağlantısı yalnızca /ajan-gm/ altında açık (connect-src wss://api.deepgram.com)");
 dogrula(baslik.some((x) => x.key === "X-Robots-Tag" && x.value.includes("noindex")), "uygulama X-Robots-Tag noindex almalı");
 
 /* ---------- işlev ---------- */
@@ -108,7 +114,7 @@ async function cagir(method, body, headers = SITE) {
 const cagrilar = [];
 let siradaki = () => { throw new Error("beklenmeyen ağ isteği"); };
 globalThis.fetch = async (url, init = {}) => {
-  cagrilar.push({ url: String(url), govde: init.body ? JSON.parse(init.body) : null });
+  cagrilar.push({ url: String(url), govde: init.body ? JSON.parse(init.body) : null, basliklar: init.headers || {} });
   return siradaki();
 };
 const mesaj = (metin, stop = "end_turn") => () => new Response(JSON.stringify({
@@ -120,7 +126,7 @@ const env = (ad, deger) => { if (deger === undefined) delete process.env[ad]; el
 const uyarilar = [];
 console.warn = (...a) => { uyarilar.push(a.join(" ")); };
 
-for (const ad of ["INGILIZCE_KOD_HASHLERI", "ANTHROPIC_API_KEY", "INGILIZCE_MODEL", "AJAN_GM_MODEL", "ERISIM_KOD_HASHLERI"]) env(ad, undefined);
+for (const ad of ["INGILIZCE_KOD_HASHLERI", "ANTHROPIC_API_KEY", "INGILIZCE_MODEL", "AJAN_GM_MODEL", "ERISIM_KOD_HASHLERI", "DEEPGRAM_API_KEY"]) env(ad, undefined);
 
 let r = await cagir("GET", undefined, {});
 dogrula(r.govde && r.govde.acik === false, "GET: anahtar yokken acik false olmalı");
@@ -152,6 +158,38 @@ dogrula(r.govde.durum === "yapay-zeka-yok" && cagrilar.length === 0, "anahtar yo
 env("ANTHROPIC_API_KEY", "sk-test");
 r = await cagir("GET", undefined, {});
 dogrula(r.govde && r.govde.acik === true, "GET: anahtar varken acik true olmalı (kod gerekmez)");
+
+/* Ses tanıma: Deepgram geçici anahtarı. Anahtar yoksa ağa çıkılmaz; varsa yalnızca geçici anahtar döner, asıl anahtar yanıta
+   ve günlüğe girmez; kaynak freni burada da geçerli */
+dogrula(r.govde.ses === false, "GET: Deepgram anahtarı yokken ses false olmalı");
+const sesOncesi = cagrilar.length;
+r = await cagir("POST", { tur: "ses" });
+dogrula(r.statusCode === 200 && r.govde.durum === "ses-yok" && cagrilar.length === sesOncesi, "Deepgram anahtarı yokken 'ses-yok' dönmeli, ağa çıkmamalı");
+env("DEEPGRAM_API_KEY", "dg-test-asil-anahtar");
+r = await cagir("GET", undefined, {});
+dogrula(r.govde.ses === true && r.govde.acik === true && !JSON.stringify(r.govde).includes("dg-test-asil"), "GET: Deepgram anahtarı varken ses true olmalı (anahtarın kendisi dönmez)");
+r = await cagir("POST", { tur: "ses" }, { "x-forwarded-for": "198.51.100.11" });
+dogrula(r.statusCode === 403 && cagrilar.length === sesOncesi, "ses anahtarı: Origin'siz istek 403 olmalı, ağa çıkmamalı");
+siradaki = () => new Response(JSON.stringify({ access_token: "dg-gecici-jwt", expires_in: 30 }), { status: 200, headers: { "content-type": "application/json" } });
+r = await cagir("POST", { tur: "ses" });
+const sesIstegi = cagrilar.at(-1);
+dogrula(r.govde.durum === "tamam" && r.govde.anahtar === "dg-gecici-jwt" && r.govde.sure === 30 && !JSON.stringify(r.govde).includes("dg-test-asil"),
+  `ses anahtarı: yalnızca geçici anahtar dönmeli: ${JSON.stringify(r.govde)}`);
+dogrula(sesIstegi.url === "https://api.deepgram.com/v1/auth/grant" && sesIstegi.govde && sesIstegi.govde.ttl_seconds === 30
+  && new Headers(sesIstegi.basliklar).get("authorization") === "Token dg-test-asil-anahtar",
+  "ses anahtarı: Deepgram /v1/auth/grant'tan asıl anahtarla, 30 sn ömürlü istenmeli");
+const sesUyarisi = uyarilar.length;
+siradaki = () => new Response(JSON.stringify({ err_code: "FORBIDDEN" }), { status: 403 });
+r = await cagir("POST", { tur: "ses" });
+dogrula(r.govde.durum === "hata" && uyarilar.length === sesUyarisi + 1 && uyarilar.at(-1).includes("403"),
+  `ses anahtarı: Deepgram reddederse 'hata', günlüğe durum kodu yazılmalı: ${uyarilar.at(-1)}`);
+siradaki = () => { throw new TypeError("fetch failed"); };
+const sesAgHatasi = await cagir("POST", { tur: "ses" });
+siradaki = () => new Response("{}", { status: 200 });
+r = await cagir("POST", { tur: "ses" });
+dogrula(sesAgHatasi.govde.durum === "hata" && r.govde.durum === "hata" && !uyarilar.join(" ").includes("dg-test-asil"),
+  "ses anahtarı: ağ hatasında ve geçici anahtarsız yanıtta 'hata'; asıl anahtar hiçbir günlükte yok");
+env("DEEPGRAM_API_KEY", undefined);
 
 const cevapYaniti = JSON.stringify({ yardim: false, tepki: "Freedom is a great reason.",
   soru: "What is the best solo trip you have ever taken?", basit: "What was your best trip alone?", tr: "Bugüne kadarki en iyi yalnız seyahatin hangisiydi?",
@@ -704,6 +742,56 @@ dogrula(ykJs.includes("const BITIS_PAYI = 700;") && /if \(o\.bitirIstendi\) \{ w
 dogrula(ykJs.includes("r.maxAlternatives = 5;") && ykJs.includes("const baglam = baglamKokleri([o.soru.en, o.soru.basit, o.soru.ipucu, o.konu.ad, ...o.gecmis.map((g) => g.cevap)]);")
   && ykJs.includes("if (s.isFinal) parcalar.push(secenekSec(Array.from({ length: s.length }, (_, j) => s[j] && s[j].transcript), baglam));"),
   "mikrofon: kesin sonuçta 5 seçenek istenir, soruya ve önceki cevaplara en uyan alınır");
+/* Deepgram (deepgram.js, ses-isci.js): önce Deepgram, ulaşılamazsa tarayıcının tanıyıcısı; adres, sonuçların duraksamaya göre
+   birleşmesi ve sesin 16 kHz PCM'e inişi */
+dogrula(ykJs.includes('import { DeepgramTanima, deepgramDestekli } from "./deepgram.js";') && ykJs.includes("r = dgKapali ? new Tanima() : new DeepgramTanima(sesAnahtari);")
+  && ykJs.includes('const sesAnahtari = () => istek({ tur: "ses" }, 8000);') && ykJs.includes('if (hataKodu === "dg-yok" || Tanima) dgKapali = true;')
+  && ykJs.includes("if (Tanima && !r.yaziGeldi && !o.bitirIstendi && dokunusSurer()) { mikrofon(); return; }")
+  && ykJs.includes("disabled: !mikVar(), on: { click: mikrofon }") && ykJs.includes("(x === el.mik && !mikVar())") && ykJs.includes("if (!mikVar()) sesliCevapYok();"),
+  "mikrofon: önce Deepgram; anahtar yoksa ya da bağlanılamazsa tarayıcının tanıyıcısı (yazı gelmeden olduysa kendiliğinden); düğme ikisinden biri varsa açık");
+const dgJs = oku("assets/js/yolculuk/deepgram.js");
+const isciJs = oku("assets/js/yolculuk/ses-isci.js");
+dogrula(dgJs.includes('new window.WebSocket(dinlemeAdresi(hz), ["bearer", c.anahtar])') && dgJs.includes('JSON.stringify({ type: "CloseStream" })')
+  && dgJs.includes("const EN_UZUN_SN = 120;") && dgJs.includes('document.addEventListener("visibilitychange", this._gizlenince);')
+  && dgJs.includes('new window.AudioWorkletNode(this._bag, "ses-isci"') && dgJs.includes('new URL("./ses-isci.js", import.meta.url)')
+  && isciJs.includes('registerProcessor("ses-isci", SesIsci);'),
+  "deepgram.js: geçici anahtar alt protokolde (adreste değil), Bitirdim'de CloseStream, en fazla 2 dk, arka planda durur; işçinin adı ve yolu tutarlı");
+const dgAdres = new URL(dinlemeAdresi(16000));
+const dgP = dgAdres.searchParams;
+dogrula(dgAdres.origin === "wss://api.deepgram.com" && dgAdres.pathname === "/v1/listen" && dgP.get("model") === "nova-3" && dgP.get("language") === "en"
+  && dgP.get("encoding") === "linear16" && dgP.get("sample_rate") === "16000" && dgP.get("channels") === "1" && dgP.get("interim_results") === "true"
+  && dgP.get("mip_opt_out") === "true" && ["keyterm", "keywords", "redact", "diarize", "detect_entities", "token", "access_token"].every((x) => !dgP.has(x)),
+  `Deepgram adresi: nova-3, İngilizce, 16 kHz PCM, canlı ara sonuç, mip_opt_out; ek ücretli özellik ve anahtar yok: ${dgAdres}`);
+const dgSonuc = (transcript, is_final = false, speech_final = false) => ({ type: "Results", is_final, speech_final, channel: { alternatives: [{ transcript }] } });
+let dgd = { kesin: [], parca: "", ara: "" };
+const dgAdim = (v) => { dgd = sonucIsle(dgd, v); return sonucListesi(dgd).map((s) => `${s.isFinal ? "K" : "A"}:${s[0].transcript}`).join(" | "); };
+dogrula(dgAdim(dgSonuc("I like")) === "A:I like" && dgAdim(dgSonuc("I like watching", true)) === "A:I like watching"
+  && dgAdim(dgSonuc("Comedy")) === "A:I like watching comedy" && dgAdim(dgSonuc("Comedy movies.", true, true)) === "K:I like watching comedy movies."
+  && dgAdim({ type: "Metadata" }) === "K:I like watching comedy movies." && dgAdim(dgSonuc("")) === "K:I like watching comedy movies."
+  && dgAdim(dgSonuc("Because they are funny.", true)) === "K:I like watching comedy movies. | A:Because they are funny."
+  && dgAdim({ type: "UtteranceEnd" }) === "K:I like watching comedy movies. | K:Because they are funny." && dgAdim(dgSonuc("And")) === "K:I like watching comedy movies. | K:Because they are funny. | A:And",
+  "Deepgram sonuçları: kesinleşen parçalar duraksamaya (speech_final, UtteranceEnd) kadar birleşir; süren cümle kesinleşmemiş; boş ve başka mesaj değiştirmez");
+const dgSecilen = sonucListesi(dgd).filter((s) => s.isFinal).map((s) => secenekSec(Array.from({ length: s.length }, (_, j) => s[j] && s[j].transcript), new Set()));
+dogrula(dinlemeMetni("", dgSecilen, "") === "I like watching comedy movies because they are funny." && sonucIsle(dgd, null) === dgd && sonucIsle(dgd, dgSonuc("And")) === dgd,
+  "Deepgram sonuçları motor.js'te noktalanır (devam sözü noktayı kaldırır); değişmeyen mesaj aynı durumu döndürür");
+let dgI = { kesin: [], parca: "", ara: "" };
+for (const v of [dgSonuc("I think", true), dgSonuc("I watch", true), dgSonuc("TV shows.", true), dgSonuc("Then I sleep.", true, true)]) dgI = sonucIsle(dgI, v);
+dogrula(dgI.kesin.join() === "I think I watch TV shows. Then I sleep.", `Deepgram parçaları: tek başına I ve TV küçülmez, cümle bitince yeni parça büyük kalır: ${dgI.kesin.join()}`);
+/* Ses işçisi: 48 kHz ve 44,1 kHz mikrofon 16 kHz'e iner, 100 ms'lik (1600 örnek) parçalar gelir, 440 Hz ses gücünü korur */
+const isciDene = (hz) => {
+  let Sinif = null;
+  const mesajlar = [];
+  vm.runInNewContext(isciJs, { sampleRate: hz, registerProcessor: (ad, s) => { Sinif = s; },
+    AudioWorkletProcessor: class { constructor() { this.port = { postMessage: (b) => mesajlar.push(new Int16Array(b)) }; } } });
+  const isci = new Sinif({ processorOptions: { hedef: 16000 } });
+  for (let n = 0; n < hz; n += 128) isci.process([[Float32Array.from({ length: 128 }, (_, i) => 0.5 * Math.sin((2 * Math.PI * 440 * (n + i)) / hz))]]);
+  const tepe = Math.max(...mesajlar.flatMap((m) => [...m].map(Math.abs)));
+  return { parca: mesajlar.length, boy: new Set(mesajlar.map((m) => m.length)), tepe };
+};
+for (const hz of [48000, 44100]) {
+  const s = isciDene(hz);
+  dogrula(s.parca === 10 && s.boy.size === 1 && s.boy.has(1600) && s.tepe > 15500 && s.tepe < 16500, `ses işçisi ${hz} Hz: 1 sn → 10 × 1600 örnek, tepe ≈ 16384: ${s.parca}, ${[...s.boy]}, ${s.tepe}`);
+}
 dogrula(/\.yk-sekmeler \{\s*position: sticky; top: 0;/.test(ykCss) && /\.yk-sekme-sayi \{\s*position: absolute;/.test(ykCss) && ykCss.includes(".yk-karne-panel[hidden] { display: none; }")
   && !/@media print/.test(ykCss),
   "karne sekmeleri: çubuk yapışık, sayı rozeti yer kaplamaz; yazdırma stili yok (PDF ayrı dosya)");
@@ -712,4 +800,4 @@ if (hatalar) {
   console.error(`\n✗ yolculuk-test: ${hatalar} hata`);
   process.exit(1);
 }
-console.log(`✓ yolculuk-test: ${denetim} denetim geçti (5 seviyeli veri, gizli sayfa, sızıntı, kaynak ve IP freni, seviye ve uyum, ipucu, yardım, son basamak, sınırlar, seviyeli karne, kelimeler, motor, PDF tanımı, konu rengi, ağız, takip sorusu).`);
+console.log(`✓ yolculuk-test: ${denetim} denetim geçti (5 seviyeli veri, gizli sayfa, sızıntı, kaynak ve IP freni, seviye ve uyum, ipucu, yardım, son basamak, sınırlar, seviyeli karne, kelimeler, motor, PDF tanımı, konu rengi, ağız, takip sorusu, Deepgram ses tanıma).`);

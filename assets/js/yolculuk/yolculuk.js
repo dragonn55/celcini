@@ -9,8 +9,9 @@
    - Ajan GM her soruyu sesli sorar (speechSynthesis). Konuşma sırasında düzeltme yok; analiz karnede gelir.
    - Görüşme karesinde konuşan kafa (kafa.js; yollar kökün data-kafa alanında): Ajan GM konuşurken ağzı söylediğine göre oynar.
      data-kafa yoksa durağan portre gösterilir. İyi cevaptan sonra bir an sevinir.
-   - Mikrofon: dokun, konuş, bitirince yeniden dokun. Tarayıcı dinlemeyi kendiliğinden keserse cevap gönderilmez, taslak
-     kalır; sen devam edersin ya da Gönder'e basarsın. Düşünmek için durunca sözün kesilmez.
+   - Mikrofon: dokun, konuş, bitirince yeniden dokun. Ses tanıma Deepgram'la (./deepgram.js; konuşurken yazı akar); Deepgram'a
+     ulaşılamazsa tarayıcının kendi tanıyıcısıyla. Dinleme kendiliğinden biterse cevap gönderilmez, taslak kalır; sen devam
+     edersin ya da Gönder'e basarsın. Düşünmek için durunca sözün kesilmez.
    - "Anlamadım": ilk dokunuş soruyu daha basit İngilizceyle yavaşça yeniden sorar, ikincisi Türkçesini ve cevaba başlama
      kalıbını ("Şöyle başlayabilirsin") gösterir. Sesle "Can you repeat that?" demek de aynı yardımı açar (api/yolculuk.js
      yardım isteğini tanır).
@@ -25,6 +26,7 @@ import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
 import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, canliMetin, kisalmasin, dinlemeMetni, baglamKokleri, secenekSec, karneOzeti, farkliKelime, baglaclar,
   seviyeOnerisi, sonrakiKonuSec, sesliMetin, yedekYorum, saatYazi, kelimeGruplari, vurguParcalari } from "./motor.js";
 import { konusanKafa } from "./kafa.js";
+import { DeepgramTanima, deepgramDestekli } from "./deepgram.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 /* Lucide çizgi ikonları (ISC lisansı); kapat: Feather phone-off (MIT) */
@@ -85,6 +87,11 @@ function kur(kok) {
   const seviyeDugmeleri = [...document.querySelectorAll("[data-yk-seviye]")];
   const SEVIYELER = seviyeDugmeleri.map((d) => ({ kod: d.dataset.ykSeviye, ad: d.dataset.ad || "", kisa: Number(d.dataset.kisa) || 0, rahat: Number(d.dataset.rahat) || 0 }));
   const Tanima = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  /* Ses tanıma önce Deepgram'la; sunucuda anahtarı yoksa ya da bağlanılamazsa bu sayfada tarayıcının tanıyıcısına (Tanima)
+     geçilir. Tarayıcının tanıyıcısı yoksa Deepgram yalnızca anahtar yokken bırakılır (bağlantı hatasında yeniden denenir). */
+  let dgKapali = !deepgramDestekli();
+  const mikVar = () => !dgKapali || !!Tanima;
+  const dokunusSurer = () => !!(navigator.userActivation && navigator.userActivation.isActive);
   const sentez = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window ? window.speechSynthesis : null;
 
   let sesAcik = true;
@@ -92,7 +99,7 @@ function kur(kok) {
   let seviye = null;    /* seçilen seviye: { kod, ad, kisa, rahat } (yalnızca bellekte) */
   let o = null;         /* oturum: { konu, seviye, baslangic, basamak, soru, yardim, gecmis (takip cevabında takip: true), yardimli, takip (sorulan takip sayısı), takipte (şimdiki soru takip sorusu), taslak, canli, bekliyor, son, bitti, saat, ozet, karne, kelimeler, analizde (karneIstekte || kelimeIstekte),
                            tarih, surum (karne içeriği her değiştiğinde artar), pdf: { surum, url, ad, veri }, pdfSoz } */
-  let dinleyici = null; /* çalışan SpeechRecognition */
+  let dinleyici = null; /* çalışan tanıyıcı (DeepgramTanima ya da tarayıcının SpeechRecognition'ı) */
   let el = {};          /* ekrandaki elemanlar */
 
   /* ---------- ses ---------- */
@@ -168,9 +175,9 @@ function kur(kok) {
   }
 
   /* Ağ askıda kalırsa 65 sn'de vazgeçilir (sunucu en geç 60 sn'de yanıtlar): yükleniyor yazısı yerine "Tekrar dene" çıkar */
-  async function istek(veri) {
+  async function istek(veri, sure = 65000) {
     try {
-      const signal = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(65000) : undefined;
+      const signal = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(sure) : undefined;
       const y = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(veri), signal });
       if (y.status === 429) return { durum: "sinir" };
       if (!y.ok) return { durum: "hata" };
@@ -179,6 +186,8 @@ function kur(kok) {
       return { durum: "hata" };
     }
   }
+  /* Deepgram geçici anahtarı (deepgram.js her dinlemede ister); gecikirse tarayıcının tanıyıcısına geçilir */
+  const sesAnahtari = () => istek({ tur: "ses" }, 8000);
 
   function portre(sinif) {
     return h("picture", { sinif: `yk-portre ${sinif}` },
@@ -298,7 +307,7 @@ function kur(kok) {
     const durum = h("p", { sinif: "yk-durum-satir", role: "status" });
     const yardimEtiket = h("span", {}, "Anlamadım");
     const yardim = h("button", { sinif: "yk-yardim", type: "button", on: { click: yardimEt } }, ikon("yardim"), yardimEtiket);
-    const mik = h("button", { sinif: "yk-mik", type: "button", "aria-label": "Konuşmaya başla", disabled: !Tanima, on: { click: mikrofon } }, ikon("mik", "ikon yk-mik-ikon"));
+    const mik = h("button", { sinif: "yk-mik", type: "button", "aria-label": "Konuşmaya başla", disabled: !mikVar(), on: { click: mikrofon } }, ikon("mik", "ikon yk-mik-ikon"));
     const kapat = h("button", { sinif: "yk-kapat", type: "button", on: { click: kapatDokun } }, ikon("kapat"), h("span", {}, "Kapat"));
     const girdi = h("input", { type: "text", sinif: "yk-girdi", maxlength: String(EN_UZUN_CEVAP), lang: "en", autocomplete: "off",
       autocapitalize: "sentences", enterkeyhint: "send", "aria-label": "İngilizce cevabın", placeholder: "Cevabını İngilizce yaz…" });
@@ -323,10 +332,13 @@ function kur(kok) {
     kok.append(gorusme);
     el = { gorusme, ustCubuk, alt, saat, adim, noktalar, kare, tepki, soru, basit, basitMetin, tr, trMetin, ipucu, ipucuMetin, ipucuDugme, sen, senMetin, gonderTaslak, durum,
            yardim, yardimEtiket, mik, kapat, girdi, gonderDugme, yaz, klavyeDugme, klavye, karneDugme, kontrol, sesDugme, kafa };
-    if (!Tanima) {
-      klavyeAc();
-      durumYaz("Bu tarayıcı sesli cevabı desteklemiyor; yazarak cevap ver. Telefonda Chrome ya da Safari'de mikrofon çalışır.");
-    }
+    if (!mikVar()) sesliCevapYok();
+  }
+  /* Bu tarayıcıda ses tanıma yok (ne Deepgram ne tarayıcının tanıyıcısı): mikrofon kapanır, yazarak cevap verilir */
+  function sesliCevapYok() {
+    el.mik.disabled = true;
+    if (el.yaz.hidden) klavyeAc();
+    durumYaz("Bu tarayıcı sesli cevabı desteklemiyor; yazarak cevap ver. Telefonda Chrome ya da Safari'de mikrofon çalışır.");
   }
 
   function saatiYaz() { if (o && el.saat) el.saat.textContent = saatYazi((Date.now() - o.baslangic) / 1000); }
@@ -421,7 +433,7 @@ function kur(kok) {
 
   function kilitle(evet) {
     o.bekliyor = evet;
-    for (const x of [el.mik, el.girdi, el.gonderDugme, el.gonderTaslak]) if (x) x.disabled = evet || (x === el.mik && !Tanima);
+    for (const x of [el.mik, el.girdi, el.gonderDugme, el.gonderTaslak]) if (x) x.disabled = evet || (x === el.mik && !mikVar());
     el.gorusme.classList.toggle("yk-bekle", evet);
     yardimDugmesi();
     ipucuDugmesi();
@@ -549,7 +561,7 @@ function kur(kok) {
   const BITIS_PAYI = 700;
   let bitisZamani = 0;
   function mikrofon() {
-    if (!Tanima || !o || o.bitti || o.son) return;
+    if (!mikVar() || !o || o.bitti || o.son) return;
     if (dinleyici) {
       const r = dinleyici;
       if (o.bitirIstendi) { window.clearTimeout(bitisZamani); try { r.stop(); } catch { /* zaten durdu */ } return; }
@@ -561,7 +573,7 @@ function kur(kok) {
     if (o.bekliyor) return;
     sesiKes();
     let r;
-    try { r = new Tanima(); } catch { durumYaz("Mikrofon başlatılamadı. Yazarak cevap verebilirsin."); return; }
+    try { r = dgKapali ? new Tanima() : new DeepgramTanima(sesAnahtari); } catch { durumYaz("Mikrofon başlatılamadı. Yazarak cevap verebilirsin."); return; }
     const onceki = o.taslak; /* tarayıcı daha önce kestiyse kalan taslak: üstüne devam edilir */
     let kesin = [];
     let ara = ""; /* son olaydaki kesinleşmemiş parça: dinleme onu kesinleştirmeden biterse o da cevaba girer (motor.js dinlemeMetni) */
@@ -603,6 +615,15 @@ function kur(kok) {
       o.taslak = metin;
       taslakYaz(metin);
       if (hataKodu in MIK_HATA) { durumYaz(MIK_HATA[hataKodu]); return; }
+      /* Deepgram'a ulaşılamadı (anahtar yok, bağlantı kurulamadı ya da koptu): tarayıcının tanıyıcısına geçilir. Hiç yazı
+         gelmeden olduysa ve dokunuş hâlâ geçerliyse (tarayıcı tanıyıcıyı dokunuşsuz başlatmayabilir) kullanıcı yeniden
+         dokunmadan onunla dinlenir. */
+      if (hataKodu === "dg-yok" || hataKodu === "dg-hata") {
+        if (hataKodu === "dg-yok" || Tanima) dgKapali = true;
+        if (!mikVar()) { sesliCevapYok(); return; }
+        if (Tanima && !r.yaziGeldi && !o.bitirIstendi && dokunusSurer()) { mikrofon(); return; }
+        if (!metin) { durumYaz("Ses tanımaya bağlanılamadı. Mikrofona yeniden dokun ya da yazarak cevap ver."); return; }
+      }
       if (o.bitirIstendi) {
         if (metin) { taslakGonder(); return; }
         durumYaz("Seni duyamadım. Mikrofona dokunup tekrar konuş.");
