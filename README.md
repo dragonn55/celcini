@@ -437,6 +437,10 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   açılır); altında dosyanın bağlantısı kalır. Instagram gibi uygulamaların içindeki tarayıcıda inmeyebilir (karne bunu
   yazar). Vurgu rengi konunun rengidir, beyaz kâğıtta en az 5:1 olana dek koyulaşır. Analiz gelmezse PDF sayılar ve yedek
   yorumla çıkar; "Tekrar dene" başarılı olursa yenisi hazırlanır. Paylaş düğmesi ve yazdırma stili yok.
+- **Cevap gönderme:** her cevap `tur: "konus"` isteğiyle gider (düşük effort, 2048 token, 25 sn). Geçici bir hata olursa
+  (ağ kopması, yeni yayından sonraki ilk yavaş açılış, yapay zekanın gecikmesi) arayüz kullanıcı bir şey yapmadan bir kez
+  yeniden dener ("Bağlantı yavaşladı, bir kez daha deniyorum…"); ikincisi de olmazsa cevap taslakta kalır ve "Bağlantı
+  kurulamadı" yazar. Kullanılamayan yanıtta sunucu günlüğüne yalnızca bitiş nedeni (stop_reason) yazılır.
 - **İki istek:** karne açılınca arayüz iki isteği aynı anda gönderir: `tur: "karne"` (değerlendirme, öneriler, yorum,
   sonraki adım; orta effort, 8192 token, 55 sn) ve `tur: "kelimeler"` (düşük effort, 3072 token, 40 sn); işlev sınırı 60 sn
   (`vercel.json` maxDuration; Hobby planında izinli). Her bölüm kendi yanıtı gelince çizilir; düşen bölümde "Tekrar dene"
