@@ -873,6 +873,51 @@
       }
     },
     {
+      "id": "konser", "grup": "eglence", "ikon": "mikrofon-sahne", "renk": "turuncu", "ad": "Concerts and live music", "tr": "Konser ve canlı müzik",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like concerts or music at home?", "basit": "Concerts or music at home: which?", "tr": "Konser mi seversin, evde müzik dinlemek mi?", "ipucu": "I like ... because ..."},
+          {"tur": "deneyim", "en": "Did you go to a concert last year?"},
+          {"tur": "aliskanlik", "en": "Do you sing in the car?"},
+          {"tur": "neden", "en": "Why do people dance at concerts?"},
+          {"tur": "fikir", "en": "Are concert tickets expensive?"},
+          {"tur": "genel", "en": "Do young people in Turkey like concerts?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer big concerts or small live music bars?", "basit": "Big concerts or small music bars: which do you like?", "tr": "Büyük konserleri mi tercih edersin, küçük canlı müzik mekânlarını mı?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "Who did you go with to your last concert?"},
+          {"tur": "aliskanlik", "en": "How often do you listen to live music?"},
+          {"tur": "neden", "en": "Why do some people sing along at concerts?"},
+          {"tur": "fikir", "en": "Is it better to see a band live or online?"},
+          {"tur": "genel", "en": "Which singers give the biggest concerts in Turkey?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Would you go to a concert alone or only with friends?", "basit": "Do you go to concerts alone or with friends?", "tr": "Konsere tek başına gider misin, yoksa sadece arkadaşlarınla mı?", "ipucu": "I would ... because ..."},
+          {"tur": "deneyim", "en": "What is the best concert you have ever been to?"},
+          {"tur": "aliskanlik", "en": "How do you usually find out about concerts in your city?"},
+          {"tur": "neden", "en": "Why do people pay so much to see their favorite singer live?"},
+          {"tur": "fikir", "en": "Do you think outdoor festivals are better than indoor concerts?"},
+          {"tur": "genel", "en": "How has live music changed in Turkey in the last ten years?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather have a front-row spot at a stadium or a quiet table at a jazz club?", "basit": "Do you like a big stadium show or a small jazz club more?", "tr": "Stadyumda en önde olmayı mı tercih ederdin, sakin bir caz kulübünde bir masayı mı?", "ipucu": "I'd rather ... because ..."},
+          {"tur": "deneyim", "en": "Has a live performance ever surprised you more than the recorded version?"},
+          {"tur": "aliskanlik", "en": "What do you usually do to get ready for a big concert or festival?"},
+          {"tur": "neden", "en": "Why do ticket prices for big concerts keep rising so quickly?"},
+          {"tur": "fikir", "en": "Should cities spend public money on free open-air concerts?"},
+          {"tur": "genel", "en": "How do music festivals affect the towns where they take place?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "Which matters more to you at a concert: technical perfection or raw energy?", "basit": "At a concert, do you care more about perfect sound or strong energy?", "tr": "Bir konserde senin için hangisi daha önemli: kusursuz icra mı, ham enerji mi?", "ipucu": "For me, ... matters more because ..."},
+          {"tur": "deneyim", "en": "Can you describe a moment at a live show when the whole crowd seemed to share one feeling?"},
+          {"tur": "aliskanlik", "en": "To what extent do you plan your travel or free time around live events?"},
+          {"tur": "neden", "en": "What is it about shared live experiences that recordings can never quite replace?"},
+          {"tur": "fikir", "en": "Is the rise of resale and dynamic pricing turning concerts into a luxury for the few?"},
+          {"tur": "genel", "en": "How might virtual concerts and holograms reshape the future of live music?"}
+        ]
+      }
+    },
+    {
       "id": "kitap", "grup": "eglence", "ikon": "kitap", "renk": "sari", "ad": "Paper books or screens?", "tr": "Kâğıt kitap mı, ekran mı?",
       "seviyeler": {
         "A1": [
@@ -963,6 +1008,51 @@
       }
     },
     {
+      "id": "muze", "grup": "eglence", "ikon": "muze", "renk": "turkuaz", "ad": "Art and museums", "tr": "Sanat ve müzeler",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like museums or parks more?", "basit": "Museums or parks: which do you like?", "tr": "Müzeleri mi daha çok seversin, parkları mı?", "ipucu": "I like ... because ..."},
+          {"tur": "deneyim", "en": "Did you visit a museum this year?"},
+          {"tur": "aliskanlik", "en": "Do you draw or paint at home?"},
+          {"tur": "neden", "en": "Why do you like your favorite picture?"},
+          {"tur": "fikir", "en": "Are museums boring for children?"},
+          {"tur": "genel", "en": "Is there a big museum in your city?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer history museums or modern art museums?", "basit": "Do you like old history or new art more?", "tr": "Tarih müzelerini mi tercih edersin, modern sanat müzelerini mi?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "What was the last museum you visited?"},
+          {"tur": "aliskanlik", "en": "How often do you go to museums or art shows?"},
+          {"tur": "neden", "en": "Why do tourists visit museums when they travel?"},
+          {"tur": "fikir", "en": "Should museums be free for students?"},
+          {"tur": "genel", "en": "Which museum in Turkey is the most famous?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Would you rather visit a museum with a guide or on your own?", "basit": "Do you like a museum tour with a guide or alone?", "tr": "Bir müzeyi rehberle gezmeyi mi tercih edersin, tek başına mı?", "ipucu": "I'd rather ... because ..."},
+          {"tur": "deneyim", "en": "What is the most interesting thing you have ever seen in a museum?"},
+          {"tur": "aliskanlik", "en": "How long do you usually spend in a museum before you get tired?"},
+          {"tur": "neden", "en": "Why do some paintings become famous all over the world?"},
+          {"tur": "fikir", "en": "Do you think street art is real art?"},
+          {"tur": "genel", "en": "How can museums attract more young visitors?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather own one original painting or a house full of good copies?", "basit": "Do you want one real painting or many good copies?", "tr": "Tek bir orijinal tabloya mı sahip olmak isterdin, iyi kopyalarla dolu bir eve mi?", "ipucu": "I'd rather ... because ..."},
+          {"tur": "deneyim", "en": "Has a work of art ever made you see something in a completely new way?"},
+          {"tur": "aliskanlik", "en": "When you visit a new city, how do you decide which museums are worth your time?"},
+          {"tur": "neden", "en": "Why do people still queue for hours to see a painting they could view online?"},
+          {"tur": "fikir", "en": "Should museums return objects that were taken from other countries?"},
+          {"tur": "genel", "en": "How have smartphone cameras changed the way people visit museums?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "Do you find art more meaningful when you know the story behind it, or when you meet it with no context at all?", "basit": "Do you enjoy art more when you know its story or when you know nothing?", "tr": "Sanatı arkasındaki hikâyeyi bildiğinde mi daha anlamlı bulursun, hiçbir bilgi olmadan karşılaştığında mı?", "ipucu": "I find it more meaningful when ... because ..."},
+          {"tur": "deneyim", "en": "Can you recall an exhibition that challenged your assumptions about what art can be?"},
+          {"tur": "aliskanlik", "en": "To what extent do you seek out art in everyday life rather than in galleries?"},
+          {"tur": "neden", "en": "What gives a piece of art lasting value once the hype around it has faded?"},
+          {"tur": "fikir", "en": "Is art made with the help of AI as worthy of a museum wall as art made by hand?"},
+          {"tur": "genel", "en": "How might museums need to reinvent themselves to stay relevant for the next generation?"}
+        ]
+      }
+    },
+    {
       "id": "sosyal-medya", "grup": "eglence", "ikon": "et", "renk": "mercan", "ad": "Social media: post or scroll?", "tr": "Sosyal medya: paylaşmak mı, sadece bakmak mı?",
       "seviyeler": {
         "A1": [
@@ -1008,6 +1098,51 @@
       }
     },
     {
+      "id": "mizah", "grup": "eglence", "ikon": "gulus", "renk": "sari", "ad": "What makes you laugh?", "tr": "Seni ne güldürür?",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like funny videos or funny films?", "basit": "Funny videos or funny films: which?", "tr": "Komik videoları mı seversin, komedi filmlerini mi?", "ipucu": "I like ... because ..."},
+          {"tur": "deneyim", "en": "Did you laugh a lot today?"},
+          {"tur": "aliskanlik", "en": "Do you tell jokes to your friends?"},
+          {"tur": "neden", "en": "Why is your funniest friend funny?"},
+          {"tur": "fikir", "en": "Is laughing good for your health?"},
+          {"tur": "genel", "en": "Do Turkish people like comedy shows?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer funny people or serious people?", "basit": "Do you like funny or serious people more?", "tr": "Komik insanları mı tercih edersin, ciddi insanları mı?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "When did you last laugh until you cried?"},
+          {"tur": "aliskanlik", "en": "Who makes you laugh the most in your family?"},
+          {"tur": "neden", "en": "Why do people send funny videos to their friends?"},
+          {"tur": "fikir", "en": "Is it okay to laugh at your own mistakes?"},
+          {"tur": "genel", "en": "Which comedians are popular in Turkey right now?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Do you enjoy stand-up comedy more than comedy series?", "basit": "Do you like stand-up or funny series more?", "tr": "Stand-up gösterilerinden mi daha çok keyif alırsın, komedi dizilerinden mi?", "ipucu": "I enjoy ... more because ..."},
+          {"tur": "deneyim", "en": "What is the funniest thing that has ever happened to you?"},
+          {"tur": "aliskanlik", "en": "How do you usually cheer yourself up after a bad day?"},
+          {"tur": "neden", "en": "Why is it so hard to translate jokes into another language?"},
+          {"tur": "fikir", "en": "Do you think there are topics people should never joke about?"},
+          {"tur": "genel", "en": "Why do memes spread so fast on the internet?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather be known as the funniest person in the room or the smartest?", "basit": "Do you want to be the funniest or the smartest person?", "tr": "Ortamın en komik insanı olarak mı tanınmak isterdin, en zekisi olarak mı?", "ipucu": "I'd rather ... because ..."},
+          {"tur": "deneyim", "en": "Has humour ever helped you get through a difficult situation?"},
+          {"tur": "aliskanlik", "en": "How does your sense of humour change when you speak English instead of Turkish?"},
+          {"tur": "neden", "en": "Why do people from different cultures find different things funny?"},
+          {"tur": "fikir", "en": "Should comedians be free to say anything on stage, even if it offends people?"},
+          {"tur": "genel", "en": "How has social media changed the kind of humour that becomes popular?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "Which do you appreciate more: clever wordplay or physical, slapstick comedy?", "basit": "Do you like smart jokes with words or funny actions more?", "tr": "Hangisini daha çok takdir edersin: zekice kelime oyunlarını mı, fiziksel, şakşak komedisini mi?", "ipucu": "I appreciate ... more because ..."},
+          {"tur": "deneyim", "en": "Can you describe a time when a joke went wrong and what you learned from it?"},
+          {"tur": "aliskanlik", "en": "To what extent do you use humour to handle tension at work or at home?"},
+          {"tur": "neden", "en": "What makes satire such a powerful tool against people in power?"},
+          {"tur": "fikir", "en": "Is humour that relies on stereotypes ever harmless, or does it always do some damage?"},
+          {"tur": "genel", "en": "How might AI-generated humour change what we find funny in the years ahead?"}
+        ]
+      }
+    },
+    {
       "id": "spor", "grup": "eglence", "ikon": "kupa", "renk": "yesil", "ad": "Watch sports or play sports?", "tr": "Spor: izlemek mi, yapmak mı?",
       "seviyeler": {
         "A1": [
@@ -1049,6 +1184,51 @@
           {"tur": "neden", "en": "Why does sport stir such intense national pride?"},
           {"tur": "fikir", "en": "Is the commercialization of sport eroding its original values?"},
           {"tur": "genel", "en": "How might technologies like video review change the human drama of sport?"}
+        ]
+      }
+    },
+    {
+      "id": "hobi", "grup": "eglence", "ikon": "palet", "renk": "mor", "ad": "Your hobbies", "tr": "Hobilerin",
+      "seviyeler": {
+        "A1": [
+          {"tur": "tercih", "en": "Do you like hobbies at home or outside?", "basit": "Home hobbies or outside hobbies: which?", "tr": "Evde mi hobi yapmayı seversin, dışarıda mı?", "ipucu": "I like ... because ..."},
+          {"tur": "deneyim", "en": "Did you start a new hobby this year?"},
+          {"tur": "aliskanlik", "en": "What do you do in your free time?"},
+          {"tur": "neden", "en": "Why do you like your hobby?"},
+          {"tur": "fikir", "en": "Are hobbies good for tired people?"},
+          {"tur": "genel", "en": "Do many people in Turkey collect things?"}
+        ],
+        "A2": [
+          {"tur": "tercih", "en": "Do you prefer hobbies you do alone or with friends?", "basit": "Do you like hobbies alone or with friends more?", "tr": "Tek başına yaptığın hobileri mi tercih edersin, arkadaşlarınla yaptıklarını mı?", "ipucu": "I prefer ... because ..."},
+          {"tur": "deneyim", "en": "What hobby did you have when you were a child?"},
+          {"tur": "aliskanlik", "en": "How many hours a week do you spend on your hobby?"},
+          {"tur": "neden", "en": "Why do some people stop their hobbies when they get older?"},
+          {"tur": "fikir", "en": "Is it a good idea to make money from a hobby?"},
+          {"tur": "genel", "en": "Which hobbies are popular with young people today?"}
+        ],
+        "B1": [
+          {"tur": "tercih", "en": "Would you rather learn a musical instrument or a new sport?", "basit": "Do you want to learn an instrument or a sport?", "tr": "Bir müzik aleti mi öğrenmek isterdin, yeni bir spor mu?", "ipucu": "I'd rather ... because ..."},
+          {"tur": "deneyim", "en": "Have you ever given up a hobby, and why?"},
+          {"tur": "aliskanlik", "en": "How do you find time for your hobbies on busy days?"},
+          {"tur": "neden", "en": "Why do hobbies help people feel less stressed?"},
+          {"tur": "fikir", "en": "Do you think everyone needs at least one hobby?"},
+          {"tur": "genel", "en": "Why do people share their hobbies on social media?"}
+        ],
+        "B2": [
+          {"tur": "tercih", "en": "Would you rather be very good at one hobby or try many different ones?", "basit": "Do you want to be great at one hobby or try many?", "tr": "Tek bir hobide çok iyi olmayı mı tercih ederdin, birçok farklı hobiyi denemeyi mi?", "ipucu": "I'd rather ... because ..."},
+          {"tur": "deneyim", "en": "Has a hobby ever taught you a skill that turned out to be useful at work?"},
+          {"tur": "aliskanlik", "en": "How much money do you think is reasonable to spend on a hobby each month?"},
+          {"tur": "neden", "en": "Why do some people feel guilty when they spend time on things that are just for fun?"},
+          {"tur": "fikir", "en": "Should schools give students time for hobbies instead of more homework?"},
+          {"tur": "genel", "en": "How has the internet made it easier to learn new hobbies?"}
+        ],
+        "C1": [
+          {"tur": "tercih", "en": "Do you value hobbies more for the sense of progress or for the pure enjoyment?", "basit": "Do you like hobbies more for getting better or just for fun?", "tr": "Hobileri ilerleme hissi için mi daha çok değerli bulursun, saf keyif için mi?", "ipucu": "I value them more for ... because ..."},
+          {"tur": "deneyim", "en": "Can you describe a hobby that changed the way you see yourself?"},
+          {"tur": "aliskanlik", "en": "To what extent do your hobbies reflect who you are, rather than who you want to be?"},
+          {"tur": "neden", "en": "Why does turning a passion into a side business so often take the joy out of it?"},
+          {"tur": "fikir", "en": "Is the pressure to be productive ruining the idea of having a hobby just for fun?"},
+          {"tur": "genel", "en": "How might extra free time from automation change the way people choose their hobbies?"}
         ]
       }
     },

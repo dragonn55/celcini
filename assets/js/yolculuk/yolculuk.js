@@ -157,9 +157,22 @@ function kur(kok) {
     d.addEventListener("click", () => {
       if (!seviye) { seviyeleriGoster(); return; }
       const s = ilk[seviye.kod] || {};
-      basla({ id: d.dataset.ykKonu, ad: d.dataset.ad || "", tr: d.dataset.tr || "",
+      const renk = ([...d.classList].find((c) => c.startsWith("yk-renk-")) || "").slice(8);
+      basla({ id: d.dataset.ykKonu, ad: d.dataset.ad || "", tr: d.dataset.tr || "", renk, ikon: d.querySelector(".yk-konu-ikon svg"),
               soru: { en: s.en || "", basit: s.basit || "", tr: s.tr || "", ipucu: s.ipucu || "" } });
     });
+  }
+
+  /* Konunun rengi görüşme ve karnede bütün sahneye yayılır: kök bölüme (.yk) yk-temali ve yk-renk-<ad> sınıfı (yolculuk.css) */
+  const sahne = kok.closest(".yk");
+  function temaKur(renk) {
+    if (!sahne) return;
+    for (const c of [...sahne.classList]) if (c === "yk-temali" || c.startsWith("yk-renk-")) sahne.classList.remove(c);
+    if (renk) sahne.classList.add("yk-temali", `yk-renk-${renk}`);
+  }
+  function konuIkonu(sinif) {
+    const svg = o && o.konu.ikon ? o.konu.ikon.cloneNode(true) : null;
+    return svg ? h("span", { sinif, "aria-hidden": "true" }, svg) : null;
   }
 
   /* Tek ekran görünür: giriş, seviye, konular ya da uygulama (görüşme/karne) */
@@ -167,6 +180,7 @@ function kur(kok) {
     oturumuDurdur();
     o = null;
     el = {};
+    temaKur("");
     temizle(kok);
     kok.hidden = true;
     for (const x of [girisEkrani, seviyeEkrani, konuEkrani]) if (x) x.hidden = x !== ekran;
@@ -192,6 +206,7 @@ function kur(kok) {
     o = { konu: k, seviye, baslangic: Date.now(), basamak: 0, soru: k.soru, yardim: 0, gecmis: [], yardimli: [], taslak: "", canli: "",
           bekliyor: false, son: false, bitti: false, saat: 0, ozet: null, karne: null, analizde: false };
     konuEkrani.hidden = true;
+    temaKur(k.renk);
     kok.hidden = false;
     gorusmeKur();
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -245,6 +260,8 @@ function kur(kok) {
       h("header", { sinif: "yk-ust" },
         h("p", { sinif: "yk-canli" }, h("span", { sinif: "yk-nokta", "aria-hidden": "true" }), h("span", {}, "Canlı"), saat),
         h("p", { sinif: "yk-adim" }, h("span", { sinif: "yk-seviye-cip", title: o.seviye.ad }, o.seviye.kod), adim)),
+      h("div", { sinif: "yk-konu-serit" }, konuIkonu("yk-serit-ikon"),
+        h("p", {}, h("strong", {}, o.konu.tr || o.konu.ad), o.konu.tr ? h("span", { lang: "en" }, o.konu.ad) : null)),
       noktalar, kare, kart, sen,
       alt);
     kok.append(gorusme);
@@ -524,6 +541,7 @@ function kur(kok) {
     const yorum = h("p", { sinif: "yk-yorum-metin" }, "Ajan GM karneni yazıyor…");
     const durum = h("p", { sinif: "yk-karne-durum", role: "status", hidden: true });
     kok.append(h("article", { sinif: "yk-karne", "aria-labelledby": "yk-karne-baslik" },
+      h("div", { sinif: "yk-karne-serit", "aria-hidden": "true" }, konuIkonu("yk-serit-ikon"), h("span", {}, o.konu.tr || o.konu.ad)),
       h("header", { sinif: "yk-karne-bas" }, portre("yk-karne-avatar"),
         h("div", {}, h("p", { sinif: "yk-ust-yazi" }, h("span", { sinif: "yk-seviye-cip" }, o.seviye.kod), h("span", { lang: "en" }, o.konu.ad)), baslik)),
       h("div", { sinif: "yk-kutular" }, kutu("Cevaplanan soru", `${oz.basamak}/${BASAMAK}`), kutu("Kullandığın kelime", String(oz.kelime)), kutu("Süre", sureYazi(oz.sureSn))),

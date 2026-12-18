@@ -498,17 +498,22 @@ def oda_seridi(odalar):
     return f'<ul class="oda-serit" tabindex="0" aria-label="Dokuz oda">{"".join(ogeler)}</ul>'
 
 
-def ajan_gm_portresi():
+# Ana sayfadaki Ajan GM: turuncu saçlı, yeşil-turkuaz gözlüklü güncel yüz (Ajan GM uygulamasındakiyle aynı karakter).
+# Öteki sayfalar (mülakat, İngilizce) şimdilik eski portreyi (ajan-gm) kullanır.
+ANA_SAYFA_GM = "ajan-gm-yuz"
+
+
+def ajan_gm_portresi(ad="ajan-gm"):
     """Kahraman alandaki büyük, kare Ajan GM portresi: WebP head'de önceden yüklenir, PNG yedek.
     Görsel gelene kadar aynı boyda koyu kart yer tutar; sayfa zıplamaz."""
-    webp, png = "/assets/img/ajan-gm.webp", "/assets/img/ajan-gm.png"
+    webp, png = f"/assets/img/{ad}.webp", f"/assets/img/{ad}.png"
     return (f'<picture class="gm-portre"><source type="image/webp" srcset="{webp}?v={surum(webp)}">'
             f'<img src="{png}?v={surum(png)}" alt="" width="1024" height="1024" fetchpriority="high" decoding="async"></picture>')
 
 
-def ajan_gm_avatari():
-    """Karne örneğindeki daire avatar (simülatördeki karneyle aynı görsel)."""
-    webp, png = "/assets/img/ajan-gm-avatar.webp", "/assets/img/ajan-gm-avatar.png"
+def ajan_gm_avatari(ad="ajan-gm-avatar"):
+    """Karne örneğindeki daire avatar."""
+    webp, png = f"/assets/img/{ad}.webp", f"/assets/img/{ad}.png"
     return (f'<picture class="karne-gm-gorsel"><source type="image/webp" srcset="{webp}?v={surum(webp)}">'
             f'<img src="{png}?v={surum(png)}" alt="" width="512" height="512" loading="lazy" decoding="async"></picture>')
 
@@ -537,7 +542,7 @@ def karne_ornegi():
       </div>
       <dl class="karne-olculer">{olculer}</dl>
       <div class="karne-gm">
-        {ajan_gm_avatari()}
+        {ajan_gm_avatari(ANA_SAYFA_GM + "-avatar")}
         <div class="karne-gm-metin"><p class="karne-gm-ad">Ajan GM</p><p class="karne-gm-yorum">{e(ilk)}{devam_html}</p></div>
       </div>
       <div class="karne-sorgula">
@@ -582,7 +587,7 @@ def ana_sayfa(urunler, arsiv, mulakat_sayisi):
   <div class="kap">
     <div class="gm-sahne belir">
       <figure class="gm-figur">
-        {ajan_gm_portresi()}
+        {ajan_gm_portresi(ANA_SAYFA_GM)}
         <blockquote class="gm-balon"><p>Hoş geldiniz. Fabrika sizin, not benim.</p></blockquote>
         <figcaption><strong>Ajan GM</strong> · Yapay zeka genel müdür</figcaption>
       </figure>
@@ -648,7 +653,7 @@ def ana_sayfa(urunler, arsiv, mulakat_sayisi):
     org = json_ld({"@context": "https://schema.org", "@type": "Organization", "name": "Celcini",
                    "url": SITE + "/", "logo": SITE + "/assets/img/favicon-512.png", "slogan": SLOGAN})
     # Portre ilk ekranda: WebP'yi tarayıcı HTML'i ayrıştırırken istemeye başlasın
-    webp = "/assets/img/ajan-gm.webp"
+    webp = f"/assets/img/{ANA_SAYFA_GM}.webp"
     on_yukle = f'\n<link rel="preload" as="image" type="image/webp" href="{webp}?v={surum(webp)}" fetchpriority="high">'
     return sayfa("/", "Fabricakit: tarayıcıda fabrika simülasyonu · Celcini",
                  f"Fabricakit: {FK_ALT[0].lower()}{FK_ALT[1:]} {SLOGAN}", govde, tam_baslik=True, ek_head=org + on_yukle)
