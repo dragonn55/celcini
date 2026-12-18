@@ -496,8 +496,9 @@ async function handler(req, res) {
       const son = basamak === BASAMAK - 1 && !takip;
       const durum = uyum(sv, yardim, kelime);
       const y = await claudeSor(konusmaSistemi(k, sv, basamak, yardim, son, takip), konusmaIcerigi(k, sv, basamak, gecmis, soru, cumle, durum, takip), anahtar,
-        { enFazla: 1024, effort: "low", zamanAsimi: 12000 });
+        { enFazla: 2048, effort: "low", zamanAsimi: 25000 });
       const sonuc = konusmaYaniti(y, son, takip);
+      if (!sonuc) console.warn(`Ajan GM Soru Yolculuğu: konus yanıtı kullanılamadı (stop_reason: ${(y && y.stop_reason) || "yok"}).`);
       return yanit(res, sonuc ? { durum: "tamam", ...sonuc } : { durum: "hata" });
     }
     const cevaplar = liste(g.cevaplar, BASAMAK + TAKIP_EN_COK).map(nesne)

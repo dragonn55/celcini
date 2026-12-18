@@ -162,7 +162,9 @@ dogrula(r.govde.durum === "tamam" && r.govde.yardim === false && r.govde.son ===
 dogrula(r.govde.soru.basit && r.govde.soru.tr && r.govde.tepki, "sıradaki soru basit ve Türkçe hâliyle gelmeli");
 dogrula(r.govde.soru.ipucu === "My best trip was ...", "sıradaki soru cevap kalıbıyla (ipucu) gelmeli");
 let istek = cagrilar.at(-1).govde;
-dogrula(istek.model === "claude-haiku-5-5" && istek.output_config?.effort === "low" && istek.max_tokens === 1024, "konuşma: varsayılan model, düşük effort");
+dogrula(istek.model === "claude-haiku-5-5" && istek.output_config?.effort === "low" && istek.max_tokens === 2048, "konuşma: varsayılan model, düşük effort");
+dogrula(/c\.durum === "hata"[^]*?bir kez daha deniyorum[^]*?c = await istek\(govdesi\)/.test(fs.readFileSync(new URL("../assets/js/yolculuk/yolculuk.js", import.meta.url), "utf8")),
+  "geçici hatada cevap bir kez kendiliğinden yeniden gönderilmeli");
 dogrula(istek.system.includes("asla düzeltme yapma") && istek.system.includes('{"yardim":true}'), "sistem metni düzeltme yasağı ve yardım isteğini içermeli");
 dogrula(istek.system.includes("seviye: B1 (Intermediate)") && istek.system.includes(veri.seviyeler[2].soru), "sistem metni seçilen seviyeyi ve soru dilini içermeli");
 dogrula(istek.messages[0].content.includes("Who was with you on the best trip you have ever taken?") && istek.messages[0].content.includes("I am prefer solo travel"),
@@ -680,7 +682,7 @@ dogrula(sayfa.includes("data-kafa=") && !sayfa.includes("data-agiz-") && !fs.exi
   && /function sesiKes\(\) \{\s*window\.clearTimeout\(sesZamani\);[\s\S]*?if \(el\.kafa\) el\.kafa\.sus\(\);/.test(ykJs)
   && ykJs.includes("const bekle = sevincAni + SEVINC_BEKLE - Date.now();") && !/agiz(Dur|Basla|Kelime|Oyna)\(/.test(ykJs),
   "ağız konuşan kafayla: kelime sınırı, bitince kapanma, sevinçte susma ve bekleme, eski olay koruması; eski ağız katmanları yok");
-dogrula(ykJs.includes("takip: o.takip, takipte: o.takipte })") && /if \(c\.takip === true && !c\.son && yeni\) \{\s*o\.takip \+= 1;\s*o\.takipte = true;\s*soruGoster\(yeni, c\.tepki\);\s*return;/.test(ykJs)
+dogrula(ykJs.includes("takip: o.takip, takipte: o.takipte };") && /if \(c\.takip === true && !c\.son && yeni\) \{\s*o\.takip \+= 1;\s*o\.takipte = true;\s*soruGoster\(yeni, c\.tepki\);\s*return;/.test(ykJs)
   && ykJs.includes('o.takipte && !o.son ? " · takip" : ""') && ykJs.includes("o.takipte ? { soru: o.soru.en, cevap: metin, takip: true }")
   && /o\.takipte = false;\s*o\.basamak \+= 1;\s*sevindi\(\);/.test(ykJs),
   "arayüz: takip sayısını gönderir; takipte basamak ilerlemez, sevinç yok, ilerlemede 'takip' yazar; takip cevabı işaretli kaydedilir");

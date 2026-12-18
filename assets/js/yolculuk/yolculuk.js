@@ -463,8 +463,16 @@ function kur(kok) {
     durumYaz("Ajan GM dinledi, düşünüyor…");
     const basamak = o.basamak;
     const oturum = o;
-    const c = await istek({ tur: "konus", konu: o.konu.id, seviye: o.seviye.kod, basamak, yardim: o.yardim, gecmis: o.gecmis, soru: o.soru.en, metin,
-      takip: o.takip, takipte: o.takipte });
+    const govdesi = { tur: "konus", konu: o.konu.id, seviye: o.seviye.kod, basamak, yardim: o.yardim, gecmis: o.gecmis, soru: o.soru.en, metin,
+      takip: o.takip, takipte: o.takipte };
+    let c = await istek(govdesi);
+    /* Geçici hata (ağ kopması, yeni yayından sonraki ilk yavaş açılış, yapay zekanın gecikmesi): kullanıcı Gönder'e basmadan
+       bir kez kendiliğinden yeniden denenir; ikincisi de olmazsa cevap taslakta kalır */
+    if (c.durum === "hata" && o === oturum && !o.bitti && o.basamak === basamak) {
+      durumYaz("Bağlantı yavaşladı, bir kez daha deniyorum…");
+      await new Promise((t) => window.setTimeout(t, 1200));
+      if (o === oturum && !o.bitti && o.basamak === basamak) c = await istek(govdesi);
+    }
     if (o !== oturum || o.bitti || o.basamak !== basamak) return; /* bu arada ders kapandı */
     kilitle(false);
     if (c.durum === "tamam" && c.yardim === true) {
