@@ -20,7 +20,7 @@
    Konuşma yalnızca bu sekmenin belleğinde durur; sunucu da saklamaz. Satır içi style yazılmaz (CSP). */
 import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
 import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, parcalariBirlestir, karneOzeti, farkliKelime, baglaclar,
-  seviyeOnerisi, yedekYorum, paylasimMetni, saatYazi } from "./motor.js";
+  seviyeOnerisi, yedekYorum, saatYazi } from "./motor.js";
 import { konusanKafa } from "./kafa.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -33,7 +33,7 @@ const IKON = {
   yardim: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
   kapat: '<path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="22" x2="2" y1="2" y2="22"/>',
   klavye: '<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',
-  paylas: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
+  indir: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
   geri: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
   tekrar: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   ok: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
@@ -559,8 +559,9 @@ function kur(kok) {
       seviyeOneriKutusu(),
       h("div", { sinif: "yk-karne-eylem" },
         h("button", { sinif: "yk-dugme", type: "button", on: { click: konulariGoster } }, "Yeni konu", ikon("ok")),
-        h("button", { sinif: "yk-dugme-cizgi", type: "button", on: { click: () => karnePaylas(durum) } }, ikon("paylas"), "Paylaş")),
-      durum));
+        h("button", { sinif: "yk-dugme-cizgi", type: "button", on: { click: () => pdfIndir(durum) } }, ikon("indir"), "PDF olarak indir")),
+      durum,
+      h("p", { sinif: "yk-karne-alt" }, `Ajan GM · celcini.com · ${new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}`)));
     el = { degerlendirme, oneriler, kelimeler, yorum, durum };
     window.scrollTo({ top: 0, behavior: "auto" });
     baslik.focus({ preventScroll: true });
@@ -631,18 +632,18 @@ function kur(kok) {
     el.yorum.textContent = k.yorum;
   }
 
-  async function karnePaylas(durum) {
+  /* Karne PDF'i: tarayıcının yazdırma penceresi ("PDF olarak kaydet"); yazdırma görünümü yolculuk.css @media print.
+     Dosya adı sayfa başlığından gelir; pencere kapanınca eski başlık geri yazılır. Kütüphane yok, veri sunucuya gitmez. */
+  function pdfIndir(durum) {
     if (!o || !o.ozet) return;
-    const metin = paylasimMetni(o.ozet, o.karne, o.konu.ad, o.seviye.kod);
-    if (navigator.share) {
-      try { await navigator.share({ title: "Ajan GM karnem", text: metin }); return; } catch (e) { if (e && e.name === "AbortError") return; }
-    }
-    try {
-      await navigator.clipboard.writeText(metin);
-      durumYazP(durum, "Karne panoya kopyalandı. İstediğin yere yapıştırabilirsin.");
-    } catch {
-      durumYazP(durum, "Kopyalanamadı. Ekran görüntüsü alarak paylaşabilirsin.");
-    }
+    if (o.analizde) { durumYazP(durum, "Ajan GM karneni bitiriyor; birkaç saniye sonra tekrar dokun."); return; }
+    const eski = document.title;
+    const tarih = new Date().toISOString().slice(0, 10);
+    document.title = `Ajan GM karnesi - ${o.konu.tr || o.konu.ad} - ${o.seviye.kod} - ${tarih}`;
+    const geri = () => { document.title = eski; window.removeEventListener("afterprint", geri); };
+    window.addEventListener("afterprint", geri);
+    durumYazP(durum, "Açılan pencerede hedef olarak \"PDF olarak kaydet\"i seç.");
+    window.print();
   }
 
   /* Sayfa arka plana geçerken (telefon kilitlendi, sekme değişti) dinleme ve ses durur; taslak kalır */
