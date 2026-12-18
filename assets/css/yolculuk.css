@@ -133,7 +133,12 @@ body { background: #061A1F; }
 .yk-ilerleme li.yk-tamam { background: var(--yk-neon); }
 .yk-ilerleme li.yk-simdi { background: linear-gradient(90deg, var(--yk-neon) 0%, var(--yk-cizgi) 100%); box-shadow: 0 0 10px var(--yk-neon-soluk); }
 
-.yk-kare { position: relative; width: min(62vw, 30vh, 300px); margin: 0 auto; }
+/* Kare ekrandaki boş yüksekliğe göre büyür (Ajan GM büyük görünsün): soru kartı ve alt çubuk için ~420 px bırakılır,
+   eski boyutun altına inmez, en çok 520 px */
+.yk-kare { position: relative; width: min(100%, 520px, max(min(62vw, 30vh, 300px), calc(100vh - 420px))); margin: 0 auto; }
+@supports (height: 100svh) {
+  .yk-kare { width: min(100%, 520px, max(min(62vw, 30svh, 300px), calc(100svh - 420px))); }
+}
 .yk-kare-portre { border-radius: 22px; transition: box-shadow var(--gecis); }
 .yk-konusuyor .yk-kare-portre { box-shadow: 0 0 0 2px var(--yk-yesil), 0 0 36px rgba(74, 222, 128, 0.35); }
 .yk-bekle .yk-kare-portre { animation: yk-dusun 1.4s ease-in-out infinite; }
@@ -143,6 +148,9 @@ body { background: #061A1F; }
 }
 .yk-kare-ad { flex: 1; font-weight: 700; }
 .yk-kare .yk-ikon-dugme { border-color: transparent; }
+
+/* Konuşan kafa (kafa.js): taban ve ağız tek tuvalde birleşir; tuval kareyi doldurur (kare oranı tuvalin kendisinden de gelir) */
+.yk-kafa .yk-kafa-tuval { display: block; width: 100%; height: auto; }
 
 .yk-dalga { display: inline-flex; align-items: center; gap: 3px; height: 18px; opacity: 0.35; }
 .yk-dalga i { width: 3px; height: 30%; border-radius: 2px; background: currentColor; }
