@@ -1,7 +1,13 @@
 /* Ajan GM · Soru Yolculuğu (Vercel sunucusuz işlevi). Gizli test uygulaması /ajan-gm/uygulama/ için; giriş ücretsiz, kod yok.
    Kullanıcı başta seviyesini seçer (A1, A2, B1, B2, C1). Her konunun her seviyede basitten derine 6 basamaklı bir soru
    merdiveni vardır (data/yolculuk/konular.json). Konuşma sırasında düzeltme yapılmaz; analiz ders sonunda, karnede gelir.
-   GET  /api/yolculuk/                                  → { acik }  (Claude anahtarı tanımlı mı)
+   GET  /api/yolculuk/                                  → { acik, ses }  (Claude ve Deepgram anahtarları tanımlı mı)
+   POST /api/yolculuk/ { tur: "ses" }  → { durum: "tamam", anahtar, sure }  mikrofon için Deepgram geçici anahtarı (sure sn)
+        → { durum: "ses-yok" }  DEEPGRAM_API_KEY yok; arayüz tarayıcının kendi ses tanımasını kullanır
+        → { durum: "hata", neden }  Deepgram anahtar vermedi; neden yalnızca durum ve hata kodu ("Deepgram 403 FORBIDDEN")
+        Tarayıcı sesi doğrudan Deepgram'a (wss://api.deepgram.com) gönderir; ses ve yazısı bu işlevden geçmez. Asıl anahtar
+        sunucuda kalır; tarayıcı yalnızca SES_ANAHTAR_SN geçerli geçici anahtar alır (Deepgram /v1/auth/grant; yalnızca
+        bağlantı kurulurken gerekir, açık bağlantı sürer). Yanıtta yalnızca geçici anahtar olur; hiçbir anahtar günlüğe yazılmaz.
    POST /api/yolculuk/ { tur: "konus", konu, seviye, basamak, yardim, gecmis: [{ soru, cevap }], soru, metin, takip, takipte }
         → { durum: "tamam", yardim: true }  kullanıcı soruyu anlamadı ya da tekrar istedi; arayüz yardımı açar, basamak ilerlemez
         → { durum: "tamam", yardim: false, tepki, soru: { en, basit, tr, ipucu } | null, son }  cevap alındı; son basamakta soru null
@@ -26,7 +32,7 @@
         olanlar. Her birinin kelimeyi içeren bir örnek cümlesi olur. soru: kelimenin geçtiği soru, bicim: sorudaki yazılışı
         (arayüz soruda vurgular). Ayrı istek olması ana karneyi kısaltır; biri gecikse ya da düşse öbürü yine gelir.
         Zaman aşımı: karne 55 sn (8192 token, orta effort), kelimeler 40 sn (3072 token, düşük effort); işlev sınırı 60 sn.
-   durum: "tamam" | "sinir" (fren, 429) | "yapay-zeka-yok" (anahtar yok) | "hata".
+   durum: "tamam" | "sinir" (fren, 429) | "yapay-zeka-yok" (anahtar yok) | "ses-yok" (Deepgram anahtarı yok) | "hata".
    - Kod yok; bunun yerine iki fren: POST yalnızca Celcini adreslerinden (Origin) kabul edilir ve aynı IP'den 10 dakikada en
      fazla 120 istek geçer. Asıl üst sınır Anthropic bakiyesidir. Anahtar ANTHROPIC_API_KEY. Model INGILIZCE_MODEL, yoksa
      AJAN_GM_MODEL, yoksa claude-haiku-5-5.
@@ -455,6 +461,35 @@ function frende(req) {
   return k.n > FREN_SINIR;
 }
 
+/* ---------- ses tanıma: Deepgram geçici anahtarı ---------- */
+/* Mikrofon her açıldığında bir geçici anahtar istenir. Deepgram hatasında yalnızca durum kodu ya da hata türü günlüğe yazılır. */
+const SES_ANAHTAR_SN = 30;
+async function sesAnahtari() {
+  const anahtar = process.env.DEEPGRAM_API_KEY;
+  if (!anahtar) return { durum: "ses-yok" };
+  try {
+    const y = await fetch("https://api.deepgram.com/v1/auth/grant", {
+      method: "POST",
+      headers: { authorization: `Token ${anahtar}`, "content-type": "application/json" },
+      body: JSON.stringify({ ttl_seconds: SES_ANAHTAR_SN }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const v = await y.json().catch(() => null);
+    if (y.ok && v && typeof v.access_token === "string" && v.access_token) {
+      return { durum: "tamam", anahtar: v.access_token, sure: Number(v.expires_in) || SES_ANAHTAR_SN };
+    }
+    /* Neden: Deepgram'ın durum kodu ve hata kodu (FORBIDDEN gibi); anahtar ve gövdenin geri kalanı yazılmaz */
+    const kod = v && typeof v.err_code === "string" ? ` ${v.err_code.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40)}` : "";
+    const neden = y.ok ? "Deepgram yanıtında anahtar yok" : `Deepgram ${y.status}${kod}`;
+    console.warn(`Ajan GM Soru Yolculuğu: ses anahtarı alınamadı (${neden}).`);
+    return { durum: "hata", neden };
+  } catch (e) {
+    const neden = (e && e.name) || "Hata";
+    console.warn(`Ajan GM Soru Yolculuğu: ses anahtarı alınamadı (${neden}).`);
+    return { durum: "hata", neden };
+  }
+}
+
 /* ---------- işlev ---------- */
 const yanit = (res, govdesi, kod = 200) => res.status(kod).json(govdesi);
 
@@ -465,11 +500,12 @@ async function handler(req, res) {
     return res.status(405).json({ hata: "Yalnızca GET ve POST." });
   }
   const anahtar = process.env.ANTHROPIC_API_KEY;
-  if (req.method === "GET") return yanit(res, { acik: !!anahtar });
+  if (req.method === "GET") return yanit(res, { acik: !!anahtar, ses: !!process.env.DEEPGRAM_API_KEY });
   if (!kaynakUygun(req)) return yanit(res, { durum: "hata" }, 403);
   if (frende(req)) return yanit(res, { durum: "sinir" }, 429);
 
   const g = nesne(govde(req));
+  if (g.tur === "ses") return yanit(res, await sesAnahtari());
   if (g.tur !== "konus" && g.tur !== "karne" && g.tur !== "kelimeler") return yanit(res, { durum: "hata" }, 400);
   if (!anahtar) return yanit(res, { durum: "yapay-zeka-yok" });
   const veri = veriOku();

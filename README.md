@@ -29,7 +29,7 @@ assets/js/mulakat/       Mülakat Testi: mulakat.js (sorular, rapor, kilit), mot
 assets/css/mulakat.css   Mülakat Testi'nin stili
 assets/js/ingilizce/     Ajan GM İngilizce: ingilizce.js (konuşma, mikrofon, sesli cevap, karne), motor.js (karne ve ses seçimi; Node'da da çalışır)
 assets/css/ingilizce.css Ajan GM İngilizce'nin stili
-assets/js/yolculuk/      Ajan GM Soru Yolculuğu: yolculuk.js (seviye, görüşme, mikrofon, "Anlamadım", karne), motor.js (ses parçaları, karne özeti, seviye ölçüleri ve önerisi, kelime grupları; Node'da da çalışır), karne-pdf.js (karnenin PDF'i; ilk gerektiğinde yüklenir)
+assets/js/yolculuk/      Ajan GM Soru Yolculuğu: yolculuk.js (seviye, görüşme, mikrofon, "Anlamadım", karne), motor.js (ses parçaları, karne özeti, seviye ölçüleri ve önerisi, kelime grupları; Node'da da çalışır), deepgram.js ve ses-isci.js (Deepgram canlı ses tanıma), karne-pdf.js (karnenin PDF'i; ilk gerektiğinde yüklenir)
 assets/css/yolculuk.css  Ajan GM Soru Yolculuğu'nun stili
 api/_dersler/<urun>/     Kilitli dersler (derle.py yazar; statik yayınlanmaz, yalnızca api/ders.js okur)
 api/_mulakat/            Mülakat raporunun kilitli metinleri (derle.py yazar; statik yayınlanmaz, yalnızca api/mulakat.js okur)
@@ -60,7 +60,7 @@ scripts/api-test.mjs     api/ işlevlerinin ağsız testi (Claude API sahte fetc
 scripts/kod-hash.mjs     Erişim kodu üretimi ve SHA-256 listesi
 scripts/mulakat-test.mjs Mülakat Testi: veri ayrımı (açık / kilitli), karar eşikleri, profil, duraksama, rapor metni
 scripts/ingilizce-test.mjs Ajan GM İngilizce: gizli sayfa, kart metni sızıntısı, kod, kart bulma, yanıt ayıklama, karne (ağsız)
-scripts/yolculuk-test.mjs Ajan GM Soru Yolculuğu: 600 soru, gizli sayfa, basamak sızıntısı, seviye ve uyum, yardım isteği, son basamak, seviyeli karne ve kelime denetimi, PDF tanımı (ağsız)
+scripts/yolculuk-test.mjs Ajan GM Soru Yolculuğu: 600 soru, gizli sayfa, basamak sızıntısı, seviye ve uyum, yardım isteği, son basamak, seviyeli karne ve kelime denetimi, PDF tanımı, Deepgram geçici anahtarı ve ses tanıma sonuçları (ağsız)
 scripts/rehber-disa-aktar.py  Excel sayfalarını rehber JSON'una çevirir (openpyxl gerekir; derlemenin parçası değildir)
 scripts/excel-klinigi/   Excel Kliniği'nin 43 ücretsiz dosyasının derleme betikleri; uret.py hepsini dosyalar/excel-klinigi/'ye üretir
 scripts/ses-*.mjs        Ajan GM sesi: ses-cumleler (→ data/ses/cumleler.json), ses-test (liste, JSON, dosyalar)
@@ -224,6 +224,7 @@ bu statik bir oyun için yumuşak bir kilittir (günlerin verisi tarayıcı kodu
 | `ANTHROPIC_API_KEY` | Ajan GM yapay zeka modu, Ajan GM İngilizce ve Soru Yolculuğu için | Claude API anahtarı. Koda ya da repoya yazılmaz. |
 | `AJAN_GM_MODEL` | Hayır | Varsayılan `claude-haiku-5-5` (en ucuz güncel Claude modeli) |
 | `INGILIZCE_MODEL` | Hayır | Ajan GM İngilizce'nin ve Soru Yolculuğu'nun modeli; yoksa `AJAN_GM_MODEL`, o da yoksa `claude-haiku-5-5` |
+| `DEEPGRAM_API_KEY` | Hayır | Soru Yolculuğu'nun canlı ses tanıması (Deepgram, en az Member yetkili anahtar). Yoksa tarayıcının kendi ses tanıması kullanılır. Koda ya da repoya yazılmaz. |
 
 `npm run dev` yalnızca statik dosyaları sunar; `/api` işlevlerini yerelde denemek için Vercel CLI ile `vercel dev`.
 
@@ -368,6 +369,17 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   kolaylaşır). Son basamakta da sorulur. Takip cevabı karnede ayrı cevap olarak analiz edilir ama basamak sayılmaz
   (kelimeleri o basamağa eklenir); PDF dökümünde "SORU 2 · TAKİP" diye görünür. Arayüz sorulan takip sayısını
   (`takip`) ve takip cevabı olduğunu (`takipte`) gönderir; göndermeyen eski arayüze takip sorulmaz.
+- **Ses tanıma (Deepgram):** mikrofon Deepgram Nova-3 canlı ses tanımayla çalışır (`deepgram.js`, tarayıcının
+  SpeechRecognition arayüzünü taklit eder; `ses-isci.js` sesi 16 kHz PCM'e çevirir). Her dinlemede `api/yolculuk.js`
+  (`{ tur: "ses" }`) 30 sn geçerli geçici anahtar verir; asıl anahtar (`DEEPGRAM_API_KEY`) tarayıcıya gelmez, ses doğrudan
+  `wss://api.deepgram.com`'a gider (CSP `connect-src` yalnızca `/ajan-gm/` için açık). `mip_opt_out=true`: Deepgram sesi
+  yalnızca işlerken tutar. Ek ücretli özellik yok (keyterm, redaksiyon); bir dinleme en fazla 2 dakika, sayfa arka plana
+  geçince biter. Anahtar yoksa ya da hiç yazı gelmeden bağlanılamazsa tarayıcının kendi tanıyıcısına geçilir (dokunuş
+  sürüyorsa kullanıcı yeniden dokunmadan); yazı geldikten sonra koparsa taslak kalır, sonraki dokunuş Deepgram'ı yeniden
+  dener. Deepgram'ın kesinleşen parçaları duraksamaya (speech_final, UtteranceEnd) kadar birleşir;
+  noktalamayı Deepgram koyar, duraksama sınırlarında `motor.js` kuralları sürer. Cihazda deneme için adrese `?tani`
+  eklenirse (`/ajan-gm/uygulama/?tani`) durum satırının altında hangi ses tanımanın çalıştığı ve Deepgram'ın adımları ya
+  da hata nedeni yazar (ör. "anahtar alınamadı (hata, Deepgram 403 FORBIDDEN)", "bağlantı açılamadı (kod 1006)").
 - **Sözünü kesmez:** konuşma sırasında düzeltme yok; analiz karnede gelir. Mikrofon, kullanıcı yeniden dokunana kadar
   dinler; tarayıcı dinlemeyi kendiliğinden keserse cevap gönderilmez, taslak kalır (devam edilir ya da Gönder'e basılır).
   Ekranda ne yazdıysa o gider: tarayıcı (özellikle telefonda) durdurulunca son cümleyi kesinleştirmezse o kesinleşmemiş
@@ -464,6 +476,7 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   (Origin: canlı, Vercel önizlemeleri, celcini.com, yerel) kabul edilir; aynı IP'den 10 dakikada en fazla 120 istek geçer
   (sayaç işlevin belleğinde, IP tuzlu özetle; hiçbir yere yazılmaz). Bu frenler tarayıcıdan gelen kötüye kullanımı keser
   ama başlıkları taklit eden bir betiği durdurmaz; asıl üst sınır Anthropic bakiyesi: otomatik yükleme kapalı kalmalı. Anahtar `ANTHROPIC_API_KEY`; model `claude-haiku-5-5`, konuşmada düşük, karne analizinde orta effort.
+  Ses tanımanın geçici anahtarları da aynı frenden geçer; onun üst sınırı da Deepgram bakiyesidir (otomatik yükleme kapalı kalmalı).
   Konuşma saklanmaz, günlüğe yazılmaz.
 
 ## Tasarım kuralları (özet)
