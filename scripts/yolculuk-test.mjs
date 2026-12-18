@@ -745,10 +745,10 @@ dogrula(ykJs.includes("r.maxAlternatives = 5;") && ykJs.includes("const baglam =
 /* Deepgram (deepgram.js, ses-isci.js): önce Deepgram, ulaşılamazsa tarayıcının tanıyıcısı; adres, sonuçların duraksamaya göre
    birleşmesi ve sesin 16 kHz PCM'e inişi */
 dogrula(ykJs.includes('import { DeepgramTanima, deepgramDestekli } from "./deepgram.js";') && ykJs.includes("r = dgKapali ? new Tanima() : new DeepgramTanima(sesAnahtari);")
-  && ykJs.includes('const sesAnahtari = () => istek({ tur: "ses" }, 8000);') && ykJs.includes('if (hataKodu === "dg-yok" || Tanima) dgKapali = true;')
+  && ykJs.includes('const sesAnahtari = () => istek({ tur: "ses" }, 8000);') && ykJs.includes('if (hataKodu === "dg-yok" || (Tanima && !r.yaziGeldi)) dgKapali = true;')
   && ykJs.includes("if (Tanima && !r.yaziGeldi && !o.bitirIstendi && dokunusSurer()) { mikrofon(); return; }")
   && ykJs.includes("disabled: !mikVar(), on: { click: mikrofon }") && ykJs.includes("(x === el.mik && !mikVar())") && ykJs.includes("if (!mikVar()) sesliCevapYok();"),
-  "mikrofon: önce Deepgram; anahtar yoksa ya da bağlanılamazsa tarayıcının tanıyıcısı (yazı gelmeden olduysa kendiliğinden); düğme ikisinden biri varsa açık");
+  "mikrofon: önce Deepgram; anahtar yoksa ya da yazı gelmeden bağlanılamazsa tarayıcının tanıyıcısı (dokunuş sürüyorsa kendiliğinden); yazıdan sonra kopunca Deepgram yeniden denenir; düğme ikisinden biri varsa açık");
 const dgJs = oku("assets/js/yolculuk/deepgram.js");
 const isciJs = oku("assets/js/yolculuk/ses-isci.js");
 dogrula(dgJs.includes('new window.WebSocket(dinlemeAdresi(hz), ["bearer", c.anahtar])') && dgJs.includes('JSON.stringify({ type: "CloseStream" })')

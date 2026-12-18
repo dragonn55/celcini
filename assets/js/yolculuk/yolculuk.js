@@ -615,11 +615,11 @@ function kur(kok) {
       o.taslak = metin;
       taslakYaz(metin);
       if (hataKodu in MIK_HATA) { durumYaz(MIK_HATA[hataKodu]); return; }
-      /* Deepgram'a ulaşılamadı (anahtar yok, bağlantı kurulamadı ya da koptu): tarayıcının tanıyıcısına geçilir. Hiç yazı
-         gelmeden olduysa ve dokunuş hâlâ geçerliyse (tarayıcı tanıyıcıyı dokunuşsuz başlatmayabilir) kullanıcı yeniden
-         dokunmadan onunla dinlenir. */
+      /* Deepgram'a ulaşılamadı (anahtar yok ya da hiç yazı gelmeden bağlantı kurulamadı): tarayıcının tanıyıcısına geçilir;
+         dokunuş hâlâ geçerliyse (tarayıcı tanıyıcıyı dokunuşsuz başlatmayabilir) kullanıcı yeniden dokunmadan onunla
+         dinlenir. Yazı geldikten sonra koptuysa (kısa ağ kesintisi) taslak kalır, sonraki dokunuş Deepgram'ı yeniden dener. */
       if (hataKodu === "dg-yok" || hataKodu === "dg-hata") {
-        if (hataKodu === "dg-yok" || Tanima) dgKapali = true;
+        if (hataKodu === "dg-yok" || (Tanima && !r.yaziGeldi)) dgKapali = true;
         if (!mikVar()) { sesliCevapYok(); return; }
         if (Tanima && !r.yaziGeldi && !o.bitirIstendi && dokunusSurer()) { mikrofon(); return; }
         if (!metin) { durumYaz("Ses tanımaya bağlanılamadı. Mikrofona yeniden dokun ya da yazarak cevap ver."); return; }

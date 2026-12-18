@@ -374,8 +374,9 @@ soru diliyle kendi sözleriyle sorar. Sorular önceden yazılı olduğu için so
   (`{ tur: "ses" }`) 30 sn geçerli geçici anahtar verir; asıl anahtar (`DEEPGRAM_API_KEY`) tarayıcıya gelmez, ses doğrudan
   `wss://api.deepgram.com`'a gider (CSP `connect-src` yalnızca `/ajan-gm/` için açık). `mip_opt_out=true`: Deepgram sesi
   yalnızca işlerken tutar. Ek ücretli özellik yok (keyterm, redaksiyon); bir dinleme en fazla 2 dakika, sayfa arka plana
-  geçince biter. Anahtar yoksa ya da bağlanılamazsa tarayıcının kendi tanıyıcısına geçilir (hiç yazı gelmeden olduysa
-  kullanıcı yeniden dokunmadan). Deepgram'ın kesinleşen parçaları duraksamaya (speech_final, UtteranceEnd) kadar birleşir;
+  geçince biter. Anahtar yoksa ya da hiç yazı gelmeden bağlanılamazsa tarayıcının kendi tanıyıcısına geçilir (dokunuş
+  sürüyorsa kullanıcı yeniden dokunmadan); yazı geldikten sonra koparsa taslak kalır, sonraki dokunuş Deepgram'ı yeniden
+  dener. Deepgram'ın kesinleşen parçaları duraksamaya (speech_final, UtteranceEnd) kadar birleşir;
   noktalamayı Deepgram koyar, duraksama sınırlarında `motor.js` kuralları sürer.
 - **Sözünü kesmez:** konuşma sırasında düzeltme yok; analiz karnede gelir. Mikrofon, kullanıcı yeniden dokunana kadar
   dinler; tarayıcı dinlemeyi kendiliğinden keserse cevap gönderilmez, taslak kalır (devam edilir ya da Gönder'e basılır).
