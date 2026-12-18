@@ -15,7 +15,7 @@ export const AYARLAR = {
   AJAN_GM_ZAMAN_ASIMI_MS: 9000,       // yapay zeka yanıtı bu sürede gelmezse kural moduna düşülür
   AJAN_GM_SORU_UZUNLUGU: 200,         // serbest sorunun en fazla karakter sayısı
   AJAN_GM_SORU_HAKKI: 3,              // yapay zeka modunda bir karnede sorulabilecek serbest soru sayısı
-  AJAN_GM_AVATAR: { webp: "/assets/img/ajan-gm-avatar.webp", png: "/assets/img/ajan-gm-avatar.png" }, // daire avatar
+  AJAN_GM_AVATAR: { webp: "/assets/img/ajan-gm-yuz-avatar.webp", png: "/assets/img/ajan-gm-yuz-avatar.png" }, // daire avatar
   /* Ajan GM yalnızca erkek sesle konuşur. Cihaz sesi, adı bu listedekilerden birini içeren yerel Türkçe sestir
      (ör. Windows'ta "Microsoft Tolga"). Böyle bir ses yoksa ve ses dosyaları da yoksa "Sesli oku" düğmeleri görünmez. */
   ERKEK_SESLER: ["Tolga"],

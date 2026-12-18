@@ -20,7 +20,7 @@
    Konuşma yalnızca bu sekmenin belleğinde durur; sunucu da saklamaz. Satır içi style yazılmaz (CSP). */
 import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
 import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, parcalariBirlestir, karneOzeti, farkliKelime, baglaclar,
-  seviyeOnerisi, yedekYorum, saatYazi } from "./motor.js";
+  seviyeOnerisi, yedekYorum, saatYazi, kelimeGruplari } from "./motor.js";
 import { konusanKafa } from "./kafa.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -177,6 +177,7 @@ function kur(kok) {
 
   /* Tek ekran görünür: giriş, seviye, konular ya da uygulama (görüşme/karne) */
   function ekranAc(ekran) {
+    pdfBirak();
     oturumuDurdur();
     o = null;
     el = {};
@@ -540,6 +541,9 @@ function kur(kok) {
     const kelimeler = h("div", { sinif: "yk-karne-icerik" }, h("p", { sinif: "yk-yukleniyor" }, "Kelimeler hazırlanıyor…"));
     const yorum = h("p", { sinif: "yk-yorum-metin" }, "Ajan GM karneni yazıyor…");
     const durum = h("p", { sinif: "yk-karne-durum", role: "status", hidden: true });
+    /* Analiz bitene dek kapalı (PDF karnenin tamamını taşısın); bitince açılır ve önceden hazırlanır */
+    const pdfDugme = h("button", { sinif: "yk-dugme-cizgi", type: "button", disabled: true, on: { click: pdfDokun } }, ikon("indir"), h("span", {}, "PDF olarak indir"));
+    o.tarih = new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
     kok.append(h("article", { sinif: "yk-karne", "aria-labelledby": "yk-karne-baslik" },
       h("div", { sinif: "yk-karne-serit", "aria-hidden": "true" }, konuIkonu("yk-serit-ikon"), h("span", {}, o.konu.tr || o.konu.ad)),
       h("header", { sinif: "yk-karne-bas" }, portre("yk-karne-avatar"),
@@ -559,22 +563,27 @@ function kur(kok) {
       seviyeOneriKutusu(),
       h("div", { sinif: "yk-karne-eylem" },
         h("button", { sinif: "yk-dugme", type: "button", on: { click: konulariGoster } }, "Yeni konu", ikon("ok")),
-        h("button", { sinif: "yk-dugme-cizgi", type: "button", on: { click: () => pdfIndir(durum) } }, ikon("indir"), "PDF olarak indir")),
-      durum,
-      h("p", { sinif: "yk-karne-alt" }, `Ajan GM · celcini.com · ${new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}`)));
-    el = { degerlendirme, oneriler, kelimeler, yorum, durum };
+        pdfDugme),
+      durum));
+    el = { degerlendirme, oneriler, kelimeler, yorum, durum, pdfDugme };
     window.scrollTo({ top: 0, behavior: "auto" });
     baslik.focus({ preventScroll: true });
   }
 
   /* Çok rahat geçtiyse bir üst, çok zorlandıysa bir alt seviye önerisi (motor.js seviyeOnerisi; gerçek sayılara dayanır) */
-  function seviyeOneriKutusu() {
+  function seviyeOneriMetni() {
     const oneri = seviyeOnerisi(o.ozet, o.seviye, o.yardimli.length);
     const hedef = oneri && SEVIYELER.find((s) => s.kod === oneri.kod);
     if (!hedef) return null;
     const metin = oneri.yon === "ust"
       ? `Bu seviye sana rahat geldi: altı soruyu da yardımsız ve uzun cevaplarla bitirdin. Bir üst seviyeyi dene: ${hedef.kod} ${hedef.ad}.`
       : `Bu seviyede zorlandın; bu çok normal. ${hedef.kod} ${hedef.ad} ile pratik yapıp sonra geri dönebilirsin.`;
+    return { hedef, metin };
+  }
+  function seviyeOneriKutusu() {
+    const so = seviyeOneriMetni();
+    if (!so) return null;
+    const { hedef, metin } = so;
     return h("section", { sinif: "yk-seviye-oneri", "aria-label": "Seviye önerisi" }, h("p", {}, metin),
       h("button", { sinif: "yk-dugme-cizgi yk-dugme-kucuk", type: "button", on: { click: () => { seviye = hedef; konulariGoster(); } } },
         `${hedef.kod} ile yeni konu`, ikon("ok")));
@@ -593,7 +602,9 @@ function kur(kok) {
       o.karne = { degerlendirme: c.degerlendirme && typeof c.degerlendirme === "object" ? c.degerlendirme : {},
                   oneriler: Array.isArray(c.oneriler) ? c.oneriler : [], kelimeler: Array.isArray(c.kelimeler) ? c.kelimeler : [],
                   yorum: typeof c.yorum === "string" && c.yorum ? c.yorum : yedekYorum(o.ozet) };
+      o.surum = (o.surum || 0) + 1;
       analizYaz();
+      pdfOnHazirlik();
       return;
     }
     const tekrar = h("button", { sinif: "yk-dugme-cizgi yk-dugme-kucuk", type: "button", on: { click: analizAl } }, ikon("tekrar"), "Tekrar dene");
@@ -601,6 +612,7 @@ function kur(kok) {
     temizle(el.degerlendirme).append(h("p", { sinif: "yk-bos" }, "Değerlendirme, analiz gelince burada görünür."));
     temizle(el.kelimeler).append(h("p", { sinif: "yk-bos" }, "Analiz gelince burada görünür."));
     el.yorum.textContent = yedekYorum(o.ozet);
+    pdfOnHazirlik(); /* analiz gelmese de PDF sayılar ve yedek yorumla iner */
   }
 
   function analizYaz() {
@@ -632,19 +644,141 @@ function kur(kok) {
     el.yorum.textContent = k.yorum;
   }
 
-  /* Karne PDF'i: tarayıcının yazdırma penceresi ("PDF olarak kaydet"); yazdırma görünümü yolculuk.css @media print.
-     Dosya adı sayfa başlığından gelir; pencere kapanınca eski başlık geri yazılır. Kütüphane yok, veri sunucuya gitmez. */
-  function pdfIndir(durum) {
-    if (!o || !o.ozet) return;
-    if (o.analizde) { durumYazP(durum, "Ajan GM karneni bitiriyor; birkaç saniye sonra tekrar dokun."); return; }
-    const eski = document.title;
-    const tarih = new Date().toISOString().slice(0, 10);
-    document.title = `Ajan GM karnesi - ${o.konu.tr || o.konu.ad} - ${o.seviye.kod} - ${tarih}`;
-    const geri = () => { document.title = eski; window.removeEventListener("afterprint", geri); };
-    window.addEventListener("afterprint", geri);
-    durumYazP(durum, "Açılan pencerede hedef olarak \"PDF olarak kaydet\"i seç.");
-    window.print();
+  /* ---------- PDF ---------- */
+  /* Karnenin PDF'i tarayıcıda üretilir (karne-pdf.js, pdfmake); yazdırma penceresi açılmaz, dosya doğrudan iner. Analiz
+     bitince ve düğme ekrana yaklaşınca önceden hazırlanır, böylece dokununca hazır dosya hemen iner. Karnenin altına dosyanın
+     bağlantısı da yazılır: inmediyse oradan iner. Karne değişirse (Tekrar dene) PDF yeniden hazırlanır.
+     iOS'ta Safari dışındaki tarayıcılar ve uygulama içi tarayıcılar indirme özniteliğini yok sayar ve blob adresini boş açar:
+     bunlarda dosya veri adresi (data:) olarak hazırlanır ve yeni sekmede açılır (FileSaver.js'in yolu). */
+  const UYGULAMA_ICI = /Instagram|FBAN|FBAV|FB_IAB|LinkedInApp|musical_ly|Bytedance|TikTok/i;
+  const birak = (url) => window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  const ua = navigator.userAgent || "";
+  const IOS_DIGER = (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))
+    && (/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) || UYGULAMA_ICI.test(ua));
+  const veriAdresi = (blob) => new Promise((tamam) => {
+    const r = new FileReader();
+    r.onload = () => tamam(typeof r.result === "string" ? r.result : "");
+    r.onerror = () => tamam("");
+    r.readAsDataURL(blob);
+  });
+
+  function pdfVerisi() {
+    const oz = o.ozet;
+    const k = o.karne;
+    const bag = baglaclar(o.gecmis);
+    const so = seviyeOneriMetni();
+    /* PDF'teki bağlantı ve QR: sayfanın asıl adresi (canonical); önizleme ya da yerel adres PDF'e girmez */
+    const kanonik = document.querySelector('link[rel="canonical"]');
+    return {
+      konu: { ad: o.konu.ad, tr: o.konu.tr }, seviye: { kod: o.seviye.kod, ad: o.seviye.ad }, tarih: o.tarih || "",
+      renk: sahne ? getComputedStyle(sahne).getPropertyValue("--yk-r").trim() : "",
+      adres: (kanonik && kanonik.href) || `${location.origin}${location.pathname}`,
+      konusma: o.gecmis.map((g) => ({ soru: g.soru, cevap: g.cevap, yardim: o.yardimli.includes(g.soru) })),
+      kutular: [["Cevaplanan soru", `${oz.basamak}/${BASAMAK}`], ["Kullandığın kelime", String(oz.kelime)], ["Süre", sureYazi(oz.sureSn)],
+        ["Farklı kelime", String(farkliKelime(o.gecmis))], ["Cevap başına", `${oz.basamak ? Math.round(oz.kelime / oz.basamak) : 0} kelime`],
+        ["Bağlaçlar", bag.length ? bag.join(", ") : "Henüz yok"]],
+      analiz: !!k,
+      degerlendirme: k ? Object.keys(DEGERLENDIRME_AD).filter((ad) => k.degerlendirme[ad] && DURUM_AD[k.degerlendirme[ad].durum])
+        .map((ad) => ({ ad: DEGERLENDIRME_AD[ad], durum: k.degerlendirme[ad].durum, durumAd: DURUM_AD[k.degerlendirme[ad].durum], not: k.degerlendirme[ad].not || "" })) : [],
+      seviyeOnerisi: so ? so.metin : "",
+      oneriler: k ? k.oneriler.map((x) => ({ sen: x.sen, daha_iyi: x.daha_iyi, neden: x.neden || "", kartNot: (x.kart && x.kartNot) || "" })) : [],
+      kelimeAnaliz: !!k,
+      kelimeGruplari: k ? kelimeGruplari(k.kelimeler) : [],
+      resimler: { ajanGm: kok.dataset.pdfPortre || "", logo: kok.dataset.pdfLogo || "" },
+      yorum: k ? k.yorum : yedekYorum(oz),
+    };
   }
+  /* Dosya adındaki tarih yerel saatle (karnedeki tarihle aynı gün; UTC gece yarısı kaymasın) */
+  const pdfDosyaAdi = () => {
+    const d = new Date();
+    const gun = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return `ajan-gm-karnesi-${o.seviye.kod.toLowerCase()}-${o.konu.id}-${gun}.pdf`;
+  };
+
+  /* Bu karnenin PDF'i: hazırsa o, hazırlanıyorsa aynı söz; karne değiştiyse yenisi */
+  function pdfHazirla() {
+    const oturum = o;
+    const surum = o.surum || 0;
+    if (o.pdf && o.pdf.surum === surum) return Promise.resolve(o.pdf);
+    if (o.pdfSoz && o.pdfSoz.surum === surum) return o.pdfSoz.soz;
+    const veri = pdfVerisi();
+    const ad = pdfDosyaAdi();
+    const soz = import("./karne-pdf.js").then((m) => m.karnePdf(veri)).then(async (blob) => {
+      const p = { surum, url: URL.createObjectURL(blob), ad, veri: IOS_DIGER ? await veriAdresi(blob) : "" };
+      if (o !== oturum || (oturum.pdf && oturum.pdf.surum > surum)) { birak(p.url); return p; }
+      if (oturum.pdf) birak(oturum.pdf.url);
+      oturum.pdf = p;
+      return p;
+    });
+    o.pdfSoz = { surum, soz };
+    soz.catch(() => {}).finally(() => { if (oturum.pdfSoz && oturum.pdfSoz.soz === soz) oturum.pdfSoz = null; });
+    return soz;
+  }
+
+  /* Analiz bitti: düğme açılır; düğme ekrana yaklaşınca PDF sessizce hazırlanır (hata olursa dokununca yeniden denenir) */
+  function pdfOnHazirlik() {
+    if (!o || !el.pdfDugme) return;
+    el.pdfDugme.disabled = false;
+    if (el.pdfGozcu) el.pdfGozcu.disconnect();
+    if (!("IntersectionObserver" in window)) return;
+    const oturum = o;
+    el.pdfGozcu = new IntersectionObserver((girdiler, gozcu) => {
+      if (!girdiler.some((x) => x.isIntersecting)) return;
+      gozcu.disconnect();
+      if (o === oturum && !o.analizde) pdfHazirla().catch(() => {});
+    }, { rootMargin: "0px 0px 600px 0px" });
+    el.pdfGozcu.observe(el.pdfDugme);
+  }
+
+  /* Dosya doğrudan iner; indirmeyi yok sayan tarayıcılarda (IOS_DIGER) veri adresi yeni sekmede açılır */
+  function pdfIndir(p) {
+    let acildi = false;
+    if (p.veri) {
+      try { acildi = !!window.open(p.veri, "_blank"); } catch { acildi = false; }
+    } else {
+      const a = h("a", { href: p.url, download: p.ad, hidden: true });
+      document.body.append(a);
+      a.click();
+      a.remove();
+    }
+    if (!el.durum) return;
+    const baglanti = p.veri
+      ? h("a", { href: p.veri, target: "_blank", rel: "noopener" }, acildi ? "Açılmadıysa buraya dokun" : "Açmak için buraya dokun")
+      : h("a", { href: p.url, download: p.ad }, "İnmediyse buraya dokun");
+    temizle(el.durum).append(p.veri ? (acildi ? "Karnen yeni sekmede açıldı. " : "Karnen hazır. ") : "Karnen PDF olarak indirildi. ", baglanti,
+      UYGULAMA_ICI.test(ua) ? " (Instagram gibi uygulamaların içinde inmeyebilir; sayfayı Safari'de ya da Chrome'da aç.)" : "");
+    el.durum.hidden = false;
+  }
+
+  async function pdfDokun() {
+    if (!o || o.analizde || !el.pdfDugme) return;
+    sesiKes();
+    const hazir = o.pdf && o.pdf.surum === (o.surum || 0) ? o.pdf : null;
+    if (hazir) { pdfIndir(hazir); return; }
+    const oturum = o;
+    const dugme = el.pdfDugme;
+    const yazi = dugme.querySelector("span");
+    dugme.disabled = true;
+    dugme.setAttribute("aria-busy", "true");
+    if (yazi) yazi.textContent = "PDF hazırlanıyor…";
+    try {
+      const p = await pdfHazirla();
+      if (o === oturum && p === o.pdf && p.surum === (o.surum || 0)) pdfIndir(p);
+    } catch {
+      if (o === oturum) durumYazP(el.durum, "PDF hazırlanamadı. İnternet bağlantını kontrol edip yeniden dokun.");
+    } finally {
+      dugme.disabled = !o || o !== oturum || o.analizde;
+      dugme.removeAttribute("aria-busy");
+      if (yazi) yazi.textContent = "PDF olarak indir";
+    }
+  }
+
+  /* Karneden çıkarken (yeni konu, ekran değişimi): gözcü durur, dosya bellekten bırakılır */
+  function pdfBirak() {
+    if (el.pdfGozcu) { el.pdfGozcu.disconnect(); el.pdfGozcu = null; }
+    if (o && o.pdf) { birak(o.pdf.url); o.pdf = null; }
+  }
+
 
   /* Sayfa arka plana geçerken (telefon kilitlendi, sekme değişti) dinleme ve ses durur; taslak kalır */
   document.addEventListener("visibilitychange", () => {

@@ -10,7 +10,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BASAMAK, EN_UZUN_CEVAP, TALIMAT, SEVIYE_KODLARI, parcalariBirlestir, kelimeSay, karneOzeti, farkliKelime, baglaclar, seviyeOnerisi,
-  yedekYorum, paylasimMetni, saatYazi } from "../assets/js/yolculuk/motor.js";
+  yedekYorum, paylasimMetni, saatYazi, kelimeGruplari, vurguParcalari } from "../assets/js/yolculuk/motor.js";
+import { belgeTanimi, pdfMetin, vurguRengi, beyazKontrast } from "../assets/js/yolculuk/karne-pdf.js";
 
 const require = createRequire(import.meta.url);
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -333,8 +334,114 @@ dogrula(seviyeOnerisi({ basamak: 6, kelime: 400 }, { kod: "C1", kisa: 9, rahat: 
 dogrula(seviyeOnerisi({ basamak: 0, kelime: 0 }, B1, 0) === null && seviyeOnerisi(oz, { kod: "X" }, 0) === null, "cevapsız ya da bilinmeyen seviyede öneri yok");
 dogrula(saatYazi(74) === "01:14" && saatYazi(0) === "00:00" && saatYazi(3599.9) === "59:59", "saatYazi");
 
+/* ---------- karne PDF (karne-pdf.js, pdfmake; doğrudan iner) ---------- */
+/* Kelimeler soruya göre gruplanır (Anlamadım denenler önce); sorudaki biçimler vurgulanır */
+const gr = kelimeGruplari([{ en: "a", tr: "x", soru: "Q2", yardim: false }, { en: "b", tr: "y", soru: "Q1", yardim: true, bicim: "bb" },
+  { en: "c", tr: "", soru: "Q1" }, { en: "d", tr: "z", soru: "Q2" }, null, { en: "e", tr: "t", soru: "Q1", yardim: "evet" }]);
+dogrula(gr.map((g) => `${g.soru}:${g.kelimeler.map((w) => w.en).join("+")}`).join() === "Q1:b+e,Q2:a+d" && gr[0].yardim === true && gr[1].yardim === false
+  && gr[0].kelimeler[0].bicim === "bb" && gr[1].kelimeler[0].bicim === "a" && kelimeGruplari("bozuk").length === 0,
+  `kelime grupları: ${JSON.stringify(gr)}`);
+const vp = vurguParcalari("What are you looking forward to? Look, it’s here!", ["looking forward to", "look", "it's"]);
+dogrula(vp.filter((p) => p.vurgu).map((p) => p.metin).join("|") === "looking forward to|Look|it’s" && vp.map((p) => p.metin).join("") === "What are you looking forward to? Look, it’s here!",
+  `vurgu parçaları: ${JSON.stringify(vp)}`);
+dogrula(vurguParcalari("Why do we explore?", ["plore"]).length === 1 && vurguParcalari("", ["x"]).length === 0, "vurgu yalnızca kelime sınırında");
+
+/* ---------- karne-pdf.js (PDF tanımı; pdfmake tarayıcıda) ---------- */
+dogrula(pdfMetin("  Harika 👍 iş → devam  ") === "Harika iş -> devam" && pdfMetin("İğneşçöü ĞŞ “a” …") === "İğneşçöü ĞŞ “a” …" && pdfMetin(" a ", false) === " a ",
+  "PDF metni: yazı tipinde olmayan karakterler atılır, Türkçe harfler kalır");
+const pdfVeri = { konu: { ad: "Coffee or tea?", tr: "Kahve mi, çay mı?" }, seviye: { kod: "B1", ad: "Orta" }, tarih: "5 Aralık 2026",
+  adres: "https://celcini.vercel.app/ajan-gm/uygulama/",
+  kutular: [["Basamak", "6/6"], ["Konuştuğun kelime", "72"], ["Süre", "05:12"], ["Farklı kelime", "52"], ["Cevap başına", "12 kelime"], ["Bağlaçlar", "and, because"]],
+  analiz: true, degerlendirme: [{ ad: "Dil bilgisi", durum: "gelisiyor", durumAd: "Gelişiyor", not: "Drank olmalıydı." }], seviyeOnerisi: "Bir üst seviyeyi dene.",
+  oneriler: [{ sen: "I am prefer tea", daha_iyi: "I prefer tea", neden: "Prefer bir fiildir.", ornekler: ["She prefers trains."],
+    alistirma: { soru: "Şunu İngilizce söyle: “Kahveyi severim.”", cevap: "I like coffee." }, kartNot: "✗ I am prefer → ✓ I prefer" }],
+  kelimeGruplari: kelimeGruplari([{ en: "caffeine", tr: "kafein", ornek: "Tea has caffeine.", soru: "Do you need caffeine?", yardim: true, bicim: "caffeine" },
+    { en: "routine", tr: "rutin", ornek: "", soru: "What is your routine?", yardim: false }]),
+  yorum: "Güzel ders 🎉", sonraki: { kalip: "I've been ... for ...", neden: "Deneyimlerini anlat.", konuAd: "Solo or group travel?" },
+  konusma: [{ soru: "Do you need caffeine?", cevap: "Yes I need it every morning.", yardim: true }, { soru: "What is your routine?", cevap: "I wake up early.", yardim: false }] };
+const bt = belgeTanimi(pdfVeri);
+const btMetin = JSON.stringify(bt);
+dogrula(bt.pageSize === "A4" && bt.language === "tr-TR" && bt.defaultStyle.font === "Roboto" && bt.info.title === "Ajan GM karnesi · B1 · Coffee or tea?",
+  "PDF: A4, Türkçe, Roboto, başlık bilgisi");
+dogrula(["Coffee or tea?", "Kahve mi, çay mı?", "6/6", "Drank olmalıydı.", "Bir üst seviyeyi dene.", "I prefer tea", "She prefers trains.", "I like coffee.", "ALAYLI NOTU", "I prefer",
+  "caffeine", "kafein", "Tea has caffeine.", "routine", "rutin", "ANLAMADIM DEDİĞİN SORU", "I've been ... for ...", "Solo or group travel?", "celcini.vercel.app/ajan-gm/uygulama/"]
+  .every((x) => btMetin.includes(x)) && !btMetin.includes("🎉") && (btMetin.match(/ANLAMADIM DEDİĞİN SORU/g) || []).length === 1,
+  "PDF tanımı karnenin bütün bölümlerini içermeli; emoji atılmalı");
+/* Çalışma kitapçığı: alıştırma numaralı ve yazma çizgili, cevabı kartta değil en sondaki anahtarda (Türkçe cümlesiyle);
+   anahtar bir alıştırmayla aynı sayfaya düşerse yeni sayfaya geçer */
+const icerikSirasi = (d) => JSON.stringify(d.content);
+const kartMetni = JSON.stringify(bt.content.find((b) => JSON.stringify(b).includes("ALIŞTIRMA 1")));
+dogrula(kartMetni.includes("Cevabın:") && !kartMetni.includes("I like coffee.") && !btMetin.includes('"Cevap: "')
+  && icerikSirasi(bt).indexOf("Cevap anahtarı") > icerikSirasi(bt).indexOf("ALIŞTIRMA 1")
+  && /"text":"Kahveyi severim\."/.test(btMetin) && /"text":"I like coffee\.","bold":true/.test(btMetin),
+  "PDF: alıştırma numaralı, yazma çizgili; cevabı Türkçe cümlesiyle en sondaki cevap anahtarında");
+const kanca = (id, onceki) => bt.pageBreakBefore({ id }, { getPreviousNodesOnPage: () => onceki });
+dogrula(kanca("cevap-anahtari", [{ id: "alistirma-1" }]) === true && kanca("cevap-anahtari", [{ id: "baska" }, {}]) === false
+  && kanca("alistirma-1", [{ id: "alistirma-1" }]) === false && btMetin.includes('"id":"alistirma-1"') && btMetin.includes('"id":"cevap-anahtari"'),
+  "PDF: cevap anahtarı alıştırmayla aynı sayfadaysa yeni sayfaya geçer");
+dogrula(btMetin.includes('"qr":"https://celcini.vercel.app/ajan-gm/uygulama/"') && btMetin.includes('"text":"celcini.vercel.app/ajan-gm/uygulama"')
+  && btMetin.includes('"link":"https://celcini.vercel.app/ajan-gm/uygulama/"') && btMetin.includes("YENİ KONUYA GEÇ"),
+  "PDF: uygulamanın adresi QR kod ve bağlantı olarak");
+dogrula(btMetin.includes("Konuşmanın tamamı") && btMetin.includes("SORU 1 · ANLAMADIM DEDİN") && btMetin.includes('"text":"SORU 2"')
+  && btMetin.includes("Yes I need it every morning.") && btMetin.includes("I wake up early."),
+  "PDF: konuşmanın tamamı (Anlamadım denen soru işaretli)");
+const btTakip = JSON.stringify(belgeTanimi({ ...pdfVeri, konusma: [{ soru: "Q1?", cevap: "A1." }, { soru: "Why?", cevap: "Because.", takip: true, yardim: true },
+  { soru: "Q2?", cevap: "A2." }] }));
+dogrula(btTakip.includes('"text":"SORU 1"') && btTakip.includes("SORU 1 · TAKİP · ANLAMADIM DEDİN") && btTakip.includes('"text":"SORU 2"') && !btTakip.includes("SORU 3"),
+  "PDF dökümünde takip sorusu önceki sorunun numarasıyla");
+const btAlistirmasiz = JSON.stringify(belgeTanimi({ ...pdfVeri, oneriler: [{ ...pdfVeri.oneriler[0], alistirma: null }], konusma: [], adres: "" }));
+dogrula(!btAlistirmasiz.includes("Cevap anahtarı") && !btAlistirmasiz.includes("ALIŞTIRMA") && !btAlistirmasiz.includes("Konuşmanın tamamı")
+  && !btAlistirmasiz.includes('"qr"') && btAlistirmasiz.includes("aynı kalıpla iki örnek.\""),
+  "PDF: alıştırma, konuşma ve adres yoksa anahtar, döküm ve QR da yok");
+const ykJsPdf = oku("assets/js/yolculuk/yolculuk.js");
+dogrula(/document\.querySelector\('link\[rel="canonical"\]'\)/.test(ykJsPdf) && ykJsPdf.includes("adres: (kanonik && kanonik.href) ||")
+  && ykJsPdf.includes("konusma: o.gecmis.map((g) => ({ soru: g.soru, cevap: g.cevap, yardim: o.yardimli.includes(g.soru) }))"),
+  "PDF adresi sayfanın asıl adresinden (önizleme adresi girmez), konuşma dökümü oturumdan");
+dogrula(JSON.stringify(bt.footer(2, 3)).includes("Sayfa 2/3"), "PDF alt bilgisinde sayfa numarası");
+const btBos = JSON.stringify(belgeTanimi({ ...pdfVeri, analiz: false, degerlendirme: [], seviyeOnerisi: "", oneriler: [], kelimeGruplari: [], yorum: "Yedek yorum." }));
+dogrula((btBos.match(/Analiz alınamadı/g) || []).length === 2 && btBos.includes("Kelimeler alınamadı.") && btBos.includes("Yedek yorum.") && btBos.includes("6/6"),
+  "analiz ve kelimeler gelmezse PDF sayılar ve yedek yorumla çıkar");
+const btKelimesiz = JSON.stringify(belgeTanimi({ ...pdfVeri, kelimeAnaliz: false, kelimeGruplari: [] }));
+dogrula(btKelimesiz.includes("Kelimeler alınamadı.") && !btKelimesiz.includes("Analiz alınamadı") && btKelimesiz.includes("I prefer tea"),
+  "yalnızca kelimeler gelmezse PDF'te yalnızca kelime bölümü eksik kalır");
+/* Resimler: Ajan GM portresi başlıkta ve yorumun yanında (bir kez gömülür), Celcini logosu sağ üstte; resim yoksa yeri yok */
+dogrula(Object.keys(bt.images || {}).length === 0 && !btMetin.includes('"image":'), "resim verilmezse PDF'te resim düğümü olmamalı");
+const btResim = belgeTanimi({ ...pdfVeri, resimler: { ajanGm: "data:image/jpeg;base64,QUFB", logo: "data:image/png;base64,QkJC" } });
+const btResimMetin = JSON.stringify(btResim);
+dogrula(btResim.images.ajanGm === "data:image/jpeg;base64,QUFB" && btResim.images.logo === "data:image/png;base64,QkJC"
+  && (btResimMetin.match(/"image":"ajanGm"/g) || []).length === 2 && (btResimMetin.match(/"image":"logo"/g) || []).length === 1,
+  "PDF'te Ajan GM portresi başlıkta ve yorumda, logo başlıkta olmalı");
+const btYarim = belgeTanimi({ ...pdfVeri, resimler: { ajanGm: "data:image/jpeg;base64,QUFB", logo: "" } });
+dogrula(Object.keys(btYarim.images).join() === "ajanGm" && !JSON.stringify(btYarim).includes('"image":"logo"'), "yüklenemeyen resim PDF'e girmemeli");
+const pdfKarneJs = oku("assets/js/yolculuk/karne-pdf.js");
+dogrula(pdfKarneJs.includes('yol.startsWith("/assets/img/")') && /image\\\/\(jpeg\|png\)/.test(pdfKarneJs), "PDF resimleri yalnızca sitenin /assets/img/ altından, JPEG ya da PNG");
+dogrula(["assets/img/pdf/ajan-gm-karne.jpg", "assets/img/pdf/celcini-logo-koyu.png"].every((f) => fs.existsSync(path.join(KOK, f)) && fs.statSync(path.join(KOK, f)).size < 40000)
+  && /data-pdf-portre="\/assets\/img\/pdf\/ajan-gm-karne\.jpg\?v=[0-9a-f]{8}"/.test(sayfa) && /data-pdf-logo="\/assets\/img\/pdf\/celcini-logo-koyu\.png\?v=[0-9a-f]{8}"/.test(sayfa),
+  "PDF resimleri depoda (40 KB altı) ve sayfada sürüm koduyla");
+const pdfKlasor = "assets/js/vendor/pdfmake/";
+dogrula(["pdfmake.min.js", "LICENSE", "OFL.txt", "Roboto-Regular.ttf", "Roboto-Medium.ttf", "Roboto-Italic.ttf"].every((f) => fs.existsSync(path.join(KOK, pdfKlasor, f))),
+  "pdfmake, lisansları ve Roboto alt kümeleri depoda olmalı");
+dogrula(["Regular", "Medium", "Italic"].every((f) => fs.statSync(path.join(KOK, pdfKlasor, `Roboto-${f}.ttf`)).size < 60000), "yazı tipleri alt küme olmalı (her biri 60 KB altı)");
+const pdfmakeJs = oku(`${pdfKlasor}pdfmake.min.js`);
+dogrula(pdfmakeJs.startsWith("/*! pdfmake v0.3.16") && !pdfmakeJs.includes("sourceMappingURL"), "pdfmake 0.3.16, kaynak haritası bağlantısı yok");
+/* Konunun rengi PDF'in vurgusu: beyaz kâğıtta en az 5:1 (sarı ve turkuaz koyulaşır); renk yoksa deniz yeşili */
+const sari = vurguRengi("#FFD15C"), turkuaz = vurguRengi("#2EE6C8");
+dogrula(beyazKontrast(sari) >= 5 && beyazKontrast(turkuaz) >= 5 && vurguRengi("") === "#0B6E63" && vurguRengi("bozuk") === "#0B6E63"
+  && JSON.stringify(belgeTanimi({ ...pdfVeri, renk: "#FFD15C" })).includes(sari) && !JSON.stringify(belgeTanimi({ ...pdfVeri, renk: "#FFD15C" })).includes("#0B6E63"),
+  `PDF vurgusu konunun rengi, beyazda en az 5:1 (sarı ${sari} ${beyazKontrast(sari).toFixed(2)}:1)`);
+const ykCssPdf = oku("assets/css/yolculuk.css");
+dogrula(!ykJsPdf.includes("window.print") && !ykJsPdf.includes("afterprint") && !/@media print/.test(ykCssPdf) && ykJsPdf.includes('import("./karne-pdf.js")')
+  && ykJsPdf.includes('download: p.ad') && ykJsPdf.includes('"PDF olarak indir"') && !/paylas|Paylaş/.test(ykJsPdf)
+  && oku("assets/js/yolculuk/karne-pdf.js").includes('"/assets/js/vendor/pdfmake/"'),
+  "PDF yazdırma penceresiyle değil, karne-pdf.js ile doğrudan iner; paylaş düğmesi yok");
+/* Sitede eski Ajan GM portresi kalmadı: bütün sayfalar yeni yüzü kullanır */
+const eskiYuz = /\/assets\/img\/ajan-gm(-avatar)?\.(png|webp)/;
+dogrula(["index.html", "mulakat/index.html", "ajan-gm/index.html", "assets/js/mulakat/mulakat.js", "fabricakit/js/ayarlar.js", "scripts/derle.py"]
+  .filter((f) => fs.existsSync(path.join(KOK, f))).every((f) => !eskiYuz.test(oku(f))) && !fs.existsSync(path.join(KOK, "assets/img/ajan-gm-avatar.png")),
+  "eski Ajan GM portresi hiçbir sayfada ve depoda yok");
+
 if (hatalar) {
   console.error(`\n✗ yolculuk-test: ${hatalar} hata`);
   process.exit(1);
 }
-console.log(`✓ yolculuk-test: ${denetim} denetim geçti (5 seviyeli veri, gizli sayfa, sızıntı, kaynak ve IP freni, seviye ve uyum, ipucu, yardım, son basamak, sınırlar, seviyeli karne, motor).`);
+console.log(`✓ yolculuk-test: ${denetim} denetim geçti (5 seviyeli veri, gizli sayfa, sızıntı, kaynak ve IP freni, seviye ve uyum, ipucu, yardım, son basamak, sınırlar, seviyeli karne, motor, PDF).`);

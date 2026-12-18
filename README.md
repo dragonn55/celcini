@@ -180,8 +180,9 @@ fabricakit/js/uygulama.js  Tarayıcı giriş noktası
   `ses-dosyalari.js`'i günceller. `npm run check` (`scripts/ses-test.mjs`) liste, JSON ve dosyaların birebir eşleştiğini denetler.
   Metin okunmadan önce sese hazırlanır: sayı, tutar, yüzde ve saat yazıya çevrilir ("135.200 TL" → "yüz otuz beş bin iki yüz lira",
   "08:00'de" → "saat sekizde"); `npm run sim-test` Ajan GM metinlerinde okunmamış rakam kalmadığını denetler.
-- Ajan GM görselleri `assets/img/` altında: büyük portre `ajan-gm.webp` / `ajan-gm.png` (ana sayfanın açılışı) ve daire
-  avatar `ajan-gm-avatar.webp` / `ajan-gm-avatar.png` (giriş, karne, sorgula, kilit ekranı ve ana sayfadaki karne örneği); Soru Yolculuğu'nun
+- Ajan GM görselleri `assets/img/` altında: büyük portre `ajan-gm-yuz.webp` / `ajan-gm-yuz.png` (ana sayfa, mülakat ve İngilizce sayfaları) ve daire
+  avatar `ajan-gm-yuz-avatar.webp` / `ajan-gm-yuz-avatar.png` (giriş, karne, sorgula, kilit ekranı, simülatör ve ana sayfadaki karne örneği);
+  karne PDF'inin yuvarlak portresi `pdf/ajan-gm-karne.jpg` (aynı yüz, beyaz zemin, deniz yeşili halka); Soru Yolculuğu'nun
   yüzü Jr. Ajan GM: `ajan-gm-jr.webp` (720 px) / `ajan-gm-jr.png` (512 px). Tarayıcı WebP destekliyorsa
   WebP, değilse PNG yüklenir (`<picture>`). Görsel değişirse `python3 scripts/derle.py` ana sayfadaki sürüm etiketini yeniler.
 - Oda kod adı değişirse ana sayfadaki oda şeridi için yeniden derleyin; `npm run check` ikisinin uyumunu denetler.

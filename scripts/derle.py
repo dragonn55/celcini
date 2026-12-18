@@ -503,7 +503,7 @@ def oda_seridi(odalar):
 ANA_SAYFA_GM = "ajan-gm-yuz"
 
 
-def ajan_gm_portresi(ad="ajan-gm"):
+def ajan_gm_portresi(ad="ajan-gm-yuz"):
     """Kahraman alandaki büyük, kare Ajan GM portresi: WebP head'de önceden yüklenir, PNG yedek.
     Görsel gelene kadar aynı boyda koyu kart yer tutar; sayfa zıplamaz."""
     webp, png = f"/assets/img/{ad}.webp", f"/assets/img/{ad}.png"
@@ -511,7 +511,7 @@ def ajan_gm_portresi(ad="ajan-gm"):
             f'<img src="{png}?v={surum(png)}" alt="" width="1024" height="1024" fetchpriority="high" decoding="async"></picture>')
 
 
-def ajan_gm_avatari(ad="ajan-gm-avatar"):
+def ajan_gm_avatari(ad="ajan-gm-yuz-avatar"):
     """Karne örneğindeki daire avatar."""
     webp, png = f"/assets/img/{ad}.webp", f"/assets/img/{ad}.png"
     return (f'<picture class="karne-gm-gorsel"><source type="image/webp" srcset="{webp}?v={surum(webp)}">'
@@ -1722,7 +1722,7 @@ def mulakat_sayfasi(k):
     <div class="mk-dar" data-mulakat data-veri="{MULAKAT_YOLU}veri/test.json" data-api="/api/mulakat/" data-adres="{SITE}{MULAKAT_YOLU}"></div>
   </div>
 </section>"""
-    webp = "/assets/img/ajan-gm.webp"
+    webp = "/assets/img/ajan-gm-yuz.webp"
     on_yukle = f'<link rel="preload" as="image" type="image/webp" href="{webp}?v={surum(webp)}" fetchpriority="high">'
     return sayfa(MULAKAT_YOLU, f"Mülakat Testi: en sık sorulan {n} soru",
                  f"Ajan GM en sık sorulan {n} mülakat sorusunu sorar, her soruda 4 cevap. Sonunda karar, cevap profili ve "
@@ -1789,7 +1789,7 @@ def ingilizce_sayfasi(v):
     senaryolar = "".join(
         f'<li><button class="ig-senaryo" type="button" data-ig-senaryo="{e(s["id"])}" data-ad="{e(s["ad"])}" data-acilis="{e(s["acilis"])}">'
         f'<strong>{e(s["ad"])}</strong><span>{e(s["kisa"])}</span>{ikon("ok")}</button></li>' for s in v["senaryolar"])
-    av_webp, av_png = "/assets/img/ajan-gm-avatar.webp", "/assets/img/ajan-gm-avatar.png"
+    av_webp, av_png = "/assets/img/ajan-gm-yuz-avatar.webp", "/assets/img/ajan-gm-yuz-avatar.png"
     govde = f"""<section class="ig" aria-labelledby="ig-baslik">
   <div class="kap ig-kap">
     <div class="ig-giris" data-ig-ekran="giris">
@@ -1818,7 +1818,7 @@ def ingilizce_sayfasi(v):
     <div class="ig-uygulama" data-ig-uygulama data-api="/api/ingilizce/" data-avatar-webp="{av_webp}?v={surum(av_webp)}" data-avatar-png="{av_png}?v={surum(av_png)}" hidden></div>
   </div>
 </section>"""
-    webp = "/assets/img/ajan-gm.webp"
+    webp = "/assets/img/ajan-gm-yuz.webp"
     on_yukle = f'<link rel="preload" as="image" type="image/webp" href="{webp}?v={surum(webp)}" fetchpriority="high">'
     return sayfa(INGILIZCE_YOLU, "Ajan GM ile İngilizce konuş",
                  "Ajan GM ile İngilizce konuşma pratiği: toplantı, mülakat ve telefon senaryoları, anlık düzeltme ve ders sonu karnesi. Test sürümü.",
@@ -1910,6 +1910,8 @@ def yolculuk_sayfasi(kaynak):
     Giriş (Jr. Ajan GM ve "Ücretsiz başla"; kod ve üyelik yok), seviye seçimi (A1-C1; kelime eşikleri düğmenin data- alanlarında),
     konu listesi (her seviyenin ilk sorusu, basit hâli, Türkçesi ve cevap kalıbı düğmenin data-ilk alanında, JSON) ve uygulama
     kökü. Görüşmeyi, mikrofonu, "Anlamadım" yardımını ve karneyi assets/js/yolculuk/yolculuk.js kurar."""
+    # Karne PDF'inin resimleri (karne-pdf.js): yuvarlak Ajan GM portresi (beyaz zeminli JPEG) ve koyu Celcini logosu (PNG)
+    pdf_portre, pdf_logo = "/assets/img/pdf/ajan-gm-karne.jpg", "/assets/img/pdf/celcini-logo-koyu.png"
     webp, png = "/assets/img/ajan-gm-jr.webp", "/assets/img/ajan-gm-jr.png"
     # Görüşme karesindeki konuşan kafa (assets/js/yolculuk/kafa.js): ağız kapalı taban ve 6 ağız parçası (JPEG, bloklara hizalı)
     kafa_kok = "/assets/img/ajan-gm-kafa/"
@@ -1961,7 +1963,7 @@ def yolculuk_sayfasi(kaynak):
       <p class="yk-konular-alt">{len(kaynak["konular"])} konu, her birinde 6 soru, seviyene göre basitten derine. Anlamazsan <strong>Anlamadım</strong>'a dokun: önce daha basit sorar, sonra Türkçesini ve cevaba nasıl başlayacağını gösterir.</p>
       {konu_html}
     </div>
-    <div class="yk-uygulama" data-yk-uygulama data-api="/api/yolculuk/" data-portre-webp="{webp}?v={surum(webp)}" data-portre-png="{png}?v={surum(png)}" data-kafa="{e(json.dumps(kafa, separators=(",", ":")))}" hidden></div>
+    <div class="yk-uygulama" data-yk-uygulama data-api="/api/yolculuk/" data-portre-webp="{webp}?v={surum(webp)}" data-portre-png="{png}?v={surum(png)}" data-kafa="{e(json.dumps(kafa, separators=(",", ":")))}" data-pdf-portre="{pdf_portre}?v={surum(pdf_portre)}" data-pdf-logo="{pdf_logo}?v={surum(pdf_logo)}" hidden></div>
   </div>
 </section>"""
     on_yukle = f'<link rel="preload" as="image" type="image/webp" href="{webp}?v={surum(webp)}" fetchpriority="high">'
@@ -2040,7 +2042,7 @@ def rehber_verisi(rh, kaynak):
 
 def rehber_gm_karti(metin, ses="", sinif=""):
     """Ajan GM kartı: avatar, cümle ve "Sesli oku" yeri (düğmeyi rehber.js koyar; cihazda erkek ses yoksa görünmez)."""
-    webp, png = "/assets/img/ajan-gm-avatar.webp", "/assets/img/ajan-gm-avatar.png"
+    webp, png = "/assets/img/ajan-gm-yuz-avatar.webp", "/assets/img/ajan-gm-yuz-avatar.png"
     ses_oz = f' data-ses="{e(ses)}"' if ses else ""
     siniflar = " ".join(["kart", "rh-gm"] + ([sinif] if sinif else []))
     return f"""<div class="{siniflar}">
