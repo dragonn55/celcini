@@ -6,6 +6,8 @@
    data-portre-webp, data-portre-png). Bu modül görüşmeyi ve karneyi kurar:
    - Seviye yalnızca bu sekmenin belleğinde durur; her istekte sunucuya gider (sorular, uyum ve karne seviyeye göre).
    - Ajan GM her soruyu sesli sorar (speechSynthesis). Konuşma sırasında düzeltme yok; analiz karnede gelir.
+   - Görüşme karesinde konuşan kafa (kafa.js; yollar kökün data-kafa alanında): Ajan GM konuşurken ağzı söylediğine göre oynar.
+     data-kafa yoksa durağan portre gösterilir.
    - Mikrofon: dokun, konuş, bitirince yeniden dokun. Tarayıcı dinlemeyi kendiliğinden keserse cevap gönderilmez, taslak
      kalır; sen devam edersin ya da Gönder'e basarsın. Düşünmek için durunca sözün kesilmez.
    - "Anlamadım": ilk dokunuş soruyu daha basit İngilizceyle yavaşça yeniden sorar, ikincisi Türkçesini ve cevaba başlama
@@ -19,6 +21,7 @@
 import { h, temizle } from "/fabricakit/js/arayuz/dom.js";
 import { BASAMAK, EN_UZUN_CEVAP, DEGERLENDIRME_AD, DURUM_AD, metinTemiz, sureYazi, sesSec, parcalariBirlestir, karneOzeti, farkliKelime, baglaclar,
   seviyeOnerisi, yedekYorum, paylasimMetni, saatYazi } from "./motor.js";
+import { konusanKafa } from "./kafa.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 /* Lucide çizgi ikonları (ISC lisansı); kapat: Feather phone-off (MIT) */
@@ -67,6 +70,9 @@ if (kok) kur(kok);
 function kur(kok) {
   const api = kok.dataset.api || "/api/yolculuk/";
   const portreYolu = { webp: kok.dataset.portreWebp, png: kok.dataset.portrePng };
+  let kafaYollari = null; /* konuşan kafa: { taban, agizlar: [6 yol] } */
+  try { kafaYollari = JSON.parse(kok.dataset.kafa || "null"); } catch { kafaYollari = null; }
+  if (!kafaYollari || typeof kafaYollari.taban !== "string" || !Array.isArray(kafaYollari.agizlar) || kafaYollari.agizlar.length !== 6) kafaYollari = null;
   const girisEkrani = document.querySelector('[data-yk-ekran="giris"]');
   const seviyeEkrani = document.querySelector('[data-yk-ekran="seviye"]');
   const konuEkrani = document.querySelector('[data-yk-ekran="konular"]');
@@ -99,15 +105,19 @@ function kur(kok) {
       u.lang = secilenSes ? secilenSes.lang : "en-US";
       if (secilenSes) u.voice = secilenSes;
       u.rate = hiz;
-      u.onstart = () => konusuyor(true);
-      u.onend = () => konusuyor(false);
-      u.onerror = () => konusuyor(false);
+      const kafa = el.kafa || null;
+      const plan = kafa ? kafa.plan(metin, hiz) : null;
+      u.onstart = () => { konusuyor(true); if (kafa) kafa.basla(plan); };
+      u.onboundary = (ev) => { if (kafa) kafa.sinir(plan, ev); };
+      u.onend = () => { konusuyor(false); if (kafa) kafa.bitir(plan); };
+      u.onerror = () => { konusuyor(false); if (kafa) kafa.bitir(plan); };
       sentez.speak(u);
     } catch { konusuyor(false); }
   }
   function sesiKes() {
     try { if (sentez) sentez.cancel(); } catch { /* yok */ }
     konusuyor(false);
+    if (el.kafa) el.kafa.sus();
   }
   function sesDegistir() {
     sesAcik = !sesAcik;
@@ -197,7 +207,8 @@ function kur(kok) {
     const noktalar = h("ol", { sinif: "yk-ilerleme", "aria-hidden": "true" }, Array.from({ length: BASAMAK }, () => h("li")));
     const sesDugme = h("button", { sinif: "yk-ikon-dugme", type: "button", "aria-pressed": String(sesAcik), "aria-label": "Ajan GM'in sesi", on: { click: sesDegistir } },
       ikon(sesAcik ? "ses" : "sessiz"));
-    const kare = h("figure", { sinif: "yk-kare" }, portre("yk-kare-portre"),
+    const kafa = kafaYollari ? konusanKafa(kafaYollari) : null;
+    const kare = h("figure", { sinif: "yk-kare" }, kafa ? kafa.el : portre("yk-kare-portre"),
       h("figcaption", {}, h("span", { sinif: "yk-kare-ad" }, "Ajan GM"), dalga("yk-dalga-gm"), sesDugme));
     const dinle = h("button", { sinif: "yk-dinle", type: "button", "aria-label": "Soruyu tekrar dinle", on: { click: () => { if (o) seslendir(o.soru.en); } } }, ikon("ses"));
     const tepki = h("p", { sinif: "yk-tepki", lang: "en", hidden: true });
@@ -237,7 +248,7 @@ function kur(kok) {
       h("div", { sinif: "yk-alt" }, durum, kontrol, karneDugme, klavye));
     kok.append(gorusme);
     el = { gorusme, saat, adim, noktalar, kare, tepki, soru, basit, basitMetin, tr, trMetin, ipucu, ipucuMetin, sen, senMetin, gonderTaslak, durum,
-           yardim, yardimEtiket, mik, kapat, girdi, gonderDugme, yaz, klavyeDugme, klavye, karneDugme, kontrol, sesDugme };
+           yardim, yardimEtiket, mik, kapat, girdi, gonderDugme, yaz, klavyeDugme, klavye, karneDugme, kontrol, sesDugme, kafa };
     if (!Tanima) {
       klavyeAc();
       durumYaz("Bu tarayıcı sesli cevabı desteklemiyor; yazarak cevap ver. Telefonda Chrome ya da Safari'de mikrofon çalışır.");

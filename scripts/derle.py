@@ -1893,6 +1893,10 @@ def yolculuk_sayfasi(kaynak):
     konu listesi (her seviyenin ilk sorusu, basit hâli, Türkçesi ve cevap kalıbı düğmenin data-ilk alanında, JSON) ve uygulama
     kökü. Görüşmeyi, mikrofonu, "Anlamadım" yardımını ve karneyi assets/js/yolculuk/yolculuk.js kurar."""
     webp, png = "/assets/img/ajan-gm-jr.webp", "/assets/img/ajan-gm-jr.png"
+    # Görüşme karesindeki konuşan kafa (assets/js/yolculuk/kafa.js): ağız kapalı taban ve 6 ağız parçası
+    kafa_kok = "/assets/img/ajan-gm-kafa/"
+    kafa = {"taban": f"{kafa_kok}taban.webp?v={surum(kafa_kok + 'taban.webp')}",
+            "agizlar": [f"{kafa_kok}agiz-{ad}.webp?v={surum(kafa_kok + f'agiz-{ad}.webp')}" for ad in ("hafif", "a", "i", "o", "u", "f")]}
     portre = (f'<picture class="yk-portre"><source type="image/webp" srcset="{webp}?v={surum(webp)}">'
               f'<img src="{png}?v={surum(png)}" alt="" width="512" height="512" fetchpriority="high" decoding="async"></picture>')
     seviye_html = "".join(
@@ -1933,7 +1937,7 @@ def yolculuk_sayfasi(kaynak):
       <p class="yk-konular-alt">Her konu 6 soru, seviyene göre basitten derine. Anlamazsan <strong>Anlamadım</strong>'a dokun: önce daha basit sorar, sonra Türkçesini ve cevaba nasıl başlayacağını gösterir.</p>
       <ul class="yk-konu-liste">{konu_html}</ul>
     </div>
-    <div class="yk-uygulama" data-yk-uygulama data-api="/api/yolculuk/" data-portre-webp="{webp}?v={surum(webp)}" data-portre-png="{png}?v={surum(png)}" hidden></div>
+    <div class="yk-uygulama" data-yk-uygulama data-api="/api/yolculuk/" data-portre-webp="{webp}?v={surum(webp)}" data-portre-png="{png}?v={surum(png)}" data-kafa="{e(json.dumps(kafa, separators=(",", ":")))}" hidden></div>
   </div>
 </section>"""
     on_yukle = f'<link rel="preload" as="image" type="image/webp" href="{webp}?v={surum(webp)}" fetchpriority="high">'
