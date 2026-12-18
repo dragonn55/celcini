@@ -1,9 +1,10 @@
-/* Ajan GM · konuşan kafa (ES modülü). Görüşme karesinde taban resim (ağız kapalı) ve üstüne oturan 6 ağız parçası: hafif açık,
-   A, İ/E, O, U, F/V (/assets/img/ajan-gm-kafa/). Parçalar 1024'lük tabanda x 256, y 448'den başlayan 512×416 alana oturur;
-   yerleşim yolculuk.css'te (.yk-kafa-agiz). Kenarları tabanla aynı olduğu için dikiş görünmez.
+/* Ajan GM · konuşan kafa (ES modülü). Görüşme karesinde taban resim (ağız kapalı) ve 6 ağız parçası: hafif açık, A, İ/E, O, U,
+   F/V (/assets/img/ajan-gm-kafa/, JPEG). Kare tek bir tuvalde (canvas, 1024×1024) çizilir: önce taban, sonra o anki ağız parçası
+   tabanın x 256, y 448 noktasına (512×416) asıl çözünürlükte. Ekrana ölçeklenen tek resim olduğu için katman, maske ya da
+   kenar kayması yok; alan JPEG bloklarına hizalı ve kenarları tabanla aynı olduğundan dikiş de görünmez.
    Ağız, söylenen İngilizce metinden çıkarılan ağız şekilleriyle oynar: speechSynthesis'in sözcük sınırı olayı gelirse (Safari ve
    çoğu yerel ses) her kelimede o kelimeye eşitlenir, gelmezse tahmini süreyle ilerler; konuşma bitince ya da kesilince kapanır.
-   Satır içi style yazılmaz (CSP): görünen parça sınıfla seçilir. */
+   Çizilen şekil karenin data-sekil alanında durur (0 kapalı … 6 F/V). Satır içi style yazılmaz (CSP). */
 import { h } from "/fabricakit/js/arayuz/dom.js";
 
 const KAPALI = 0, HAFIF = 1, A = 2, I = 3, O = 4, U = 5, F = 6;
@@ -100,21 +101,32 @@ export function agizPlani(metin, hiz = 1) {
 
 /* Kare: { el, plan(metin, hiz), basla(p), sinir(p, ev), bitir(p), sus() }. yollar: { taban, agizlar: [6 yol] } */
 export function konusanKafa(yollar) {
-  const parcalar = yollar.agizlar.map((src, i) => h("img", { sinif: "yk-kafa-agiz", src, alt: "", width: "512", height: "416", decoding: "async", "data-sekil": String(i + 1) }));
-  const el = h("div", { sinif: "yk-portre yk-kare-portre yk-kafa" },
-    h("div", { sinif: "yk-kafa-nefes" },
-      h("img", { sinif: "yk-kafa-taban", src: yollar.taban, alt: "", width: "1024", height: "1024", decoding: "async" }), parcalar));
-  for (const p of parcalar) { try { p.decode().catch(() => {}); } catch { /* eski tarayıcı */ } }
+  const tuval = h("canvas", { sinif: "yk-kafa-tuval", width: "1024", height: "1024", "aria-hidden": "true" });
+  const ctx = tuval.getContext ? tuval.getContext("2d") : null;
+  /* Tuval yoksa ağzı kapalı taban durağan gösterilir */
+  const el = h("div", { sinif: "yk-portre yk-kare-portre yk-kafa", "data-sekil": "0" },
+    ctx ? tuval : h("img", { src: yollar.taban, alt: "", width: "1024", height: "1024", decoding: "async" }));
+  const resim = (src) => { const r = new Image(); r.decoding = "async"; r.src = src; return r; };
+  const taban = resim(yollar.taban);
+  const parcalar = yollar.agizlar.map(resim);
+  const hazir = (r) => r.complete && r.naturalWidth > 0;
 
-  let gorunen = KAPALI;
+  let istenen = KAPALI; /* gösterilmesi gereken şekil */
+  let cizilen = -1;     /* tuvalde duran şekil; resimler yüklenince yeniden çizilir */
   let aktif = null;
   let dongu = 0;
 
   function goster(v) {
-    if (v === gorunen) return;
-    gorunen = v;
-    parcalar.forEach((p, i) => p.classList.toggle("yk-acik", i + 1 === v));
+    istenen = v;
+    if (!ctx || v === cizilen || !hazir(taban)) return;
+    const p = v > KAPALI ? parcalar[v - 1] : null;
+    if (p && !hazir(p)) return; /* parça gelmeden tabanı bozma; gelince çizilir */
+    ctx.drawImage(taban, 0, 0, 1024, 1024);
+    if (p) ctx.drawImage(p, 256, 448, 512, 416);
+    cizilen = v;
+    el.dataset.sekil = String(v);
   }
+  for (const r of [taban, ...parcalar]) r.addEventListener("load", () => { cizilen = -1; goster(istenen); });
   function sekilAt(p, t) {
     const k = p.kareler;
     if (!k.length) return KAPALI;

@@ -1893,10 +1893,10 @@ def yolculuk_sayfasi(kaynak):
     konu listesi (her seviyenin ilk sorusu, basit hâli, Türkçesi ve cevap kalıbı düğmenin data-ilk alanında, JSON) ve uygulama
     kökü. Görüşmeyi, mikrofonu, "Anlamadım" yardımını ve karneyi assets/js/yolculuk/yolculuk.js kurar."""
     webp, png = "/assets/img/ajan-gm-jr.webp", "/assets/img/ajan-gm-jr.png"
-    # Görüşme karesindeki konuşan kafa (assets/js/yolculuk/kafa.js): ağız kapalı taban ve 6 ağız parçası
+    # Görüşme karesindeki konuşan kafa (assets/js/yolculuk/kafa.js): ağız kapalı taban ve 6 ağız parçası (JPEG, bloklara hizalı)
     kafa_kok = "/assets/img/ajan-gm-kafa/"
-    kafa = {"taban": f"{kafa_kok}taban.webp?v={surum(kafa_kok + 'taban.webp')}",
-            "agizlar": [f"{kafa_kok}agiz-{ad}.webp?v={surum(kafa_kok + f'agiz-{ad}.webp')}" for ad in ("hafif", "a", "i", "o", "u", "f")]}
+    kafa = {"taban": f"{kafa_kok}taban.jpg?v={surum(kafa_kok + 'taban.jpg')}",
+            "agizlar": [f"{kafa_kok}agiz-{ad}.jpg?v={surum(kafa_kok + f'agiz-{ad}.jpg')}" for ad in ("hafif", "a", "i", "o", "u", "f")]}
     portre = (f'<picture class="yk-portre"><source type="image/webp" srcset="{webp}?v={surum(webp)}">'
               f'<img src="{png}?v={surum(png)}" alt="" width="512" height="512" fetchpriority="high" decoding="async"></picture>')
     seviye_html = "".join(
