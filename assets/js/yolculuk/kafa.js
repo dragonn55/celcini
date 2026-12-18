@@ -130,6 +130,8 @@ export function konusanKafa(yollar) {
     const dt = Math.min(100, simdi - p.son);
     p.son = simdi;
     p.bas += dt * p.hiz * p.hizOrani;
+    /* Bitiş olayı hiç gelmezse (bazı tarayıcılar) döngü boşa dönmesin */
+    if (p.bas > p.toplam * 2.5 + 3000) { p.canli = false; aktif = null; dongu = 0; goster(KAPALI); return; }
     let v = KAPALI;
     if (p.bas < p.toplam) v = sekilAt(p, p.bas);
     else if (!p.sinirVar && p.canli && p.bas < p.toplam * 2.5 + 1500) v = GEVELE[Math.floor((p.bas - p.toplam) / 95) % GEVELE.length];
