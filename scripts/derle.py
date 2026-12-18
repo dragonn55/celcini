@@ -498,17 +498,22 @@ def oda_seridi(odalar):
     return f'<ul class="oda-serit" tabindex="0" aria-label="Dokuz oda">{"".join(ogeler)}</ul>'
 
 
-def ajan_gm_portresi():
+# Ana sayfadaki Ajan GM: turuncu saçlı, yeşil-turkuaz gözlüklü güncel yüz (Ajan GM uygulamasındakiyle aynı karakter).
+# Öteki sayfalar (mülakat, İngilizce) şimdilik eski portreyi (ajan-gm) kullanır.
+ANA_SAYFA_GM = "ajan-gm-yuz"
+
+
+def ajan_gm_portresi(ad="ajan-gm-yuz"):
     """Kahraman alandaki büyük, kare Ajan GM portresi: WebP head'de önceden yüklenir, PNG yedek.
     Görsel gelene kadar aynı boyda koyu kart yer tutar; sayfa zıplamaz."""
-    webp, png = "/assets/img/ajan-gm.webp", "/assets/img/ajan-gm.png"
+    webp, png = f"/assets/img/{ad}.webp", f"/assets/img/{ad}.png"
     return (f'<picture class="gm-portre"><source type="image/webp" srcset="{webp}?v={surum(webp)}">'
             f'<img src="{png}?v={surum(png)}" alt="" width="1024" height="1024" fetchpriority="high" decoding="async"></picture>')
 
 
-def ajan_gm_avatari():
-    """Karne örneğindeki daire avatar (simülatördeki karneyle aynı görsel)."""
-    webp, png = "/assets/img/ajan-gm-avatar.webp", "/assets/img/ajan-gm-avatar.png"
+def ajan_gm_avatari(ad="ajan-gm-yuz-avatar"):
+    """Karne örneğindeki daire avatar."""
+    webp, png = f"/assets/img/{ad}.webp", f"/assets/img/{ad}.png"
     return (f'<picture class="karne-gm-gorsel"><source type="image/webp" srcset="{webp}?v={surum(webp)}">'
             f'<img src="{png}?v={surum(png)}" alt="" width="512" height="512" loading="lazy" decoding="async"></picture>')
 
@@ -537,7 +542,7 @@ def karne_ornegi():
       </div>
       <dl class="karne-olculer">{olculer}</dl>
       <div class="karne-gm">
-        {ajan_gm_avatari()}
+        {ajan_gm_avatari(ANA_SAYFA_GM + "-avatar")}
         <div class="karne-gm-metin"><p class="karne-gm-ad">Ajan GM</p><p class="karne-gm-yorum">{e(ilk)}{devam_html}</p></div>
       </div>
       <div class="karne-sorgula">
@@ -582,7 +587,7 @@ def ana_sayfa(urunler, arsiv, mulakat_sayisi):
   <div class="kap">
     <div class="gm-sahne belir">
       <figure class="gm-figur">
-        {ajan_gm_portresi()}
+        {ajan_gm_portresi(ANA_SAYFA_GM)}
         <blockquote class="gm-balon"><p>Hoş geldiniz. Fabrika sizin, not benim.</p></blockquote>
         <figcaption><strong>Ajan GM</strong> · Yapay zeka genel müdür</figcaption>
       </figure>
@@ -648,7 +653,7 @@ def ana_sayfa(urunler, arsiv, mulakat_sayisi):
     org = json_ld({"@context": "https://schema.org", "@type": "Organization", "name": "Celcini",
                    "url": SITE + "/", "logo": SITE + "/assets/img/favicon-512.png", "slogan": SLOGAN})
     # Portre ilk ekranda: WebP'yi tarayıcı HTML'i ayrıştırırken istemeye başlasın
-    webp = "/assets/img/ajan-gm.webp"
+    webp = f"/assets/img/{ANA_SAYFA_GM}.webp"
     on_yukle = f'\n<link rel="preload" as="image" type="image/webp" href="{webp}?v={surum(webp)}" fetchpriority="high">'
     return sayfa("/", "Fabricakit: tarayıcıda fabrika simülasyonu · Celcini",
                  f"Fabricakit: {FK_ALT[0].lower()}{FK_ALT[1:]} {SLOGAN}", govde, tam_baslik=True, ek_head=org + on_yukle)
@@ -1717,7 +1722,7 @@ def mulakat_sayfasi(k):
     <div class="mk-dar" data-mulakat data-veri="{MULAKAT_YOLU}veri/test.json" data-api="/api/mulakat/" data-adres="{SITE}{MULAKAT_YOLU}"></div>
   </div>
 </section>"""
-    webp = "/assets/img/ajan-gm.webp"
+    webp = "/assets/img/ajan-gm-yuz.webp"
     on_yukle = f'<link rel="preload" as="image" type="image/webp" href="{webp}?v={surum(webp)}" fetchpriority="high">'
     return sayfa(MULAKAT_YOLU, f"Mülakat Testi: en sık sorulan {n} soru",
                  f"Ajan GM en sık sorulan {n} mülakat sorusunu sorar, her soruda 4 cevap. Sonunda karar, cevap profili ve "
@@ -1784,7 +1789,7 @@ def ingilizce_sayfasi(v):
     senaryolar = "".join(
         f'<li><button class="ig-senaryo" type="button" data-ig-senaryo="{e(s["id"])}" data-ad="{e(s["ad"])}" data-acilis="{e(s["acilis"])}">'
         f'<strong>{e(s["ad"])}</strong><span>{e(s["kisa"])}</span>{ikon("ok")}</button></li>' for s in v["senaryolar"])
-    av_webp, av_png = "/assets/img/ajan-gm-avatar.webp", "/assets/img/ajan-gm-avatar.png"
+    av_webp, av_png = "/assets/img/ajan-gm-yuz-avatar.webp", "/assets/img/ajan-gm-yuz-avatar.png"
     govde = f"""<section class="ig" aria-labelledby="ig-baslik">
   <div class="kap ig-kap">
     <div class="ig-giris" data-ig-ekran="giris">
@@ -1813,7 +1818,7 @@ def ingilizce_sayfasi(v):
     <div class="ig-uygulama" data-ig-uygulama data-api="/api/ingilizce/" data-avatar-webp="{av_webp}?v={surum(av_webp)}" data-avatar-png="{av_png}?v={surum(av_png)}" hidden></div>
   </div>
 </section>"""
-    webp = "/assets/img/ajan-gm.webp"
+    webp = "/assets/img/ajan-gm-yuz.webp"
     on_yukle = f'<link rel="preload" as="image" type="image/webp" href="{webp}?v={surum(webp)}" fetchpriority="high">'
     return sayfa(INGILIZCE_YOLU, "Ajan GM ile İngilizce konuş",
                  "Ajan GM ile İngilizce konuşma pratiği: toplantı, mülakat ve telefon senaryoları, anlık düzeltme ve ders sonu karnesi. Test sürümü.",
@@ -1825,6 +1830,8 @@ YOLCULUK_YOLU = "/ajan-gm/uygulama/"
 # alışkanlık, neden, fikir, genel
 YOLCULUK_SEVIYELER = ("A1", "A2", "B1", "B2", "C1")
 YOLCULUK_TURLER = ("tercih", "deneyim", "aliskanlik", "neden", "fikir", "genel")
+# Konu düğmesindeki ikon kutusunun rengi (yk-renk-<ad>; tanımları assets/css/yolculuk.css)
+YOLCULUK_RENKLER = ("turkuaz", "turuncu", "sari", "pembe", "mor", "mavi", "yesil", "mercan")
 
 
 def yolculuk_kaynagi():
@@ -1843,6 +1850,10 @@ def yolculuk_kaynagi():
         kisa, rahat = s.get("kisa"), s.get("rahat")
         if not (type(kisa) is int and type(rahat) is int and 0 < kisa < rahat):
             sys.exit(f"HATA: {yer}: seviye {s['kod']}: kisa ve rahat tam sayı olmalı (0 < kisa < rahat)")
+    gruplar = v.get("gruplar") or []
+    grup_kimlikleri = [g.get("id") for g in gruplar]
+    if not gruplar or len(set(grup_kimlikleri)) != len(grup_kimlikleri) or not all(str(g.get("ad") or "").strip() for g in gruplar):
+        sys.exit(f"HATA: {yer}: gruplar boş olamaz; her grubun tekil bir id'si ve adı olmalı")
     kimlikler = set()
     for k in v.get("konular") or []:
         kid = k.get("id")
@@ -1854,6 +1865,10 @@ def yolculuk_kaynagi():
                 sys.exit(f"HATA: {yer}: {kid}: '{alan}' boş")
         if k.get("ikon") not in IKONLAR:
             sys.exit(f"HATA: {yer}: {kid}: ikon '{k.get('ikon')}' scripts/ikonlar.py'de yok")
+        if k.get("grup") not in grup_kimlikleri:
+            sys.exit(f"HATA: {yer}: {kid}: grup '{k.get('grup')}' gruplar listesinde yok")
+        if k.get("renk") not in YOLCULUK_RENKLER:
+            sys.exit(f"HATA: {yer}: {kid}: renk '{k.get('renk')}' şunlardan biri olmalı: {', '.join(YOLCULUK_RENKLER)}")
         merdivenler = k.get("seviyeler")
         if not isinstance(merdivenler, dict) or list(merdivenler) != list(YOLCULUK_SEVIYELER):
             sys.exit(f"HATA: {yer}: {kid}: seviyeler bu sırayla olmalı: {', '.join(YOLCULUK_SEVIYELER)}")
@@ -1868,6 +1883,9 @@ def yolculuk_kaynagi():
                     sys.exit(f"HATA: {yer}: {kid} {kod}: ilk basamağın '{alan}' alanı boş")
     if not kimlikler:
         sys.exit(f"HATA: {yer}: konu yok")
+    bos = [g["ad"] for g in gruplar if not any(k["grup"] == g["id"] for k in v["konular"])]
+    if bos:
+        sys.exit(f"HATA: {yer}: konusu olmayan grup: {', '.join(bos)}")
     return v
 
 
@@ -1877,7 +1895,7 @@ def yolculuk_verisi(kaynak, ingilizce):
     Yalnızca api/yolculuk.js okur (vercel.json includeFiles); api/ altı statik yayınlanmaz. Önizlemede yazılmaz (api çalışmaz)."""
     if ONIZLEME:
         return
-    veri = {"seviyeler": [{a: s[a] for a in ("kod", "ad", "en", "soru", "beklenti", "kisa", "rahat")} for s in kaynak["seviyeler"]],
+    veri = {"seviyeler": [{a: s[a] for a in ("kod", "ad", "en", "soru", "beklenti", "kisa", "rahat", "takip")} for s in kaynak["seviyeler"]],
             "konular": [{"id": k["id"], "ad": k["ad"], "tr": k["tr"],
                          "seviyeler": {kod: [{"tur": b["tur"], "en": b["en"]} for b in basamaklar]
                                        for kod, basamaklar in k["seviyeler"].items()}} for k in kaynak["konular"]],
@@ -1892,6 +1910,8 @@ def yolculuk_sayfasi(kaynak):
     Giriş (Jr. Ajan GM ve "Ücretsiz başla"; kod ve üyelik yok), seviye seçimi (A1-C1; kelime eşikleri düğmenin data- alanlarında),
     konu listesi (her seviyenin ilk sorusu, basit hâli, Türkçesi ve cevap kalıbı düğmenin data-ilk alanında, JSON) ve uygulama
     kökü. Görüşmeyi, mikrofonu, "Anlamadım" yardımını ve karneyi assets/js/yolculuk/yolculuk.js kurar."""
+    # Karne PDF'inin resimleri (karne-pdf.js): yuvarlak Ajan GM portresi (beyaz zeminli JPEG) ve koyu Celcini logosu (PNG)
+    pdf_portre, pdf_logo = "/assets/img/pdf/ajan-gm-karne.jpg", "/assets/img/pdf/celcini-logo-koyu.png"
     webp, png = "/assets/img/ajan-gm-jr.webp", "/assets/img/ajan-gm-jr.png"
     # Görüşme karesindeki konuşan kafa (assets/js/yolculuk/kafa.js): ağız kapalı taban ve 6 ağız parçası (JPEG, bloklara hizalı)
     kafa_kok = "/assets/img/ajan-gm-kafa/"
@@ -1908,11 +1928,17 @@ def yolculuk_sayfasi(kaynak):
     def ilk_sorular(k):
         return json.dumps({kod: {a: basamaklar[0][a] for a in ("en", "basit", "tr", "ipucu")} for kod, basamaklar in k["seviyeler"].items()},
                           ensure_ascii=False, separators=(",", ":"))
+    def konu_dugmesi(k):
+        return (f'<li><button class="yk-konu yk-renk-{k["renk"]}" type="button" data-yk-konu="{e(k["id"])}" data-ad="{e(k["ad"])}" '
+                f'data-tr="{e(k["tr"])}" data-ilk="{e(ilk_sorular(k))}">'
+                f'<span class="yk-konu-ikon">{ikon(k["ikon"])}</span><span class="yk-konu-metin"><strong lang="en">{e(k["ad"])}</strong>'
+                f'<span>{e(k["tr"])}</span></span>{ikon("ok", "ikon yk-konu-ok")}</button></li>')
+    # Konular gruplar listesindeki sırayla, her grup kendi başlığının altında
     konu_html = "".join(
-        f'<li><button class="yk-konu" type="button" data-yk-konu="{e(k["id"])}" data-ad="{e(k["ad"])}" data-tr="{e(k["tr"])}" '
-        f'data-ilk="{e(ilk_sorular(k))}">'
-        f'<span class="yk-konu-ikon">{ikon(k["ikon"])}</span><span class="yk-konu-metin"><strong lang="en">{e(k["ad"])}</strong>'
-        f'<span>{e(k["tr"])}</span></span>{ikon("ok", "ikon yk-konu-ok")}</button></li>' for k in kaynak["konular"])
+        f'<section class="yk-grup" aria-labelledby="yk-grup-{g["id"]}"><h3 class="yk-grup-baslik" id="yk-grup-{g["id"]}">{e(g["ad"])}'
+        f'<span>{sum(1 for k in kaynak["konular"] if k["grup"] == g["id"])} konu</span></h3>'
+        f'<ul class="yk-konu-liste">{"".join(konu_dugmesi(k) for k in kaynak["konular"] if k["grup"] == g["id"])}</ul></section>'
+        for g in kaynak["gruplar"])
     govde = f"""<section class="yk" aria-labelledby="yk-baslik">
   <div class="yk-kap">
     <div class="yk-giris" data-yk-ekran="giris">
@@ -1934,10 +1960,10 @@ def yolculuk_sayfasi(kaynak):
         <h2 tabindex="-1">Bir konu seç</h2>
         <button class="yk-seviye-degistir" type="button" data-yk-seviye-degistir aria-label="Seviyeyi değiştir"><span data-yk-secili-seviye></span>Değiştir</button>
       </div>
-      <p class="yk-konular-alt">Her konu 6 soru, seviyene göre basitten derine. Anlamazsan <strong>Anlamadım</strong>'a dokun: önce daha basit sorar, sonra Türkçesini ve cevaba nasıl başlayacağını gösterir.</p>
-      <ul class="yk-konu-liste">{konu_html}</ul>
+      <p class="yk-konular-alt">{len(kaynak["konular"])} konu, her birinde 6 soru, seviyene göre basitten derine. Anlamazsan <strong>Anlamadım</strong>'a dokun: önce daha basit sorar, sonra Türkçesini ve cevaba nasıl başlayacağını gösterir.</p>
+      {konu_html}
     </div>
-    <div class="yk-uygulama" data-yk-uygulama data-api="/api/yolculuk/" data-portre-webp="{webp}?v={surum(webp)}" data-portre-png="{png}?v={surum(png)}" data-kafa="{e(json.dumps(kafa, separators=(",", ":")))}" hidden></div>
+    <div class="yk-uygulama" data-yk-uygulama data-api="/api/yolculuk/" data-portre-webp="{webp}?v={surum(webp)}" data-portre-png="{png}?v={surum(png)}" data-kafa="{e(json.dumps(kafa, separators=(",", ":")))}" data-pdf-portre="{pdf_portre}?v={surum(pdf_portre)}" data-pdf-logo="{pdf_logo}?v={surum(pdf_logo)}" hidden></div>
   </div>
 </section>"""
     on_yukle = f'<link rel="preload" as="image" type="image/webp" href="{webp}?v={surum(webp)}" fetchpriority="high">'
@@ -2016,7 +2042,7 @@ def rehber_verisi(rh, kaynak):
 
 def rehber_gm_karti(metin, ses="", sinif=""):
     """Ajan GM kartı: avatar, cümle ve "Sesli oku" yeri (düğmeyi rehber.js koyar; cihazda erkek ses yoksa görünmez)."""
-    webp, png = "/assets/img/ajan-gm-avatar.webp", "/assets/img/ajan-gm-avatar.png"
+    webp, png = "/assets/img/ajan-gm-yuz-avatar.webp", "/assets/img/ajan-gm-yuz-avatar.png"
     ses_oz = f' data-ses="{e(ses)}"' if ses else ""
     siniflar = " ".join(["kart", "rh-gm"] + ([sinif] if sinif else []))
     return f"""<div class="{siniflar}">

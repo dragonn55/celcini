@@ -23,7 +23,7 @@
       "includeFiles": "api/_ingilizce/**"
     },
     "api/yolculuk.js": {
-      "maxDuration": 30,
+      "maxDuration": 60,
       "includeFiles": "api/_yolculuk/**"
     }
   },

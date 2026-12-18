@@ -49,8 +49,8 @@ async function jsonAl(url, secenek) {
 
 function avatar(ek = "") {
   return h("picture", { sinif: `mk-gm-gorsel${ek ? " " + ek : ""}` },
-    h("source", { type: "image/webp", srcset: "/assets/img/ajan-gm-avatar.webp" }),
-    h("img", { src: "/assets/img/ajan-gm-avatar.png", alt: "", width: "512", height: "512", decoding: "async" }));
+    h("source", { type: "image/webp", srcset: "/assets/img/ajan-gm-yuz-avatar.webp" }),
+    h("img", { src: "/assets/img/ajan-gm-yuz-avatar.png", alt: "", width: "512", height: "512", decoding: "async" }));
 }
 
 const kok = document.querySelector("[data-mulakat]");
